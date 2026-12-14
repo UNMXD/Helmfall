@@ -1278,7 +1278,30 @@ if (typeof document !== "undefined") {
   function renderArcs() {
     if (!arcLayer) { return; }
     var shots = (selectedMoves.length ? selectedMoves : peekMoves).filter(function (m) { return m.kind === "shoot"; });
-    var key = shots.map(function (m) { return m.fromR + "" + m.fromC + m.targetR + m.targetC; }).join("|");
+    /* Blocked shots: the Archer's lines that end on a Wall or Templar, or
+       hit a piece that can't be pushed (something right behind it, or
+       another Archer). Shown faded with an X: the shot does nothing. */
+    var src = selectedMoves.length ? selected : peek;
+    var blocked = [];
+    var ap = src && board[src.r] && board[src.r][src.c];
+    if (ap && ap.type === "archer") {
+      for (var di = 0; di < ALL_DIRS.length; di++) {
+        var ddr = ALL_DIRS[di][0], ddc = ALL_DIRS[di][1];
+        for (var br = src.r + ddr, bc = src.c + ddc; inside(br, bc); br += ddr, bc += ddc) {
+          var bp = board[br][bc];
+          if (!bp) { continue; }
+          if (bp.type === "wall" || bp.type === "highguard") {
+            if (bp.color !== ap.color || bp.type === "wall") { blocked.push({ r: br, c: bc }); }
+            break;
+          }
+          if (bp.color === ap.color) { continue; }
+          var nr2 = br + ddr, nc2 = bc + ddc;
+          if (bp.type === "archer" || (!drop(nr2, nc2) && board[nr2][nc2])) { blocked.push({ r: br, c: bc }); }
+        }
+      }
+    }
+    var key = shots.map(function (m) { return m.fromR + "" + m.fromC + m.targetR + m.targetC; }).join("|") +
+      "/" + blocked.map(function (b) { return b.r + "" + b.c; }).join("|");
     if (key === arcKey) { return; }
     arcKey = key;
     var S = 100 / 9, html = "";
@@ -1291,6 +1314,15 @@ if (typeof document !== "undefined") {
       html += '<path d="M' + p0.x + " " + p0.y + " Q" + p1.x + " " + p1.y + " " + p2.x + " " + p2.y +
         '" fill="none" stroke="' + SHOT_COLOR + '" stroke-opacity="0.85" stroke-width="0.8" stroke-dasharray="1.6 1.4" stroke-linecap="round"/>' +
         '<circle cx="' + p2.x + '" cy="' + p2.y + '" r="1.4" fill="' + SHOT_COLOR + '"/>';
+    });
+    blocked.forEach(function (b) {
+      var p0 = { x: (src.c + 0.5) * S, y: (src.r + 0.5) * S };
+      var p2 = { x: (b.c + 0.5) * S, y: (b.r + 0.5) * S };
+      var x = 1.6;
+      html += '<path d="M' + p0.x + " " + p0.y + " L" + p2.x + " " + p2.y +
+        '" fill="none" stroke="' + SHOT_COLOR + '" stroke-opacity="0.35" stroke-width="0.7" stroke-dasharray="1 1.6" stroke-linecap="round"/>' +
+        '<path d="M' + (p2.x - x) + " " + (p2.y - x) + " L" + (p2.x + x) + " " + (p2.y + x) + " M" + (p2.x + x) + " " + (p2.y - x) + " L" + (p2.x - x) + " " + (p2.y + x) +
+        '" stroke="' + SHOT_COLOR + '" stroke-opacity="0.9" stroke-width="0.9" stroke-linecap="round"/>';
     });
     arcLayer.innerHTML = html;
   }
