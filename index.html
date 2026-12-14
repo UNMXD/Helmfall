@@ -364,6 +364,19 @@
   #titleCpu { background: #81b64c; color: #fff; box-shadow: 0 4px 0 #45753c; }
   #titlePass { background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #262421; }
   .sq.teeter, .sq.dk.teeter { background: radial-gradient(circle, #ff4d4d 0%, #e02828 45%, #a51d1d 90%); }
+  #howtoPanel .ht { font-size: 16px; margin: 18px 0 4px; }
+  #howtoPanel p, #howtoPanel li { line-height: 1.5; }
+  #howtoPanel .htips { padding-left: 20px; margin: 4px 0 8px; }
+  #howtoPanel { z-index: 60; }
+  /* Pass and play: the board turns to face whoever is moving. Pieces,
+     letters and pop-up icons are turned back upright. */
+  #board { transition: transform 0.45s ease; }
+  #board.flipped { transform: rotate(180deg); }
+  #board.flipped .piece svg, #board.flipped #choice svg { transform: rotate(180deg); }
+  #board.flipped .piece.b.archer svg { transform: none; }
+  #board.flipped .coord { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { #board { transition: none; } }
+  #titleHow { background: none; color: #bababa; box-shadow: none; text-decoration: underline; font-weight: 400; padding: 8px; }
 </style>
 </head>
 <body>
@@ -414,6 +427,7 @@
   </div>
   <button type="button" id="titleCpu">Play vs computer</button>
   <button type="button" id="titlePass">Pass and play</button>
+  <button type="button" id="titleHow">How to play</button>
 </div>
 <div id="overShade" hidden role="dialog" aria-label="Game over">
   <div id="overCard">
@@ -440,19 +454,44 @@
 <div id="howtoPanel" hidden role="dialog" aria-label="How to play">
   <div class="howto-in">
     <p class="howto-top"><b>How to play</b> <button type="button" id="howtoClose">close</button></p>
-    <p><b>Goal.</b> Throw the enemy Empress off the tower. You push, pull, and
-    shoot her toward an edge. She can't move herself, except when
-    <b>cornered</b>: if the enemy could throw her off on their next move,
-    her square turns red and she may step 1 square, like escaping check.</p>
-    <p>Nothing is captured. A piece pushed off any edge is gone. Only the
-    Empress falling ends the game. The black corners are open drops: no
-    piece can step into one, but a piece pushed or shot into a corner falls.</p>
-    <p>The tower is crumbling. The outer ring and the center square (striped for the last 5 moves) fall away after
-    move 20, taking every piece on it, Empresses included, and the tower is
-    7 by 7 from then on. If both Empresses fall in the collapse, whoever
-    moved last loses.</p>
-    <p>You can't make a move that repeats a position for the third time.
-    The only draw is stalemate: a player with no legal move left.</p>
+    <h3 class="ht">Goal</h3>
+    <p>Throw the enemy <b>Empress</b> off the tower. Nothing is captured:
+    you win by pushing, pulling or shooting her off an edge or into a hole.
+    Any other piece that falls is just gone.</p>
+    <h3 class="ht">Your turn</h3>
+    <p>Tap one of your pieces. Dots show where it can move, rings show what it
+    can push, pull or shoot. Tap a target to do it. If a square has two
+    options, small icons pop up to pick from. You can also drag pieces.</p>
+    <p>Tap an <b>enemy</b> piece to see a faded preview of what it can do
+    next turn. A faded red line with an <b>X</b> means an arrow there would
+    do nothing.</p>
+    <h3 class="ht">Empress cornered!</h3>
+    <p>Your Empress can't move herself, except when she's <b>cornered</b>: if
+    the enemy could throw her off on their next move, her square turns red,
+    you hear a warning horn, and she may step 1 square in any direction.
+    Escape, block, or strike first.</p>
+    <h3 class="ht">The crumbling tower</h3>
+    <p>The dark corner squares are open drops: nothing can step in, but a
+    piece pushed or shot into one falls.</p>
+    <p><b>After move 20 the tower collapses.</b> The whole outer ring, the
+    squares that become the new corners (b2, b8, h2, h8) and the
+    <b>center square</b> fall away, taking any piece standing there,
+    Empresses included. They're striped for the last 5 moves, with a rumble
+    that grows each move. After that the board is 7 by 7 with a hole in the
+    middle. If both Empresses fall in the collapse, whoever moved last loses.</p>
+    <h3 class="ht">Other rules</h3>
+    <p>Your own pieces never fall when you push them. You can't make a move
+    that repeats a position for the third time. The only draw is a
+    stalemate: a player with no legal move.</p>
+    <h3 class="ht">Tips</h3>
+    <ul class="htips">
+      <li>Keep pieces around your Empress. A boxed-in Empress can't be pushed.</li>
+      <li>The very center isn't safe: she can be pushed from every side, and it becomes a hole.</li>
+      <li>Templars, Gargoyles and Archers are your most valuable pieces. Spears and Vanguards can be traded.</li>
+      <li>Vanguards only march forward. Move them up with a purpose.</li>
+      <li>Get your Archers out early and shoot over your own Walls and Templars.</li>
+      <li>Around move 15, get everything important off the outer ring and the center.</li>
+    </ul>
     <div id="markerKey"></div>
     <p class="howto-sub">Pieces <span>tap one to open</span></p>
     <div id="pieceList"></div>
@@ -1720,6 +1759,14 @@ if (typeof document !== "undefined") {
   }
   var lastCueCorner = null, lastCueWarn = -1;
   function render(status, hint) {
+    var flip = !vsComputer && !setupMode && turn === "b" && !gameOver;
+    if (boardEl.classList.contains("flipped") !== flip) {
+      boardEl.classList.toggle("flipped", flip);
+      /* The moving player's bar sits below the board. */
+      var bw = document.getElementById("barW"), bb = document.getElementById("barB");
+      boardEl.parentNode.insertBefore(flip ? bw : bb, boardEl);
+      boardEl.parentNode.insertBefore(flip ? bb : bw, boardEl.nextSibling);
+    }
     var tt = viewIndex === null ? findTeeter() : null;
     var ck = tt ? turn + ply : null;
     if (ck && ck !== lastCueCorner && !gameOver) { cueSound("cornered"); }
@@ -2453,6 +2500,7 @@ if (typeof document !== "undefined") {
   }
   document.getElementById("titleCpu").addEventListener("click", function () { startFromTitle(true); });
   document.getElementById("titlePass").addEventListener("click", function () { startFromTitle(false); });
+  document.getElementById("titleHow").addEventListener("click", function () { document.getElementById("howto").click(); });
   modeEl.addEventListener("click", function () {
     vsComputer = !vsComputer;
     modeEl.textContent = vsComputer
