@@ -378,6 +378,19 @@
   #board.flipped .piece.b.archer svg { transform: none; }
   #board.flipped .coord { transform: rotate(180deg); }
   @media (prefers-reduced-motion: reduce) { #board { transition: none; } }
+  #nameScreen { position: fixed; inset: 0; z-index: 55; background: #302e2b; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; }
+  #nameScreen[hidden] { display: none; }
+  #nameScreen h2 { color: #ebecd0; margin: 0 0 10px; font-size: 26px; }
+  #nameScreen label { width: 100%; max-width: 300px; color: #bababa; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+  #nameScreen input { font: inherit; font-size: 18px; padding: 12px; border-radius: 8px; border: 2px solid #3c3a37;
+    background: #262421; color: #fff; }
+  #nameScreen input:focus { outline: none; border-color: #81b64c; }
+  .nsw, .nsb { display: none; }
+  #nameScreen button { width: 100%; max-width: 300px; font: inherit; font-size: 18px; font-weight: 700; padding: 16px;
+    border: 0; border-radius: 8px; cursor: pointer; }
+  #nameGo { background: #81b64c; color: #fff; box-shadow: 0 4px 0 #45753c; margin-top: 8px; }
+  #nameBack { background: none; color: #bababa; text-decoration: underline; font-weight: 400; padding: 8px; }
   #titleHow { background: none; color: #bababa; box-shadow: none; text-decoration: underline; font-weight: 400; padding: 8px; }
 </style>
 </head>
@@ -431,6 +444,13 @@
   <button type="button" id="titlePass">Pass and play</button>
   <button type="button" id="titleHow">How to play</button>
 </div>
+<form id="nameScreen" hidden aria-label="Player names">
+  <h2>Pass and play</h2>
+  <label><span class="nsw"></span>White <input id="nameInW" maxlength="16" autocomplete="off" placeholder="Player 1"></label>
+  <label><span class="nsb"></span>Black <input id="nameInB" maxlength="16" autocomplete="off" placeholder="Player 2"></label>
+  <button type="submit" id="nameGo">Start game</button>
+  <button type="button" id="nameBack">Back</button>
+</form>
 <div id="overShade" hidden role="dialog" aria-label="Game over">
   <div id="overCard">
     <p id="overTitle"></p>
@@ -1398,7 +1418,7 @@ if (typeof document !== "undefined") {
           }
         });
       }
-      var name = col === "w" ? PLAYER_NAME : (vsComputer ? botName : "Player 2");
+      var name = vsComputer ? (col === "w" ? PLAYER_NAME : botName) : passNames[col];
       var clk = clockMins && !setupMode ? fmtClock(clocks[col]) : "";
       var active = !setupMode && !gameOver && turn === col;
       var key = fallenHtml + "|" + name + "|" + clk + "|" + active;
@@ -1564,12 +1584,15 @@ if (typeof document !== "undefined") {
     moveSeq++;
     seen = {};
     seen[boardKey(board, turn)] = 1;
-    render("White to move",
-      "Tap a White piece." +
-      (vsComputer ? "" : " Two players, same device."));
+    render(colorName("w") + " to move",
+      vsComputer ? "Tap a White piece." : colorName("w") + " plays White. Tap a piece.");
   }
 
-  function colorName(color) { return color === "w" ? "White" : "Black"; }
+  var passNames = { w: "Player 1", b: "Player 2" };
+  function colorName(color) {
+    if (!vsComputer && !setupMode) { return passNames[color]; }
+    return color === "w" ? "White" : "Black";
+  }
 
   /* ---- setup editor ---- */
   var PALETTE_TYPES = ["archer", "spear", "highguard", "gargoyle", "wall", "queen", "infantry"];
@@ -2501,7 +2524,26 @@ if (typeof document !== "undefined") {
     reset();
   }
   document.getElementById("titleCpu").addEventListener("click", function () { startFromTitle(true); });
-  document.getElementById("titlePass").addEventListener("click", function () { startFromTitle(false); });
+  /* Pass and play asks for both names first (remembered on this device). */
+  var nameScreen = document.getElementById("nameScreen");
+  var nameInW = document.getElementById("nameInW"), nameInB = document.getElementById("nameInB");
+  try { var savedNames = JSON.parse(localStorage.getItem("helmfallNames") || "null");
+    if (savedNames) { nameInW.value = savedNames.w || ""; nameInB.value = savedNames.b || ""; } } catch (e) {}
+  document.getElementById("titlePass").addEventListener("click", function () {
+    nameScreen.hidden = false;
+    try { nameInW.focus(); } catch (e) {}
+  });
+  document.getElementById("nameBack").addEventListener("click", function () { nameScreen.hidden = true; });
+  nameScreen.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    passNames.w = nameInW.value.trim().slice(0, 16) || "Player 1";
+    passNames.b = nameInB.value.trim().slice(0, 16) || "Player 2";
+    if (passNames.w === passNames.b) { passNames.b += " 2"; }
+    try { localStorage.setItem("helmfallNames", JSON.stringify({ w: nameInW.value.trim(), b: nameInB.value.trim() })); } catch (e) {}
+    nameScreen.hidden = true;
+    barCache.w = barCache.b = null;
+    startFromTitle(false);
+  });
   document.getElementById("titleHow").addEventListener("click", function () { document.getElementById("howto").click(); });
   modeEl.addEventListener("click", function () {
     vsComputer = !vsComputer;
