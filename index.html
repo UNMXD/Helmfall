@@ -641,8 +641,11 @@ function baseMoves(board, color) {
           for (; inside(tr, tc); tr += dr, tc += dc) {
             target = board[tr][tc];
             if (target && target.type === "wall") { break; }
-            var shield = !!target && target.type === "highguard";
-            if (!target || target.color === color) { if (shield) { break; } continue; }
+            /* Any Templar's shield, friend or enemy, stops the arrow:
+               he can't be shot or pushed back by it. */
+            if (target && target.type === "highguard") { break; }
+            var shield = false;
+            if (!target || target.color === color) { continue; }
             /* Archers can't shoot Archers (keeps early duels from trading
                them off; the arrow flies on past). */
             if (target.type === "archer") { continue; }
@@ -2107,6 +2110,7 @@ if (typeof document !== "undefined") {
           qr += ur; qc += uc;
         }
         if (t.type === "wall" || t.type === "archer") { return "Archers can't shoot a Wall or another Archer."; }
+        if (t.type === "highguard") { return "A Templar's shield blocks arrows; he can't be shot."; }
         var xr = r + ur, xc = c + uc;
         if (inside(xr, xc) && board[xr][xc]) { return "Can't shoot: the square behind it is taken."; }
         return null;
@@ -2699,7 +2703,7 @@ if (typeof document !== "undefined") {
   var GUIDE = [
     ["queen", "The one piece that matters. She moves on her own only when cornered (the enemy could throw her off next move, her square turns red): then she may step 1 square in any direction. Your Templar (push or swap), Gargoyle (push or pull), Spear and Vanguard (push) can move her, never off the edge; so can the enemy's pieces. If she falls off an edge, you lose.",
       { "2,2": ["", "queen", "w"] }],
-    ["highguard", "Steps 1 any direction. Pushes up to 3 pieces in a row in any direction, friend or foe; your own pieces never fall. Or swaps places with his own Empress when she is beside him. His shield stops arrows.",
+    ["highguard", "Steps 1 any direction. Pushes up to 3 pieces in a row in any direction, friend or foe; your own pieces never fall. Or swaps places with his own Empress when she is beside him. His shield stops arrows: he can't be shot, and nothing behind him can be hit.",
       { "2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["", "spear", "b"],
         "2,1": ["dot"], "2,3": ["dot"], "1,1": ["dot"], "1,3": ["dot"], "3,1": ["dot"],
         "3,3": ["dot"], "3,2": ["ring swap", "queen", "w"] }],
@@ -2707,8 +2711,8 @@ if (typeof document !== "undefined") {
       { "2,2": ["", "spear", "w"], "1,3": ["ring", "infantry", "b"], "1,1": ["dot"], "1,2": ["dot"],
         "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"],
         "0,0": ["dot"], "4,0": ["dot"], "4,4": ["dot"] }],
-    ["archer", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. Arrows fly over pieces and can hit any enemy in the line, pushing it 1 square away; the Archer stays put. Walls and Templars' shields stop arrows: a Wall can't be shot, and nothing behind a Templar can be hit. Archers can't shoot other Archers.", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. The first enemy hit is pushed 1 square; the Archer stays put. Cannot shoot a Wall. Any piece blocks the line.",
-      { "4,2": ["", "archer", "w"], "0,2": ["ring shoot", "highguard", "b"],
+    ["archer", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. Arrows fly over pieces and can hit any enemy in the line, pushing it 1 square away; the Archer stays put. Walls and Templars stop arrows: neither can be shot, and nothing behind them can be hit. Archers can't shoot other Archers.", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. The first enemy hit is pushed 1 square; the Archer stays put. Cannot shoot a Wall. Any piece blocks the line.",
+      { "4,2": ["", "archer", "w"], "0,2": ["", "highguard", "b"], "1,2": ["ring shoot", "spear", "b"],
         "2,0": ["ring shoot", "infantry", "b"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"],
         "4,1": ["dot"], "4,3": ["dot"] }],
     ["gargoyle", "Steps 1 any direction, or jumps over one piece beside him to the empty square behind it. He pushes only his own pieces, 1 square away, stepping into their place. He pulls a piece beside him by stepping back; it takes his old square. On an edge with no room to step back, pulling an enemy drags it over the cliff and he falls with it.",
