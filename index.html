@@ -319,7 +319,9 @@
   .sq.dk.edge { background: repeating-linear-gradient(135deg, #739552 0 5px, #61804a 5px 7px); }
   .sq.edge.soon { background: repeating-linear-gradient(135deg, #ebecd0 0 3px, #c2a99a 3px 6px); }
   .sq.dk.edge.soon { background: repeating-linear-gradient(135deg, #739552 0 3px, #8a6a4f 3px 6px); }
-  .sq.corner, .sq.gone, .sq.gone.last { background: #262421; }
+  /* Corners and fallen squares are not part of the tower: they show the page behind. */
+  .sq.corner, .sq.gone, .sq.gone.last, .sq.dk.corner, .sq.dk.gone { background: #302e2b; }
+  #board { border-radius: 0; }
   .coord { color: #739552; }
   .sq.dk .coord { color: #ebecd0; }
   .sq.corner .coord, .sq.gone .coord { color: #6f6d6a; }
@@ -471,8 +473,8 @@
     you hear a warning horn, and she may step 1 square in any direction.
     Escape, block, or strike first.</p>
     <h3 class="ht">The crumbling tower</h3>
-    <p>The dark corner squares are open drops: nothing can step in, but a
-    piece pushed or shot into one falls.</p>
+    <p>The tower has no corners: those gaps are open drops. Nothing can step
+    in, but a piece pushed or shot into one falls.</p>
     <p><b>After move 20 the tower collapses.</b> The whole outer ring, the
     squares that become the new corners (b2, b8, h2, h8) and the
     <b>center square</b> fall away, taking any piece standing there,
