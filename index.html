@@ -640,10 +640,10 @@ function baseMoves(board, color) {
              directly away (or off, or into a corner). */
           for (; inside(tr, tc); tr += dr, tc += dc) {
             target = board[tr][tc];
-            if (target && target.type === "wall") { break; }
-            /* Any Templar's shield, friend or enemy, stops the arrow:
-               he can't be shot or pushed back by it. */
-            if (target && target.type === "highguard") { break; }
+            if (target && target.type === "wall" && target.color !== color) { break; }
+            /* An enemy Templar's shield stops the arrow: he can't be shot
+               or pushed back. Arrows fly over your own Templar. */
+            if (target && target.type === "highguard" && target.color !== color) { break; }
             var shield = false;
             if (!target || target.color === color) { continue; }
             /* Archers can't shoot Archers (keeps early duels from trading
@@ -969,7 +969,7 @@ function simEmpressThreat(board, q, qcolor) {
     while (inside(ar, ac)) {
       var p = board[ar][ac];
       if (p) {
-        if (p.type === "wall" || p.type === "highguard") { break; }
+        if ((p.type === "wall" || p.type === "highguard") && p.color === qcolor) { break; }
         if (p.type === "archer" && p.color === foe) { hit(-dr, -dc, 0.85); break; }
       }
       ar += dr; ac += dc;
@@ -1290,8 +1290,8 @@ if (typeof document !== "undefined") {
         for (var br = src.r + ddr, bc = src.c + ddc; inside(br, bc); br += ddr, bc += ddc) {
           var bp = board[br][bc];
           if (!bp) { continue; }
-          if (bp.type === "wall" || bp.type === "highguard") {
-            if (bp.color !== ap.color || bp.type === "wall") { blocked.push({ r: br, c: bc }); }
+          if ((bp.type === "wall" || bp.type === "highguard") && bp.color !== ap.color) {
+            blocked.push({ r: br, c: bc });
             break;
           }
           if (bp.color === ap.color) { continue; }
@@ -2137,8 +2137,8 @@ if (typeof document !== "undefined") {
       if (adr === 0 || adc === 0 || adr === adc) {
         var ur = Math.sign(dr), uc = Math.sign(dc), qr = fr + ur, qc = fc + uc;
         while (qr !== r || qc !== c) {
-          if (board[qr][qc] && board[qr][qc].type === "wall") { return "A Wall blocks the shot."; }
-          if (board[qr][qc] && board[qr][qc].type === "highguard") { return "A Templar's shield blocks the shot."; }
+          if (board[qr][qc] && board[qr][qc].type === "wall" && board[qr][qc].color !== p.color) { return "An enemy Wall blocks the shot."; }
+          if (board[qr][qc] && board[qr][qc].type === "highguard" && board[qr][qc].color !== p.color) { return "An enemy Templar's shield blocks the shot."; }
           qr += ur; qc += uc;
         }
         if (t.type === "wall" || t.type === "archer") { return "Archers can't shoot a Wall or another Archer."; }
@@ -2735,7 +2735,7 @@ if (typeof document !== "undefined") {
   var GUIDE = [
     ["queen", "The one piece that matters. She moves on her own only when cornered (the enemy could throw her off next move, her square turns red): then she may step 1 square in any direction. Your Templar (push or swap), Gargoyle (push or pull), Spear and Vanguard (push) can move her, never off the edge; so can the enemy's pieces. If she falls off an edge, you lose.",
       { "2,2": ["", "queen", "w"] }],
-    ["highguard", "Steps 1 any direction. Pushes up to 3 pieces in a row in any direction, friend or foe; your own pieces never fall. Or swaps places with his own Empress when she is beside him. His shield stops arrows: he can't be shot, and nothing behind him can be hit.",
+    ["highguard", "Steps 1 any direction. Pushes up to 3 pieces in a row in any direction, friend or foe; your own pieces never fall. Or swaps places with his own Empress when she is beside him. His shield stops enemy arrows: he can't be shot, and nothing behind him can be hit. Your own Archers shoot over him.",
       { "2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["", "spear", "b"],
         "2,1": ["dot"], "2,3": ["dot"], "1,1": ["dot"], "1,3": ["dot"], "3,1": ["dot"],
         "3,3": ["dot"], "3,2": ["ring swap", "queen", "w"] }],
@@ -2743,7 +2743,7 @@ if (typeof document !== "undefined") {
       { "2,2": ["", "spear", "w"], "1,3": ["ring", "infantry", "b"], "1,1": ["dot"], "1,2": ["dot"],
         "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"],
         "0,0": ["dot"], "4,0": ["dot"], "4,4": ["dot"] }],
-    ["archer", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. Arrows fly over pieces and can hit any enemy in the line, pushing it 1 square away; the Archer stays put. Walls and Templars stop arrows: neither can be shot, and nothing behind them can be hit. Archers can't shoot other Archers.", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. The first enemy hit is pushed 1 square; the Archer stays put. Cannot shoot a Wall. Any piece blocks the line.",
+    ["archer", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. Arrows fly over pieces and can hit any enemy in the line, pushing it 1 square away; the Archer stays put. Enemy Walls and Templars stop arrows: neither can be shot, and nothing behind them can be hit. Arrows fly over your own Walls and Templars. Archers can't shoot other Archers.", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. The first enemy hit is pushed 1 square; the Archer stays put. Cannot shoot a Wall. Any piece blocks the line.",
       { "4,2": ["", "archer", "w"], "0,2": ["", "highguard", "b"], "1,2": ["ring shoot", "spear", "b"],
         "2,0": ["ring shoot", "infantry", "b"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"],
         "4,1": ["dot"], "4,3": ["dot"] }],
