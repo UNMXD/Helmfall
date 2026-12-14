@@ -1,0 +1,3081 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Helmfall</title>
+<meta name="claude:search" content="Helmfall is an abstract strategy board game played on a 9 by 9 crumbling tower. Two armies of pieces push, pull and shoot each other, and the goal is to throw the enemy Empress off the edge. It plays against a computer or pass-and-play, with a green and cream checkered board like a chess app.">
+<style>
+  * { box-sizing: border-box; }
+  html { scrollbar-gutter: stable; }
+  body {
+    margin: 0; background: #fff; color: #000;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 14px 10px calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  main { max-width: 560px; margin: 0 auto; }
+  /* Fixed heights above the board: status/hint text changes every move
+     and must never push the board up or down. */
+  #status {
+    font-size: 17px; font-weight: 700; margin: 0; height: 26px;
+    line-height: 26px; white-space: nowrap; overflow: hidden;
+  }
+  /* Move line under the board with history arrows: step back through
+     every position like a chess app. Fixed height, never moves layout. */
+  #nav {
+    margin: 2px 0 0; height: 28px; display: flex; align-items: center;
+    justify-content: center; font-size: 14px; color: #555;
+  }
+  #nav button {
+    font: inherit; font-size: 20px; line-height: 1; background: none; border: 0;
+    padding: 2px 9px; cursor: pointer; color: #000;
+  }
+  #nav button:disabled { color: #ccc; cursor: default; }
+  #lastMoves {
+    flex: 1; min-width: 0; text-align: center; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  #lastMoves.review { color: #000; font-weight: 700; }
+  #movesPanel .mv { cursor: pointer; padding: 1px 3px; }
+  #movesPanel .mv.on { background: #000; color: #fff; }
+  #moveNo b { color: #000; }
+  #movesPanel {
+    margin: 10px 0 0; border-top: 3px solid #000; padding-top: 8px;
+    font-size: 12.5px; line-height: 1.8;
+  }
+  #movesPanel[hidden] { display: none; }
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  /* Player bars above and below the board, chess-app style: piece,
+     name, pieces knocked off, and a big clock box. */
+  .pbar {
+    display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 2px;
+  }
+  .pico { position: relative; width: 30px; height: 30px; flex: none;
+    border: 2px solid #000; }
+  .pico svg { display: block; }
+  .pname { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .pbar.active .pname::after { content: " ●"; font-size: 11px; vertical-align: 2px; }
+  .fallen { flex: 1; display: flex; flex-wrap: nowrap; overflow: hidden; height: 22px; }
+  .fallen i { position: relative; width: 18px; height: 22px; flex: none; margin-right: -4px; }
+  .fallen .piece { inset: 0; }
+  .clock {
+    min-width: 92px; text-align: right; padding: 6px 10px; font-size: 22px;
+    font-weight: 700; background: #e6e6e6; color: #555; border: 2px solid #e6e6e6;
+  }
+  .clock:empty { display: none; }
+  .pbar.active .clock { background: #000; color: #fff; border-color: #000; }
+  .clock.low { color: #fff; background: #555; }
+  /* Big bottom toolbar, fixed, icon over label. */
+  #toolbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex;
+    background: #fff; border-top: 3px solid #000;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  #toolbar button {
+    flex: 1; background: none; border: 0; padding: 6px 0 4px; cursor: pointer;
+    font: inherit; font-size: 11.5px; color: #000; display: flex;
+    flex-direction: column; align-items: center; gap: 3px;
+  }
+  #toolbar svg { width: 30px; height: 30px; fill: none; stroke: #000;
+    stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  #toolbar button:active { background: #e6e6e6; }
+  #toolbar button:disabled { opacity: 0.25; cursor: default; }
+  @media (min-width: 600px) { #toolbar { left: 50%; right: auto; width: 560px;
+    transform: translateX(-50%); } }
+  /* Game over: takes over the screen with one big Play again button. */
+  #overShade { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.55);
+    display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #overShade[hidden] { display: none; }
+  #overCard { background: #fff; border: 3px solid #000; width: 100%; max-width: 360px;
+    padding: 26px 22px 18px; text-align: center; }
+  #overTitle { margin: 0 0 8px; font-size: 28px; font-weight: 700; }
+  #overText { margin: 0 0 22px; font-size: 14px; line-height: 1.45; color: #444; }
+  #overAgain { width: 100%; font: inherit; font-size: 20px; font-weight: 700; padding: 18px;
+    background: #000; color: #fff; border: 0; cursor: pointer; }
+  #overReview { margin-top: 10px; font: inherit; font-size: 14px; background: none; border: 0;
+    text-decoration: underline; padding: 10px; cursor: pointer; color: #000; }
+  /* Menu: a bottom sheet of big rows. */
+  #menuShade { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,0.3); }
+  #menuShade[hidden], #menuSheet[hidden] { display: none; }
+  #menuSheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 12; background: #fff;
+    border-top: 3px solid #000; display: flex; flex-direction: column;
+    padding: 6px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+    max-width: 560px; margin: 0 auto;
+  }
+  #menuSheet button {
+    font: inherit; font-size: 17px; text-align: left; background: none; border: 0;
+    border-bottom: 1px solid #e2e2e2; padding: 14px 20px; cursor: pointer; color: #000;
+  }
+  #menuSheet button:active { background: #e6e6e6; }
+  #menuSheet button:disabled { color: #bbb; }
+  /* One quiet line, fixed height: focus on the board. */
+  #hint {
+    font-size: 12.5px; line-height: 1.4; margin: 2px 0 6px; color: #666;
+    height: 2.8em; overflow: hidden;
+  }
+  body.setupOn #hint { height: calc(1.4em * 3); white-space: normal; }
+  #board {
+    position: relative; display: grid; grid-template-columns: repeat(9, 1fr);
+    grid-template-rows: repeat(9, 1fr);
+    border: 3px solid #000; width: 100%; aspect-ratio: 1 / 1;
+    user-select: none; -webkit-user-select: none;
+  }
+  .sq {
+    position: relative; border: 0; margin: 0; padding: 0; background: #fff;
+    box-shadow: inset 0 0 0 0.5px #bbb; cursor: pointer; font: inherit;
+  }
+  .sq.last { background: #cfcfcf; }
+  .sq.corner { background: #000; cursor: default; }
+  .piece.anim { animation: none !important; z-index: 3; }
+  .fxGhost { position: absolute; z-index: 6; pointer-events: none; }
+  .fxGhost .piece { position: absolute; inset: 1%; animation: none; }
+  .fxArrow { position: absolute; left: 0; top: 0; z-index: 7; pointer-events: none; transform-origin: 50% 50%; }
+  /* Dotted arcs previewing where a selected Archer can shoot. */
+  #arcLayer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; }
+  .fxArrow svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  #board { touch-action: none; }
+  .sq.dragOver { box-shadow: inset 0 0 0 3px #000; }
+  .dragGhost {
+    position: fixed; z-index: 40; pointer-events: none;
+    transform: translate(-50%, -60%) scale(1.25);
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.35));
+  }
+  .dragGhost .piece { position: absolute; inset: 1%; animation: none; }
+  /* Crumbling edge: the outer ring is hatched until it falls. */
+  .sq.edge {
+    background: repeating-linear-gradient(135deg, #fff 0 5px, #e4e4e4 5px 7px);
+  }
+  .sq.edge.soon {
+    background: repeating-linear-gradient(135deg, #fff 0 3px, #bdbdbd 3px 6px);
+  }
+  .sq.edge.last { background: #cfcfcf; }
+  .sq.gone.last { background: #000; }
+  .sq.gone { background: #000; cursor: default; }
+  /* Coordinates like chess: files a-i along the bottom, ranks 1-9 up the
+     left side, White's view. Tiny, in the square's corner. */
+  .coord {
+    position: absolute; z-index: 2; pointer-events: none; line-height: 1;
+    font-size: clamp(7px, 2.1vw, 11px); font-weight: 700; color: #8a8a8a;
+  }
+  .coord.rank { left: 3%; top: 3%; }
+  .coord.file { right: 4%; bottom: 3%; }
+  .sq.corner .coord, .sq.gone .coord { color: #9a9a9a; }
+  .sq.selected { box-shadow: inset 0 0 0 3px #000; }
+  .piece { position: absolute; inset: 1%; pointer-events: none; }
+  /* Choice pop-up: icon buttons, one square each, floating over the
+     board right beside the tapped square. Absolute, so it never moves
+     the board. Arrows point the way the piece will go. */
+  #choice {
+    position: absolute; display: flex; z-index: 5; background: #fff;
+    box-shadow: 0 0 0 3px #000, 0 4px 10px rgba(0,0,0,0.35);
+  }
+  #choice[hidden] { display: none; }
+  #choice button {
+    position: relative; flex: 1 1 0; border: 0; margin: 0; padding: 3%;
+    background: #fff; cursor: pointer; box-shadow: inset 0 0 0 0.5px #bbb;
+  }
+  #choice button:active { background: #ddd; }
+  #choice svg { width: 100%; height: 100%; display: block; }
+  #choice .piece { inset: 6%; }
+  /* Transform-only pop when a piece lands on a square; never layout. */
+  .piece.pop1 { animation: pop1 0.14s ease-out; }
+  .piece.pop2 { animation: pop2 0.14s ease-out; }
+  @keyframes pop1 { from { transform: scale(0.9); } to { transform: scale(1); } }
+  @keyframes pop2 { from { transform: scale(0.9); } to { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) {
+    .piece.pop1, .piece.pop2 { animation: none; }
+  }
+  .piece svg { width: 100%; height: 100%; display: block; }
+  .piece.w { --fill: #fff; --line: #000; --detail: #000; }
+  .piece.b { --fill: #000; --line: #000; --detail: #fff; }
+  /* Archer arrow faces the opponent. The icon is drawn pointing north
+     (White's forward), so only Black's is turned (transform only). */
+  .piece.b.archer svg { transform: rotate(180deg); }
+  .dot, .ring, .xmark {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    pointer-events: none; border-radius: 50%;
+  }
+  .dot { width: 26%; height: 26%; background: #000; }
+  .ring.shoot::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 22%; height: 22%; border-radius: 50%; background: #000;
+    transform: translate(-50%, -50%);
+  }
+  .ring { width: 88%; height: 88%; border: 3px solid #000; }
+  .ring.pull { border-style: dashed; }
+  .ring.swap { border-radius: 14%; border-style: dotted; }
+  .ring.both::after {
+    content: ""; position: absolute; inset: 4px; border-radius: 50%;
+    border: 2px dashed #000;
+  }
+  .xmark { width: 88%; height: 88%; border: 3px solid #000; }
+  .xmark::before, .xmark::after {
+    content: ""; position: absolute; left: 50%; top: 6%; width: 3px; height: 88%;
+    background: #000;
+  }
+  .xmark::before { transform: translateX(-50%) rotate(45deg); }
+  .xmark::after { transform: translateX(-50%) rotate(-45deg); }
+  #bar { margin: 12px 0 0; font-size: 14px; }
+  #bar button {
+    font: inherit; background: none; border: 0; padding: 6px 2px;
+    text-decoration: underline; cursor: pointer; color: #000;
+  }
+  .small { font-size: 12.5px; line-height: 1.55; color: #222; margin: 10px 0 0; }
+  #bar, #moreBar { text-align: center; }
+  #moreBar { margin: 2px 0 0; font-size: 14px; color: #555; }
+  #moreBar[hidden] { display: none; }
+  #moreBar button {
+    font: inherit; background: none; border: 0; padding: 6px 2px;
+    text-decoration: underline; cursor: pointer; color: #000;
+  }
+  #moreBar button:disabled { opacity: 0.35; text-decoration: none; cursor: default; }
+  /* How to play: a full-screen sheet over the game, so the board never
+     moves. Each piece opens to a small diagram of what it can do. */
+  #howtoPanel {
+    position: fixed; inset: 0; z-index: 20; background: #fff;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  #howtoPanel[hidden] { display: none; }
+  .howto-in { max-width: 560px; margin: 0 auto; padding: 14px 14px 40px;
+    font-size: 14px; line-height: 1.5; }
+  .howto-top { display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 18px; margin: 0 0 8px; }
+  .howto-top button, .howto-in summary { font: inherit; color: #000; }
+  .howto-top button { font-size: 14px; background: none; border: 0;
+    text-decoration: underline; cursor: pointer; padding: 6px 2px; }
+  .howto-sub { margin: 18px 0 4px; font-weight: 700; }
+  .howto-sub span { font-weight: 400; color: #777; font-size: 12.5px; }
+  #markerKey { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px;
+    margin: 10px 0 0; }
+  #markerKey span { display: inline-flex; align-items: center; gap: 5px; }
+  #markerKey i { position: relative; display: inline-block; width: 22px; height: 22px;
+    box-shadow: inset 0 0 0 0.5px #bbb; }
+  #pieceList details { border-top: 1px solid #ddd; }
+  #pieceList details:last-child { border-bottom: 1px solid #ddd; }
+  #pieceList summary { list-style: none; cursor: pointer; display: flex;
+    align-items: center; gap: 10px; padding: 6px 0; font-weight: 700; }
+  #pieceList summary::-webkit-details-marker { display: none; }
+  #pieceList summary::after { content: "+"; margin-left: auto; font-weight: 400; }
+  #pieceList details[open] summary::after { content: "–"; }
+  #pieceList .ico { position: relative; width: 34px; height: 34px; flex: none; }
+  .piece-body { display: flex; gap: 14px; align-items: flex-start; padding: 2px 0 12px; }
+  .piece-body p { margin: 0; flex: 1; font-size: 13.5px; }
+  .mini { display: grid; grid-template-columns: repeat(5, 1fr); width: 150px;
+    flex: none; border: 2px solid #000; aspect-ratio: 1 / 1; }
+  .mini i { position: relative; box-shadow: inset 0 0 0 0.5px #bbb; }
+  .mini .ring { border-width: 2px; }
+  #bar button:disabled { opacity: 0.35; text-decoration: none; cursor: default; }
+  #setupPanel { margin: 12px 0 0; border-top: 3px solid #000; padding-top: 10px; }
+  #setupPanel[hidden] { display: none; }
+  #palette {
+    display: grid; grid-template-columns: 28px repeat(7, 1fr); gap: 4px;
+    align-items: center;
+  }
+  .pal-label { font-size: 14px; font-weight: 700; text-align: center; }
+  .pal-btn {
+    position: relative; aspect-ratio: 1 / 1; background: #fff; cursor: pointer;
+    border: 1px solid #999; padding: 0; font: inherit;
+  }
+  .pal-btn .piece { inset: 2%; }
+  .pal-btn.tool-on { box-shadow: inset 0 0 0 3px #000; background: #ddd; }
+  #eraseTool {
+    font: inherit; font-size: 14px; background: #fff; color: #000; cursor: pointer;
+    border: 1px solid #999; padding: 7px 10px; margin: 6px 0 0 32px;
+  }
+  #eraseTool.tool-on { box-shadow: inset 0 0 0 3px #000; background: #ddd; }
+  #setupBar { margin: 10px 0 0; font-size: 14px; line-height: 2; }
+  #setupBar button {
+    font: inherit; background: none; border: 0; padding: 6px 2px;
+    text-decoration: underline; cursor: pointer; color: #000;
+  }
+  #setupText {
+    width: 100%; margin: 8px 0 0; padding: 8px; border: 2px solid #000;
+    background: #fff; color: #000; font: inherit; font-size: 13px;
+    line-height: 1.45; white-space: pre; resize: vertical;
+  }
+  #simPanel {
+    margin: 12px 0 0; border-top: 3px solid #000; padding-top: 10px;
+    font: inherit; font-size: 12.5px; line-height: 1.55; color: #000;
+    white-space: pre-wrap; overflow-wrap: break-word;
+  }
+  #simPanel[hidden] { display: none; }
+  @media (max-width: 600px) {
+    body { padding-left: 4px; padding-right: 4px; padding-top: 10px; }
+    main { max-width: none; }
+  }
+
+  /* chess.com look: dark page, green and cream board, yellow highlights. */
+  body { background: #302e2b; color: #fff; }
+  #nav, #nav button { color: #bababa; }
+  #board { border: 0; border-radius: 3px; overflow: hidden; }
+  .sq { background: #ebecd0; box-shadow: none; }
+  .sq.dk { background: #739552; }
+  .sq.last, .sq.edge.last, .sq.selected, .sq.peeked { background: #f5f682; box-shadow: none; }
+  .sq.dk.last, .sq.dk.edge.last, .sq.dk.selected, .sq.dk.peeked { background: #b9ca43; }
+  .sq.edge { background: repeating-linear-gradient(135deg, #ebecd0 0 5px, #d6d8b4 5px 7px); }
+  .sq.dk.edge { background: repeating-linear-gradient(135deg, #739552 0 5px, #61804a 5px 7px); }
+  .sq.edge.soon { background: repeating-linear-gradient(135deg, #ebecd0 0 3px, #c2a99a 3px 6px); }
+  .sq.dk.edge.soon { background: repeating-linear-gradient(135deg, #739552 0 3px, #8a6a4f 3px 6px); }
+  .sq.corner, .sq.gone, .sq.gone.last { background: #262421; }
+  .coord { color: #739552; }
+  .sq.dk .coord { color: #ebecd0; }
+  .sq.corner .coord, .sq.gone .coord { color: #6f6d6a; }
+  .sq.dragOver { box-shadow: inset 0 0 0 4px rgba(255,255,255,0.75); }
+  .dot { width: 32%; height: 32%; background: rgba(0,0,0,0.16); }
+  .ring { width: 96%; height: 96%; border: 6px solid rgba(0,0,0,0.16); }
+  .ring.shoot::after { background: rgba(0,0,0,0.16); }
+  .ring.both::after { border-color: rgba(0,0,0,0.16); }
+  .peek.dot, .peek.ring { opacity: 0.6; }
+  #howtoPanel { color: #000; }
+  #howtoPanel .dot { width: 26%; height: 26%; background: #000; }
+  #howtoPanel .ring { width: 88%; height: 88%; border-width: 3px; border-color: #000; }
+  #howtoPanel .ring.shoot::after, #howtoPanel .ring.both::after { background: #000; border-color: #000; }
+  #moreBar, #moreBar button, #setupBar button, #simPanel { color: #bababa; }
+  #setupPanel, #simPanel { border-top-color: #3c3a37; }
+  #toolbar { background: #262421; border-top: 0; }
+  #toolbar button { color: #bababa; }
+  #toolbar svg, #nav svg { filter: invert(0.73); }
+  #toolbar button:active, #menuSheet button:active { background: #3c3a37; }
+  #menuSheet, #overCard, .howto, #howto { background: #262421; color: #fff; border-color: #262421; }
+  #menuSheet button { color: #fff; }
+  #overPlay, #overCard button:first-of-type { background: #81b64c; color: #fff; }
+  #overReview { color: #bababa; }
+  .clock { background: #262421; color: #bababa; border-color: #262421; }
+  .pbar.active .clock { background: #fff; color: #262421; border-color: #fff; }
+  #movesPanel .mv.on { background: #fff; color: #262421; }
+  #titleScreen { position: fixed; inset: 0; z-index: 50; background: #302e2b;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; gap: 14px; }
+  #titleScreen[hidden] { display: none; }
+  #titleLogo { text-align: center; margin-bottom: 28px; }
+  #titleHelm { position: relative; inset: auto; width: 96px; height: 96px; margin: 0 auto 6px;
+    --fill: #ebecd0; --line: #ebecd0; --detail: #302e2b; }
+  #titleWord { margin: 0; font-size: clamp(40px, 13vw, 64px); font-weight: 900;
+    letter-spacing: 0.06em; color: #ebecd0; line-height: 1; font-family: Georgia, "Times New Roman", serif; }
+  #titleWord span { display: inline-block; }
+  #titleWord .fall1 { transform: translateY(6px) rotate(8deg); color: #b9c79a; }
+  #titleWord .fall2 { transform: translateY(16px) rotate(22deg); color: #739552; }
+  #titleTag { margin: 22px 0 0; color: #bababa; font-size: 14px; }
+  #titleScreen button { width: 100%; max-width: 300px; font: inherit; font-size: 18px; font-weight: 700;
+    padding: 16px; border: 0; border-radius: 8px; cursor: pointer; }
+  #titleCpu { background: #81b64c; color: #fff; box-shadow: 0 4px 0 #45753c; }
+  #titlePass { background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #262421; }
+  .sq.teeter, .sq.dk.teeter { background: radial-gradient(circle, #ff4d4d 0%, #e02828 45%, #a51d1d 90%); }
+</style>
+</head>
+<body>
+<main>
+  <p id="status" role="status" aria-live="polite">White to move</p>
+  <p id="hint">Tap a White piece.</p>
+  <div class="pbar" id="barB">
+    <span class="pico b"></span><span class="pname" id="nameB"></span>
+    <span class="fallen" id="fallenB"></span><span class="clock" id="clockB"></span>
+  </div>
+  <div id="board" aria-label="Helmfall board, 9 by 9"></div>
+  <div class="pbar" id="barW">
+    <span class="pico w"></span><span class="pname" id="nameW"></span>
+    <span class="fallen" id="fallenW"></span><span class="clock" id="clockW"></span>
+  </div>
+  <p id="nav"><span id="lastMoves" aria-live="polite"></span></p>
+  <div id="movesPanel" hidden></div>
+  <pre id="simPanel" hidden aria-live="polite"></pre>
+  <div id="setupPanel" hidden>
+    <div id="palette" aria-label="Setup palette, White row then Black row"></div>
+    <button type="button" id="eraseTool">erase ✕</button>
+    <p id="setupBar">
+      <button type="button" id="setupClear">clear board</button> ·
+      <button type="button" id="setupReset">reset formation</button> ·
+      <button type="button" id="setupMirrorW">mirror white to black</button> ·
+      <button type="button" id="setupMirrorB">mirror black to white</button> ·
+      <button type="button" id="setupDone">done: play from here</button> ·
+      <button type="button" id="setupCopy">copy setup text</button>
+    </p>
+    <textarea id="setupText" readonly rows="12" aria-label="Setup as text, copy and paste to show Bobby"></textarea>
+    <p class="small">Copy the text above and paste it to Bobby to show the formation you want.</p>
+  </div>
+</main>
+<nav id="toolbar" aria-label="Game controls">
+    <button type="button" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
+    <button type="button" id="restartBtn" aria-label="Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg><span>Restart</span></button>
+    <button type="button" id="undo" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12"/></svg><span>Undo</span></button>
+    <button type="button" id="navFirst" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 6l-7 6 7 6"/></svg><span>Start</span></button>
+    <button type="button" id="navPrev" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span></button>
+    <button type="button" id="navNext" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>Next</span></button>
+    <button type="button" id="navLast" aria-label="Live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l7 6-7 6"/></svg><span>Live</span></button>
+</nav>
+<div id="titleScreen" role="dialog" aria-label="Helmfall">
+  <div id="titleLogo">
+    <div id="titleHelm" class="piece w infantry"></div>
+    <h1 id="titleWord"><span>H</span><span>E</span><span>L</span><span>M</span><span>F</span><span>A</span><span class="fall1">L</span><span class="fall2">L</span></h1>
+    <p id="titleTag">Throw the Empress off the tower.</p>
+  </div>
+  <button type="button" id="titleCpu">Play vs computer</button>
+  <button type="button" id="titlePass">Pass and play</button>
+</div>
+<div id="overShade" hidden role="dialog" aria-label="Game over">
+  <div id="overCard">
+    <p id="overTitle"></p>
+    <p id="overText"></p>
+    <button type="button" id="overAgain">Play again</button>
+    <button type="button" id="overReview">Review the game</button>
+  </div>
+</div>
+<div id="menuShade" hidden></div>
+<div id="menuSheet" hidden role="dialog" aria-label="Menu">
+  <button type="button" id="restart">New game</button>
+  <button type="button" id="howto">How to play</button>
+  <button type="button" id="movesBtn">Move list</button>
+  <button type="button" id="mode">Mode: vs computer</button>
+  <button type="button" id="clockBtn">Clock: off</button>
+  <button type="button" id="music">Music: off</button>
+  <button type="button" id="sound">Sound: on</button>
+  <button type="button" id="setup">Setup editor: off</button>
+  <button type="button" id="sim">Balance sim</button>
+  <button type="button" id="brainBtn">Brain: built-in</button>
+  <input type="file" id="brainFile" accept=".json,application/json" hidden>
+</div>
+<div id="howtoPanel" hidden role="dialog" aria-label="How to play">
+  <div class="howto-in">
+    <p class="howto-top"><b>How to play</b> <button type="button" id="howtoClose">close</button></p>
+    <p><b>Goal.</b> Throw the enemy Empress off the tower. You push, pull, and
+    shoot her toward an edge. She can't move herself, except when
+    <b>cornered</b>: if the enemy could throw her off on their next move,
+    her square turns red and she may step 1 square, like escaping check.</p>
+    <p>Nothing is captured. A piece pushed off any edge is gone. Only the
+    Empress falling ends the game. The black corners are open drops: no
+    piece can step into one, but a piece pushed or shot into a corner falls.</p>
+    <p>The tower is crumbling. The outer ring and the center square (striped for the last 5 moves) fall away after
+    move 20, taking every piece on it, Empresses included, and the tower is
+    7 by 7 from then on. If both Empresses fall in the collapse, whoever
+    moved last loses.</p>
+    <p>You can't make a move that repeats a position for the third time.
+    The only draw is stalemate: a player with no legal move left.</p>
+    <div id="markerKey"></div>
+    <p class="howto-sub">Pieces <span>tap one to open</span></p>
+    <div id="pieceList"></div>
+  </div>
+</div>
+<script>
+"use strict";
+/* Helmfall, cheapest functional build. 9x9, simple balanced setup: one
+   straight guard line (Gargoyle Archer Spear Templar Wall Templar Spear Archer
+   Gargoyle), Empress centered one row behind the Wall with a cushion row
+   behind her, and 4 Vanguards screening the front on columns 2/4/6/8,
+   leaving open lanes on 1/3/5/7/9. One empty center row between the
+   screens. White at bottom, moving up. Falls off any edge, any row. */
+var ALL_DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+var ORTHO_DIRS = [[-1,0],[0,-1],[0,1],[1,0]];
+var DIAG_DIRS = [[-1,-1],[-1,1],[1,-1],[1,1]];
+var NAME = { crumble:"the crumbling edge", archer:"Archer", gargoyle:"Gargoyle", highguard:"Templar", spear:"Spear", wall:"Wall", queen:"Empress", infantry:"Vanguard" };
+var GUARD_LINE = ["gargoyle","archer","spear","highguard","wall","highguard","spear","archer","gargoyle"];
+
+/* The tower keeps crumbling: every CRUMBLE_EVERY half-moves (20 moves
+   each) the outer ring falls away, 9x9 -> 7x7 -> 5x5 -> 3x3. RING is how many rings are gone (0 or 1);
+   every rule below reads the board through inside/isCorner/edgeDist,
+   so the whole game shrinks to 7x7 with new blocked corners. */
+var RING = 0, CRUMBLE_EVERY = 40, MAX_RING = 1; /* one collapse, after move 20 */
+/* Half-moves left until the next ring falls (Infinity once 3x3). */
+function crumbleLeft(ply) {
+  if (RING >= MAX_RING) { return Infinity; }
+  return (Math.floor(ply / CRUMBLE_EVERY) + 1) * CRUMBLE_EVERY - ply;
+}
+function inside(r, c) {
+  return r >= RING && r < 9 - RING && c >= RING && c < 9 - RING;
+}
+/* The four corner squares are black blocked terrain: no piece can
+   enter, or be pushed, pulled, or shot into them. */
+/* A square a pushed piece falls from: off the board, or a black corner
+   (the corners are open drops; nothing can step into them). */
+function drop(r, c) { return !inside(r, c) || isCorner(r, c); }
+function isCorner(r, c) {
+  /* After the collapse the center square is a hole too. */
+  if (RING > 0 && r === 4 && c === 4) { return true; }
+  return (r === RING || r === 8 - RING) && (c === RING || c === 8 - RING);
+}
+function opponent(color) { return color === "w" ? "b" : "w"; }
+function edgeDist(r, c) {
+  return Math.max(0, Math.min(r - RING, 8 - RING - r, c - RING, 8 - RING - c));
+}
+/* Drop the outer ring: everything standing on it falls. Returns the new
+   board and the fallen pieces; RING must already be raised. */
+function crumble(board) {
+  var next = cloneBoard(board), fallen = [];
+  for (var r = 0; r < 9; r++) {
+    for (var c = 0; c < 9; c++) {
+      if (next[r][c] && (!inside(r, c) || isCorner(r, c))) {
+        fallen.push(next[r][c]); next[r][c] = null; /* new corners fall too */
+      }
+    }
+  }
+  return { board: next, fallen: fallen };
+}
+function emptyBoard() {
+  var b = [];
+  for (var r = 0; r < 9; r++) { b.push([null,null,null,null,null,null,null,null,null]); }
+  return b;
+}
+/* Starting formation: two ranks, like chess. Back rank (b-h): Archer,
+   Gargoyle, Templar, Empress, Templar, Gargoyle, Archer. Front rank:
+   Vanguard, Spear, Vanguard, Wall, Vanguard, Spear, Vanguard. The a and
+   i files start empty. Black mirrors White. */
+var BACK_ROW = [null, "archer", "gargoyle", "highguard", "queen", "highguard", "gargoyle", "archer", null];
+var GUARD_ROW = [null, "infantry", "spear", "infantry", "wall", "infantry", "spear", "infantry", null];
+function initialBoard() {
+  var board = emptyBoard();
+  [["w", 6, 7], ["b", 2, 1]].forEach(function (s) {
+    var col = s[0], front = s[1], back = s[2];
+    for (var c = 0; c < 9; c++) {
+      if (GUARD_ROW[c]) { board[front][c] = { type: GUARD_ROW[c], color: col }; }
+      if (BACK_ROW[c]) { board[back][c] = { type: BACK_ROW[c], color: col }; }
+    }
+  });
+  return board;
+}
+function cloneBoard(board) { return board.map(function (row) { return row.slice(); }); }
+
+function baseMoves(board, color) {
+  var moves = [];
+  for (var r = 0; r < 9; r++) {
+    for (var c = 0; c < 9; c++) {
+      var p = board[r][c];
+      if (!p || p.color !== color || p.type === "queen") { continue; }
+      var i, dr, dc, tr, tc, target;
+      var seen = {};
+      function addStep(rr, cc, kind) {
+        if (!inside(rr, cc) || isCorner(rr, cc) || board[rr][cc]) { return; }
+        var key = rr + "," + cc;
+        if (seen[key]) { return; }
+        seen[key] = true;
+        moves.push({ fromR: r, fromC: c, toR: rr, toC: cc, kind: kind || "move" });
+      }
+      /* Vanguard: steps only 1 square straight forward into empty, but
+         can push any adjacent enemy piece (never an enemy Wall, never
+         a friendly piece) 1 square directly away in any direction,
+         if the square beyond is empty (not a corner) or off the
+         board, advancing into the enemy's square. Its own Wall it
+         can push only straight forward, into an empty square, never
+         off the board. Sideways or back it moves only by pushing an
+         adjacent enemy. */
+      if (p.type === "infantry") {
+        var fwdI = color === "w" ? -1 : 1;
+        /* Steps 1 square straight: forward, back, left or right, so he
+           can step off a ring before it falls. */
+        addStep(r + fwdI, c);
+        /* Pushes in all 8 directions. */
+        for (i = 0; i < ALL_DIRS.length; i++) {
+          dr = ALL_DIRS[i][0]; dc = ALL_DIRS[i][1];
+          tr = r + dr; tc = c + dc;
+          if (!inside(tr, tc)) { continue; }
+          target = board[tr][tc];
+          if (!target) { continue; }
+          if (target.color === color) {
+            if (target.type === "wall") {
+              var iwr = tr + dr, iwc = tc + dc;
+              if (inside(iwr, iwc) && !isCorner(iwr, iwc) &&
+                  !board[iwr][iwc]) {
+                moves.push({ fromR: r, fromC: c, toR: tr, toC: tc,
+                             kind: "push", dirR: dr, dirC: dc,
+                             line: [{ r: tr, c: tc, type: "wall",
+                                      color: color }],
+                             falls: false });
+              }
+            } else if (target.type !== "wall") {
+              /* Own pieces too, like every pusher: 1 square directly
+                 away, never off the board. */
+              var ofr = tr + dr, ofc = tc + dc;
+              if (inside(ofr, ofc) && !isCorner(ofr, ofc) && !board[ofr][ofc]) {
+                moves.push({ fromR: r, fromC: c, toR: tr, toC: tc,
+                             kind: "push", dirR: dr, dirC: dc,
+                             line: [{ r: tr, c: tc, type: target.type,
+                                      color: color }],
+                             falls: false });
+              }
+            }
+            continue;
+          }
+          if (target.type === "wall") { continue; }
+          var ier = tr + dr, iec = tc + dc;
+          if (drop(ier, iec) || !board[ier][iec]) {
+            moves.push({ fromR: r, fromC: c, toR: tr, toC: tc,
+                         kind: "push", dirR: dr, dirC: dc,
+                         line: [{ r: tr, c: tc, type: target.type,
+                                  color: target.color }],
+                         falls: drop(ier, iec) });
+          }
+        }
+        continue;
+      }
+      /* Plain steps, 1 square in any direction for everyone. Everyone else any
+         direction; the Spear can also charge 2 on a diagonal. */
+      var dirs = ALL_DIRS;
+      for (i = 0; i < dirs.length; i++) {
+        dr = dirs[i][0]; dc = dirs[i][1];
+        addStep(r + dr, c + dc);
+        /* Spear: 1 square any direction, or a 2-square charge on a
+           diagonal over an empty square. The straight step lets him
+           change square color, so he can reach any square. */
+        if (p.type === "spear" && dr !== 0 && dc !== 0 &&
+            inside(r + dr, c + dc) && !board[r + dr][c + dc]) {
+          addStep(r + dr * 2, c + dc * 2);
+        }
+      }
+      /* Archer shoot, full range: scan each straight/diagonal line to
+         the first piece at any distance (clear squares between). Only
+         that one piece can be shot, and only if it is an enemy other
+         than a Wall or another Archer; a friend, a Wall, or an Archer
+         blocks the line. The shot pushes that piece 1 square directly
+         away, if the square beyond is empty or off the board; the
+         Archer does not move. */
+      if (p.type === "archer") {
+        for (i = 0; i < ALL_DIRS.length; i++) {
+          dr = ALL_DIRS[i][0]; dc = ALL_DIRS[i][1];
+          tr = r + dr; tc = c + dc;
+          /* Arrows fly over pieces and hit any enemy in the line. Walls
+             and Templars' shields stop them: a Wall can't be shot, an
+             enemy Templar can be hit but nothing behind him can, and your
+             own Templar blocks the line. Each target is pushed 1 square
+             directly away (or off, or into a corner). */
+          for (; inside(tr, tc); tr += dr, tc += dc) {
+            target = board[tr][tc];
+            if (target && target.type === "wall") { break; }
+            var shield = !!target && target.type === "highguard";
+            if (!target || target.color === color) { if (shield) { break; } continue; }
+            /* Archers can't shoot Archers (keeps early duels from trading
+               them off; the arrow flies on past). */
+            if (target.type === "archer") { continue; }
+            var beyondR = tr + dr, beyondC = tc + dc;
+            var shotFalls = drop(beyondR, beyondC);
+            if (!shotFalls && board[beyondR][beyondC]) { if (shield) { break; } continue; }
+            moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "shoot",
+                         targetR: tr, targetC: tc, dirR: dr, dirC: dc,
+                         line: [{ r: tr, c: tc, type: target.type, color: target.color }],
+                         falls: shotFalls });
+            if (shield) { break; }
+          }
+        }
+      }
+      /* Actions against adjacent pieces. */
+      for (i = 0; i < ALL_DIRS.length; i++) {
+        dr = ALL_DIRS[i][0]; dc = ALL_DIRS[i][1];
+        tr = r + dr; tc = c + dc;
+        if (!inside(tr, tc)) { continue; }
+        target = board[tr][tc];
+        if (!target) { continue; }
+        /* Templar swap: only with his own Empress, beside him in a
+           straight line (orthogonal, like everything he does). Whole
+           turn, nothing falls. */
+        if (p.type === "highguard" &&
+            target.type === "queen" && target.color === color) {
+          moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "swap" });
+        }
+        /* Own Wall: any friendly piece except the Empress (who never
+           moves) can push its own adjacent Wall 1 square directly away
+           into an empty square, never off the board, advancing into
+           the Wall's square. Templar any direction too, as with
+           its other pushes; a Wall can push another friendly Wall.
+           An enemy Wall can never be pushed. A Gargoyle may also pull
+           the Wall instead, so it falls through to the pull below. */
+        if (target.type === "wall" && target.color === color) {
+          {
+            var wallBeyondR = tr + dr, wallBeyondC = tc + dc;
+            if (inside(wallBeyondR, wallBeyondC) &&
+                !isCorner(wallBeyondR, wallBeyondC) &&
+                !board[wallBeyondR][wallBeyondC]) {
+              moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "push",
+                           dirR: dr, dirC: dc,
+                           line: [{ r: tr, c: tc, type: "wall", color: color }],
+                           falls: false });
+            }
+          }
+          if (p.type !== "gargoyle") { continue; }
+        }
+        if (p.type === "wall") { continue; }
+        if (p.type === "gargoyle") {
+          /* Jump: he leaps over any one adjacent piece, friend or enemy,
+             to the empty square directly behind it. */
+          var gjR = tr + dr, gjC = tc + dc;
+          if (inside(gjR, gjC) && !isCorner(gjR, gjC) && !board[gjR][gjC]) {
+            moves.push({ fromR: r, fromC: c, toR: gjR, toC: gjC, kind: "move", jump: true });
+          }
+          /* Enemies can never move a Wall: no pull on an enemy Wall
+             (and no sacrifice onto one, below). */
+          if (target.type === "wall" && target.color !== color) { continue; }
+          /* Pull: Gargoyle steps directly away, pulled piece takes its square.
+             Works on any piece, Wall and Empress included, never off edge.
+             If the retreat square is open, pull is the only offer for that
+             piece: no sacrifice marker on a piece he could simply pull. */
+          /* Push: he shoves 1 adjacent piece, friend or enemy (never a
+             Wall: enemy Walls can't be moved, his own Wall uses the Wall
+             rule above), 1 square directly away, stepping into its
+             square. Friendly pieces never fall. */
+          if (target.type !== "wall" && target.color === color) { /* own pieces only */
+            var gbR = tr + dr, gbC = tc + dc;
+            var gbIn = !drop(gbR, gbC);
+            if ((!gbIn && target.color !== color) ||
+                (gbIn && !board[gbR][gbC])) {
+              moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "push",
+                dirR: dr, dirC: dc, falls: !gbIn,
+                line: [{ r: tr, c: tc, type: target.type, color: target.color }] });
+            }
+          }
+          var retreatR = r - dr, retreatC = c - dc;
+          var canPull = inside(retreatR, retreatC) &&
+            !isCorner(retreatR, retreatC) && !board[retreatR][retreatC];
+          if (canPull) {
+            moves.push({ fromR: r, fromC: c, toR: retreatR, toC: retreatC,
+                         kind: "pull", targetR: tr, targetC: tc });
+          } else if (edgeDist(r, c) === 0 && target.color !== color &&
+              target.type !== "wall") {
+            /* Sacrifice: only on an edge and only when there is no room
+               behind him to pull (retreat blocked or off the board).
+               Gargoyle falls and takes the adjacent enemy (Empress
+               included, Wall never). */
+            moves.push({ fromR: r, fromC: c, toR: tr, toC: tc,
+                         kind: "sacrifice", targetR: tr, targetC: tc });
+          }
+          continue;
+        }
+        /* Pushes: Spear exactly 1 enemy, Templar up to 2 pieces mixed,
+           orthogonal only for Templar. Archer never pushes by stepping in
+           (his shot above covers even an adjacent enemy);
+           other pieces can still push an Archer normally. A Wall in
+           the line blocks it. */
+        if (p.type === "archer") { continue; }
+        /* Spear pushes 1 piece, friend or enemy, any direction; own
+           pieces never fall. */
+        var line = [], blocked = false, er = tr, ec = tc;
+        while (inside(er, ec) && board[er][ec]) {
+          /* An enemy Wall anywhere in the line blocks it; your own
+             Wall can ride along in a Templar's 2-piece push. */
+          if (board[er][ec].type === "wall" &&
+              board[er][ec].color !== color) { blocked = true; }
+          line.push({ r: er, c: ec, type: board[er][ec].type, color: board[er][ec].color });
+          er += dr; ec += dc;
+        }
+        if (blocked) { continue; }
+        /* The line cannot be pushed into a blocked corner square. */
+        if (line.length > (p.type === "highguard" ? 3 : 1)) { continue; }
+        var falls = drop(er, ec);
+        var last = line[line.length - 1];
+        /* A friendly piece can never be pushed off. */
+        if (falls && last.color === color) { continue; }
+        moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "push",
+                     dirR: dr, dirC: dc, line: line, falls: falls });
+      }
+    }
+  }
+  return moves;
+}
+/* Cornered: the enemy could throw this Empress off the tower on their
+   next move. Only then may she step 1 square (any direction) herself. */
+function isCornered(board, color) {
+  var q = queenPos(board, color);
+  if (!q) { return false; }
+  var foe = color === "w" ? "b" : "w";
+  var threats = baseMoves(board, foe);
+  for (var i = 0; i < threats.length; i++) {
+    var m = threats[i], touches = false;
+    if (m.line) { for (var k = 0; k < m.line.length; k++) { if (m.line[k].r === q.r && m.line[k].c === q.c) { touches = true; } } }
+    if (m.targetR === q.r && m.targetC === q.c) { touches = true; }
+    if (!touches) { continue; }
+    if (winnerOf(applyMove(board, m).board) === foe) { return true; }
+  }
+  return false;
+}
+function legalMoves(board, color) {
+  var moves = baseMoves(board, color);
+  if (isCornered(board, color)) {
+    var q = queenPos(board, color);
+    for (var i = 0; i < ALL_DIRS.length; i++) {
+      var tr = q.r + ALL_DIRS[i][0], tc = q.c + ALL_DIRS[i][1];
+      if (!drop(tr, tc) && !board[tr][tc]) {
+        moves.push({ fromR: q.r, fromC: q.c, toR: tr, toC: tc, kind: "move" });
+      }
+    }
+  }
+  return moves;
+}
+
+function applyMove(board, move) {
+  var next = cloneBoard(board);
+  var mover = next[move.fromR][move.fromC];
+  var fallen = null;
+  if (move.kind === "pull") {
+    var pulled = next[move.targetR][move.targetC];
+    next[move.targetR][move.targetC] = null;
+    next[move.fromR][move.fromC] = pulled;
+    next[move.toR][move.toC] = mover;
+    return { board: next, fallen: null };
+  }
+  if (move.kind === "swap") {
+    next[move.fromR][move.fromC] = next[move.toR][move.toC];
+    next[move.toR][move.toC] = mover;
+    return { board: next, fallen: null };
+  }
+  if (move.kind === "sacrifice") {
+    fallen = next[move.targetR][move.targetC];
+    next[move.targetR][move.targetC] = null;
+    next[move.fromR][move.fromC] = null;
+    return { board: next, fallen: fallen };
+  }
+  if (move.kind === "shoot") {
+    var shot = next[move.targetR][move.targetC];
+    next[move.targetR][move.targetC] = null;
+    var sr = move.targetR + move.dirR, sc = move.targetC + move.dirC;
+    if (!drop(sr, sc)) { next[sr][sc] = shot; } else { fallen = shot; }
+    return { board: next, fallen: fallen };
+  }
+  if (move.kind === "push") {
+    for (var i = move.line.length - 1; i >= 0; i--) {
+      var d = move.line[i];
+      var piece = next[d.r][d.c];
+      next[d.r][d.c] = null;
+      var nr = d.r + move.dirR, nc = d.c + move.dirC;
+      if (!drop(nr, nc)) { next[nr][nc] = piece; } else { fallen = piece; }
+    }
+  }
+  next[move.fromR][move.fromC] = null;
+  next[move.toR][move.toC] = mover;
+  return { board: next, fallen: fallen };
+}
+
+function queenPos(board, color) {
+  for (var r = 0; r < 9; r++) {
+    for (var c = 0; c < 9; c++) {
+      var p = board[r][c];
+      if (p && p.type === "queen" && p.color === color) { return { r: r, c: c }; }
+    }
+  }
+  return null;
+}
+function winnerOf(board) {
+  if (!queenPos(board, "b")) { return "w"; }
+  if (!queenPos(board, "w")) { return "b"; }
+  return null;
+}
+var CODE = { archer:"a", gargoyle:"g", highguard:"h", spear:"s", wall:"w", queen:"q", infantry:"i" };
+function boardKey(board, turn) {
+  var s = turn;
+  for (var r = 0; r < 9; r++) {
+    for (var c = 0; c < 9; c++) {
+      var p = board[r][c];
+      s += p ? (p.color === "w" ? CODE[p.type] : CODE[p.type].toUpperCase()) : ".";
+    }
+  }
+  return s;
+}
+
+/* Simple computer: 2-ply search (its move, your best reply) on a plain
+   score: material, Empress distance from the edge, advance. */
+/* Full-range Archer is the strongest guard: it threatens the Empress from
+   across the board, so the computer values keeping / removing one. */
+var VALUE = { archer: 50, gargoyle: 30, highguard: 40, spear: 25, wall: 35, queen: 0, infantry: 15 };
+function evaluate(board) { /* from Black's side */
+  var wq = queenPos(board, "w"), bq = queenPos(board, "b");
+  if (!wq) { return 100000; }
+  if (!bq) { return -100000; }
+  var score = (4 - edgeDist(wq.r, wq.c)) * 60 - (4 - edgeDist(bq.r, bq.c)) * 60;
+  for (var r = 0; r < 9; r++) {
+    for (var c = 0; c < 9; c++) {
+      var p = board[r][c];
+      if (!p || p.type === "queen") { continue; }
+      if (p.color === "b") { score += VALUE[p.type] + r * 2; }
+      else { score -= VALUE[p.type] + (8 - r) * 2; }
+    }
+  }
+  return score;
+}
+function computerMove(board, seenCounts) {
+  var moves = legalMoves(board, "b");
+  var best = null, bestScore = -Infinity;
+  for (var i = 0; i < moves.length; i++) {
+    var after = applyMove(board, moves[i]).board;
+    var score;
+    if (winnerOf(after) === "b") {
+      score = 100000;
+    } else {
+      var replies = legalMoves(after, "w");
+      score = replies.length ? Infinity : 0; /* no legal moves: draw */
+      for (var j = 0; j < replies.length; j++) {
+        var s = evaluate(applyMove(after, replies[j]).board);
+        if (s < score) { score = s; }
+      }
+    }
+    if ((seenCounts[boardKey(after, "w")] || 0) >= 2) { score -= 500; }
+    score += Math.random() * 4;
+    if (score > bestScore) { bestScore = score; best = moves[i]; }
+  }
+  return best;
+}
+
+/* Balance sim AI: symmetric negamax search with a positional score
+   (material, Empress distance from the edge, attacker proximity, and
+   immediate Empress threats). Same exact legalMoves/applyMove as the
+   game; only the choice of move differs from computerMove above.
+   Used by the sim button to play computer-vs-computer games. */
+/* ---- how the computer judges a position ----
+   The whole game is the Empress: keep yours away from the edge, push
+   theirs toward it. So the score is mostly Empress safety:
+   - edge distance (the edge, a corner drop or a ring about to collapse is
+     deadly),
+   - real one-move threats with the current rules (adjacent pushers, a
+     Templar's line push, a Gargoyle's cliff pull, an Archer's line that
+     no Wall or Templar shield blocks),
+   - guards: her own Wall and Templars beside her are worth a lot, and a
+     Wall or shield standing between her and an enemy Archer blocks him.
+   Material and piece activity come after. */
+var SIM_Q_DANGER = [900, 260, 90, 25, 0]; /* by Empress edge distance */
+var SEARCH_PLY = 0; /* game half-move count, set before each search */
+var EVAL_VALUE = { archer: 40, gargoyle: 32, highguard: 45, spear: 35, wall: 50, queen: 0, infantry: 18 };
+function simEmpressThreat(board, q, qcolor) {
+  var threat = 0, foe = qcolor === "w" ? "b" : "w";
+  function at(r, c) { return inside(r, c) && !isCorner(r, c) ? board[r][c] : null; }
+  function hit(dr, dc, power) {
+    /* She would be pushed 1 square in direction (dr, dc). */
+    var nr = q.r + dr, nc = q.c + dc;
+    if (drop(nr, nc)) { threat += 950 * power; return; }
+    if (board[nr][nc]) { return; } /* blocked: no push (or a chain, ignored) */
+    var before = edgeDist(q.r, q.c), after = edgeDist(nr, nc);
+    if (after < before) { threat += (after === 0 ? 260 : 90) * power; }
+  }
+  for (var i = 0; i < ALL_DIRS.length; i++) {
+    var dr = ALL_DIRS[i][0], dc = ALL_DIRS[i][1];
+    /* Attacker on the (dr,dc) side pushes her the other way. */
+    var a1 = at(q.r + dr, q.c + dc);
+    if (a1 && a1.color === foe) {
+      if (a1.type === "spear" || a1.type === "infantry" || a1.type === "highguard") { hit(-dr, -dc, 1); }
+      /* Gargoyle on the edge, no room behind him: he can drag her over. */
+      if (a1.type === "gargoyle" && edgeDist(q.r + dr, q.c + dc) === 0) {
+        var gr = q.r + 2 * dr, gc = q.c + 2 * dc;
+        if (drop(gr, gc) || board[gr][gc]) { threat += 950; }
+      }
+    }
+    /* Templar pushing a line with her in it (up to 3 pieces). */
+    var n = 1, rr = q.r + dr, rc = q.c + dc, blocked = false;
+    while (n < 3 && inside(rr, rc) && board[rr][rc] && board[rr][rc].type !== "highguard") {
+      if (board[rr][rc].type === "wall" && board[rr][rc].color === qcolor) { blocked = true; break; }
+      n++; rr += dr; rc += dc;
+    }
+    var tp = at(rr, rc);
+    if (!blocked && n >= 2 && tp && tp.type === "highguard" && tp.color === foe) { hit(-dr, -dc, 1); }
+    /* Archer: arrows fly over pieces; Walls and Templars stop them. */
+    var ar = q.r + dr, ac = q.c + dc;
+    while (inside(ar, ac)) {
+      var p = board[ar][ac];
+      if (p) {
+        if (p.type === "wall" || p.type === "highguard") { break; }
+        if (p.type === "archer" && p.color === foe) { hit(-dr, -dc, 0.85); break; }
+      }
+      ar += dr; ac += dc;
+    }
+  }
+  return threat;
+}
+/* Learned scoring: the position is turned into a list of features
+   (Black minus White) and scored with weights tuned from thousands of
+   self-play games. EVAL_W[i] is the weight of feature i. */
+var FEAT_N = 22;
+var EVAL_W = [272.11, 54.35, 260.92, 80.98, -66.26, 53.66, -8.38, 9.52, 203.09, 48.55, -148.69, -418.53, 35.43, 37.58, 87.78, 61.32, 51.93, 34.98, 0.33, 3.0, -3.85, -0.61]; /* built-in brain: round 3, 9,000 self-play games, current rules (Dec 14) */
+var FEAT_TYPES = ["archer", "gargoyle", "highguard", "spear", "wall", "infantry"];
+function simFeatures(board) {
+  var f = new Array(FEAT_N).fill(0), wq = null, bq = null, pieces = [];
+  var left = crumbleLeft(SEARCH_PLY), doom = left <= 10 ? (11 - left) / 10 : 0;
+  for (var r = 0; r < 9; r++) {
+    for (var c = 0; c < 9; c++) {
+      var p = board[r][c];
+      if (!p) { continue; }
+      var sg = p.color === "b" ? 1 : -1;
+      var onRing = RING < MAX_RING && (Math.min(r, 8 - r, c, 8 - c) === RING ||
+        (r === 4 && c === 4) || ((r === RING + 1 || r === 7 - RING) && (c === RING + 1 || c === 7 - RING)));
+      if (p.type === "queen") {
+        if (p.color === "w") { wq = { r: r, c: c }; } else { bq = { r: r, c: c }; }
+        if (onRing && doom) { f[19] -= sg * 3000 * doom; }
+        continue;
+      }
+      pieces.push({ r: r, c: c, type: p.type, color: p.color });
+      var ti = FEAT_TYPES.indexOf(p.type);
+      var keep = onRing && doom ? 1 - 0.9 * doom : 1;
+      f[ti] += sg * keep;
+      var advR = p.color === "b" ? r : 8 - r;
+      if (p.type === "infantry") { f[6] += sg * advR; } else { f[7] += sg * advR; }
+    }
+  }
+  if (!wq || !bq) { return { win: !wq ? 1 : -1, f: f }; }
+  var dw = edgeDist(wq.r, wq.c), db = edgeDist(bq.r, bq.c);
+  if (dw < 4) { f[8 + dw] += 1; }
+  if (db < 4) { f[8 + db] -= 1; }
+  pieces.forEach(function (pc) {
+    var sg = pc.color === "b" ? 1 : -1;
+    var eq = pc.color === "b" ? wq : bq;
+    var d = Math.max(Math.abs(pc.r - eq.r), Math.abs(pc.c - eq.c));
+    if (pc.type !== "wall" && d <= 4) {
+      if (pc.type === "archer") { f[13] += sg * (5 - d); } else { f[12] += sg * (5 - d); }
+    }
+    /* Guards beside their own Empress. */
+    var oq = pc.color === "b" ? bq : wq;
+    if (Math.max(Math.abs(pc.r - oq.r), Math.abs(pc.c - oq.c)) === 1) {
+      var gi = pc.type === "wall" ? 14 : pc.type === "highguard" ? 15 : pc.type === "gargoyle" ? 16 : 17;
+      f[gi] += sg;
+    }
+    /* Pieces able to step next to the enemy Empress soon. */
+    if (d === 2) { f[20] += sg; }
+  });
+  f[18] = simEmpressThreat(board, wq, "w") - simEmpressThreat(board, bq, "b");
+  /* Room around each Empress: empty squares next to her. */
+  for (var i = 0; i < ALL_DIRS.length; i++) {
+    var ar = bq.r + ALL_DIRS[i][0], ac = bq.c + ALL_DIRS[i][1];
+    if (!drop(ar, ac) && !board[ar][ac]) { f[21] += 1; }
+    ar = wq.r + ALL_DIRS[i][0]; ac = wq.c + ALL_DIRS[i][1];
+    if (!drop(ar, ac) && !board[ar][ac]) { f[21] -= 1; }
+  }
+  return { win: 0, f: f };
+}
+function simEval(board) { /* from Black's side, like evaluate */
+  var x = simFeatures(board);
+  if (x.win) { return x.win * 100000; }
+  var s = 0;
+  for (var i = 0; i < FEAT_N; i++) { s += EVAL_W[i] * x.f[i]; }
+  return s;
+}
+function simEvalFor(board, color) {
+  var e = simEval(board);
+  return color === "b" ? e : -e;
+}
+function simOrder(board, moves, color) {
+  moves.forEach(function (m) {
+    var s = 0;
+    if (m.line) {
+      m.line.forEach(function (d) {
+        if (d.type === "queen") { s += 100000; }
+        else if (d.color !== color) { s += VALUE[d.type] * 2; }
+      });
+    }
+    if (m.falls) { s += 800; }
+    if (m.kind === "sacrifice") {
+      var t = board[m.targetR][m.targetC];
+      s += t && t.type === "queen" ? 100000 :
+        (t ? VALUE[t.type] * 2 - VALUE.gargoyle : 0);
+    }
+    if (m.kind === "shoot") { s += 25; }
+    else if (m.kind === "push") { s += 15; }
+    else if (m.kind === "pull") { s += 10; }
+    m._ord = s;
+  });
+  moves.sort(function (a, b) { return b._ord - a._ord; });
+  return moves;
+}
+function simSearch(board, color, depth, alpha, beta, ply) {
+  var win = winnerOf(board);
+  if (win) { return win === color ? 100000 - ply : -100000 + ply; }
+  if (depth === 0) { return simEvalFor(board, color); }
+  var moves = simOrder(board, legalMoves(board, color), color);
+  if (!moves.length) { return 0; } /* no legal moves is a draw */
+  var best = -Infinity;
+  for (var i = 0; i < moves.length; i++) {
+    var s = -simSearch(applyMove(board, moves[i]).board,
+      opponent(color), depth - 1, -beta, -alpha, ply + 1);
+    if (s > best) { best = s; }
+    if (best > alpha) { alpha = best; }
+    if (alpha >= beta) { break; }
+  }
+  return best;
+}
+/* Pick randomly among moves within `window` points of the best, so
+   repeated sim games differ. A move that repeats a position a third
+   time scores as a draw the side would rather play on from. */
+function simPickMove(board, color, seen, depth, window, rng) {
+  var moves = simOrder(board, playableMoves(board, color, seen), color);
+  moves.forEach(function (m) {
+    m._after = applyMove(board, m).board;
+    m._static = simEvalFor(m._after, color) + m._ord;
+  });
+  moves.sort(function (a, b) { return b._static - a._static; });
+  var best = -Infinity, scored = [];
+  moves.forEach(function (m) {
+    var s;
+    if (winnerOf(m._after) === color) { s = 100000; }
+    else {
+      var cnt = seen[boardKey(m._after, opponent(color))] || 0;
+      if (cnt >= 2) { s = -40; } /* never: filtered out above */
+      else {
+        var alphaRoot = best === -Infinity ? -Infinity : best - window;
+        s = -simSearch(m._after, opponent(color), depth - 1,
+          -Infinity, -alphaRoot, 1);
+        if (cnt === 1) { s -= 40; }
+      }
+    }
+    scored.push({ m: m, s: s });
+    if (s > best) { best = s; }
+  });
+  var pool = scored.filter(function (x) { return x.s >= best - window; });
+  return pool[Math.floor(rng() * pool.length)].m;
+}
+
+/* Repetition rule: a move that would repeat a position for the third
+   time is not allowed. These are the moves a player may actually make,
+   given how often each position has been seen. */
+function playableMoves(board, color, seen) {
+  return legalMoves(board, color).filter(function (m) {
+    var key = boardKey(applyMove(board, m).board, opponent(color));
+    return (seen[key] || 0) < 2;
+  });
+}
+
+var HELMFALL = { simFeatures: simFeatures, setW: function (w) { EVAL_W = w.slice(); }, getW: function () { return EVAL_W.slice(); }, setSearchPly: function (v) { SEARCH_PLY = v; }, crumble: crumble, setRing: function (v) { RING = v; },
+  getRing: function () { return RING; }, CRUMBLE_EVERY: CRUMBLE_EVERY, MAX_RING: MAX_RING,
+  legalMoves: legalMoves, playableMoves: playableMoves, applyMove: applyMove,
+  initialBoard: initialBoard, emptyBoard: emptyBoard, winnerOf: winnerOf,
+  boardKey: boardKey, computerMove: computerMove, evaluate: evaluate,
+  simPickMove: simPickMove, simEval: simEval, isCorner: isCorner };
+if (typeof window !== "undefined") { window.HELMFALL = HELMFALL; }
+
+/* ---- board UI ---- */
+if (typeof document !== "undefined") {
+  /* Classic silhouette pieces on a base, no tile around them: White is
+     white fill with a black outline, Black is solid black, and engraved
+     detail flips to the opposite tone. Shapes are Helmfall's own, not chess
+     pieces: spiral crown, crenellated Wall, winged Gargoyle perched on
+     the corners, arrowhead Spear, plain-shield Templar, bow Archer,
+     sword-visor helm Vanguard. */
+  var DETAIL = ' fill="none" stroke="var(--detail)" stroke-width="1.6"/>';
+  var ICONS = {
+    /* Archer: no base. Bow held level with its arc bulging north, a
+       straight string behind it, and an arrow through the middle
+       pointing north (forward). Black's svg is turned 180 so its arrow
+       points toward White. */
+    archer:
+      '<path d="M4 25.5 C9 13 31 13 36 25.5 L33.4 26.8 ' +
+      'C29 17.4 11 17.4 6.6 26.8 Z"/>' +
+      '<path d="M5.2 26.2 H34.8" fill="none" stroke="var(--line)" ' +
+      'stroke-width="1.5"/>' +
+      '<path d="M18.7 10.5 h2.6 V33 h-2.6 Z"/>' +
+      '<path d="M20 2.5 L26.2 11.8 H13.8 Z"/>' +
+      '<path d="M18.7 33 L14.6 37.4 V31.6 L18.7 27.4 Z"/>' +
+      '<path d="M21.3 33 L25.4 37.4 V31.6 L21.3 27.4 Z"/>',
+    /* Gargoyle: a winged statue perched on the corner squares, like a
+       rook on a tower corner. Scalloped bat wings raised behind a
+       crouching body, horned head, haunches at the base. Same icon
+       serves both colors (fill/line variables) and the setup palette. */
+    gargoyle:
+      '<path d="M17.5 17 C13 9.5 8 5.5 3 4 C4.6 7.6 4.8 10.4 3.8 13.2 ' +
+      'C6 13.4 7.4 14.6 8.2 16.6 C6.6 18.4 6.2 20.6 7 23 ' +
+      'C10 25.6 14 26.4 17.5 25.4 Z"/>' +
+      '<path d="M22.5 17 C27 9.5 32 5.5 37 4 C35.4 7.6 35.2 10.4 36.2 13.2 ' +
+      'C34 13.4 32.6 14.6 31.8 16.6 C33.4 18.4 33.8 20.6 33 23 ' +
+      'C30 25.6 26 26.4 22.5 25.4 Z"/>' +
+      '<path d="M16 18 C12 13 8.5 9.5 5 7 M16.5 22 C12.5 20 9.5 18 7.5 15.5 ' +
+      'M24 18 C28 13 31.5 9.5 35 7 M23.5 22 C27.5 20 30.5 18 32.5 15.5"' +
+      DETAIL +
+      '<circle cx="13.5" cy="27.5" r="3.6"/><circle cx="26.5" cy="27.5" r="3.6"/>' +
+      '<path d="M13.5 31 C12.8 23.5 15 17.5 20 17.5 ' +
+      'C25 17.5 27.2 23.5 26.5 31 Z"/>' +
+      '<path d="M16.5 20 C15.5 24 15.5 27.5 16.8 30.5 ' +
+      'M23.5 20 C24.5 24 24.5 27.5 23.2 30.5"' + DETAIL +
+      '<path d="M15.8 9.5 L11.5 3 L18.2 6.2 Z"/>' +
+      '<path d="M24.2 9.5 L28.5 3 L21.8 6.2 Z"/>' +
+      '<path d="M14.8 13.5 a5.2 5.2 0 0 1 10.4 0 ' +
+      'c0 3.4-2.2 5.6-5.2 5.6 s-5.2-2.2-5.2-5.6 Z"/>' +
+      '<circle cx="17.8" cy="13" r="0.95" fill="var(--detail)" stroke="none"/>' +
+      '<circle cx="22.2" cy="13" r="0.95" fill="var(--detail)" stroke="none"/>' +
+      '<path d="M17.6 16.4 h4.8"' + DETAIL +
+      '<path d="M18 16.6 l1 1.8 l1-1.8 Z" fill="var(--detail)" stroke="none"/>' +
+      '<path d="M20 16.6 l1 1.8 l1-1.8 Z" fill="var(--detail)" stroke="none"/>',
+    /* Templar: a plain shield with an inner rim, nothing on it. */
+    highguard:
+      '<path d="M20 3.4 L33.4 7.4 V17.6 C33.4 25.4 27.8 30.2 20 32.2 ' +
+      'C12.2 30.2 6.6 25.4 6.6 17.6 V7.4 Z" stroke-width="2.6"/>' +
+      '<path d="M20 7 L29.8 9.9 V17.6 C29.8 23.4 25.8 27 20 28.6 ' +
+      'C14.2 27 10.2 23.4 10.2 17.6 V9.9 Z"' + DETAIL,
+    spear:
+      '<path d="M20 3.5 L27.5 15 L22.6 15 V31 h-5.2 V15 L12.5 15 Z"/>' +
+      '<path d="M13 21 h14 v2.8 H13 Z"/>' +
+      '<path d="M20 7.5 V18"' + DETAIL,
+    wall:
+      '<path d="M11 31 V10 h4.2 v3.6 h3.1 V10 h3.4 v3.6 h3.1 V10 H29 V31 Z"/>' +
+      '<path d="M11.8 19.5 h16.4 M11.8 25.2 h16.4 M16 19.5 v5.7 M24 19.5 v5.7"' +
+      DETAIL,
+    queen:
+      '<circle cx="10" cy="11" r="2.2"/><circle cx="20" cy="7.2" r="2.4"/>' +
+      '<circle cx="30" cy="11" r="2.2"/>' +
+      '<path d="M10 28 L9.5 13.5 L15.5 18.5 L20 10 L24.5 18.5 L30.5 13.5 L30 28 Z"/>' +
+      '<path d="M14 28 h12 v3 H14 Z"/>' +
+      '<circle cx="20" cy="20" r="2.9"' + DETAIL +
+      '<circle cx="20" cy="20" r="1.1" fill="var(--detail)" stroke="none"/>' +
+      '<path d="M10.6 24.6 h18.8"' + DETAIL,
+    /* Vanguard: a great helm whose visor is a sword: the crossguard is
+       the eye slit (always dark, with two pale undead eyes), the blade the
+       breathing slit, the hilt runs up the brow. Rivets and a neck band make it read as a helm. */
+    infantry:
+      '<path d="M9.4 30.6 L11 24.6 V13.6 C11 8.6 14.6 5 20 3.2 ' +
+      'C25.4 5 29 8.6 29 13.6 V24.6 L30.6 30.6 Z"/>' +
+      '<g fill="var(--detail)" stroke="none">' +
+      '<circle cx="20" cy="8.6" r="1.6"/><path d="M19 10 h2 v4.2 h-2 Z"/>' +
+      '<path d="M10.2 13.4 h19.6 v4 h-19.6 Z" fill="#000"/>' +
+      '<path d="M18.6 16.5 h2.8 v8.4 L20 27.6 L18.6 24.9 Z"/>' +
+      '<path d="M11.2 26.4 h17.6 v1 h-17.6 Z"/></g>' +
+      /* Undead: two pale eyes staring out of the dark eye slit. */
+      '<ellipse cx="15" cy="15.4" rx="2.3" ry="1.3" fill="#fff" stroke="none"/>' +
+      '<ellipse cx="25" cy="15.4" rx="2.3" ry="1.3" fill="#fff" stroke="none"/>'
+  };
+  function pieceSvg(type) {
+    /* Every piece stands on a base except the Archer, which is just
+       its bow and arrow. */
+    var base = type === "archer" ? "" :
+      '<path d="M12.5 30.8 h15 l2.6 4.2 H9.9 Z"/>' +
+      '<path d="M11.4 33.1 h17.2"' + DETAIL;
+    return '<svg viewBox="1 1 38 38" aria-hidden="true">' +
+      '<g fill="var(--fill)" stroke="var(--line)" stroke-width="1.9" ' +
+      'stroke-linecap="round" stroke-linejoin="round">' + ICONS[type] +
+      base + "</g></svg>";
+  }
+
+  var boardEl = document.getElementById("board");
+  var statusEl = document.getElementById("status");
+  var hintEl = document.getElementById("hint");
+  var barEls = { w: document.getElementById("barW"), b: document.getElementById("barB") };
+  var clockEls = { w: document.getElementById("clockW"), b: document.getElementById("clockB") };
+  var fallenEls = { w: document.getElementById("fallenW"), b: document.getElementById("fallenB") };
+  var nameEls = { w: document.getElementById("nameW"), b: document.getElementById("nameB") };
+  var START_COUNT = { queen: 1, wall: 1, highguard: 2, spear: 2, archer: 2, gargoyle: 2, infantry: 4 };
+  var FALL_ORDER = ["queen", "highguard", "archer", "gargoyle", "spear", "wall", "infantry"];
+  /* Names and avatars, for fun. You are UNMXD; the computer gets a new
+     random username each game. Avatars are tiny 5x5 mirrored pixel
+     patterns generated from the name, so each name always looks the
+     same. */
+  var PLAYER_NAME = "UNMXD";
+  var BOT_NAMES = ["gravemoth", "Ashfall_92", "thornwick", "LowTide88", "vexmora",
+    "cliffwalker_", "Duskhollow", "ironwren7", "Mournspire", "kestrel_vane",
+    "Old_Basalt", "nightcairn", "Rook_n_Roll", "emberfall31", "Saltgrave",
+    "quietcrown", "Hollow_Wyrm", "ledgebreaker"];
+  var botName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+  function avatarSvg(name, dark) {
+    var h = 2166136261;
+    for (var i = 0; i < name.length; i++) { h ^= name.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    var fg = dark ? "#fff" : "#000", bg = dark ? "#000" : "#fff";
+    var rects = "";
+    for (var y = 0; y < 5; y++) {
+      for (var x = 0; x < 3; x++) {
+        if ((h >>> (y * 3 + x)) & 1) {
+          rects += '<rect x="' + x + '" y="' + y + '" width="1" height="1"/>';
+          if (x < 2) { rects += '<rect x="' + (4 - x) + '" y="' + y + '" width="1" height="1"/>'; }
+        }
+      }
+    }
+    return '<svg viewBox="-0.5 -0.5 6 6" width="100%" height="100%" aria-hidden="true">' +
+      '<rect x="-0.5" y="-0.5" width="6" height="6" fill="' + bg + '"/><g fill="' + fg + '">' +
+      rects + "</g></svg>";
+  }
+  var barCache = {};
+  /* The one accent color in the game: shot lines. Swap here to taste. */
+  var SHOT_COLOR = "#d62b2b";
+  var arcLayer = null, arcKey = "";
+  function renderArcs() {
+    if (!arcLayer) { return; }
+    var shots = (selectedMoves.length ? selectedMoves : peekMoves).filter(function (m) { return m.kind === "shoot"; });
+    var key = shots.map(function (m) { return m.fromR + "" + m.fromC + m.targetR + m.targetC; }).join("|");
+    if (key === arcKey) { return; }
+    arcKey = key;
+    var S = 100 / 9, html = "";
+    arcLayer.setAttribute("viewBox", "0 0 100 100");
+    arcLayer.setAttribute("preserveAspectRatio", "none");
+    shots.forEach(function (m) {
+      var p0 = { x: (m.fromC + 0.5) * S, y: (m.fromR + 0.5) * S };
+      var p2 = { x: (m.targetC + 0.5) * S, y: (m.targetR + 0.5) * S };
+      var p1 = arcControl(p0, p2);
+      html += '<path d="M' + p0.x + " " + p0.y + " Q" + p1.x + " " + p1.y + " " + p2.x + " " + p2.y +
+        '" fill="none" stroke="' + SHOT_COLOR + '" stroke-opacity="0.85" stroke-width="0.8" stroke-dasharray="1.6 1.4" stroke-linecap="round"/>' +
+        '<circle cx="' + p2.x + '" cy="' + p2.y + '" r="1.4" fill="' + SHOT_COLOR + '"/>';
+    });
+    arcLayer.innerHTML = html;
+  }
+  var overDismissed = false;
+  function renderOver() {
+    var el = document.getElementById("overShade");
+    var show = gameOver && !setupMode && viewIndex === null && !overDismissed;
+    if (show) {
+      document.getElementById("overTitle").textContent = statusEl.textContent;
+      document.getElementById("overText").textContent =
+        hintEl.textContent.replace(/\s*Tap restart to play again\.?/, "");
+    }
+    if (el.hidden === show) { el.hidden = !show; }
+  }
+  function renderBars() {
+    ["w", "b"].forEach(function (col) {
+      var other = opponent(col);
+      /* Pieces this side has knocked off = what the other side is missing. */
+      var have = {};
+      for (var r = 0; r < 9; r++) {
+        for (var c = 0; c < 9; c++) {
+          var p = board[r][c];
+          if (p && p.color === other) { have[p.type] = (have[p.type] || 0) + 1; }
+        }
+      }
+      var fallenHtml = "";
+      if (!setupMode) {
+        FALL_ORDER.forEach(function (t) {
+          var gone = Math.max(0, START_COUNT[t] - (have[t] || 0));
+          for (var k = 0; k < gone; k++) {
+            fallenHtml += '<i><span class="piece ' + other + " " + t + '">' + pieceSvg(t) + "</span></i>";
+          }
+        });
+      }
+      var name = col === "w" ? PLAYER_NAME : (vsComputer ? botName : "Player 2");
+      var clk = clockMins && !setupMode ? fmtClock(clocks[col]) : "";
+      var active = !setupMode && !gameOver && turn === col;
+      var key = fallenHtml + "|" + name + "|" + clk + "|" + active;
+      if (barCache[col] === key) { return; }
+      barCache[col] = key;
+      fallenEls[col].innerHTML = fallenHtml;
+      if (nameEls[col].textContent !== name) {
+        nameEls[col].textContent = name;
+        barEls[col].querySelector(".pico").innerHTML = avatarSvg(name, col === "b");
+      }
+      clockEls[col].textContent = clk;
+      clockEls[col].classList.toggle("low", !!clk && clocks[col] < 20000 && !active);
+      barEls[col].classList.toggle("active", active);
+    });
+  }
+  var lastMovesEl = document.getElementById("lastMoves");
+  var movesPanelEl = document.getElementById("movesPanel");
+  var choiceEl = document.createElement("div");
+  choiceEl.id = "choice";
+  choiceEl.hidden = true;
+  var modeEl = document.getElementById("mode");
+  var setupEl = document.getElementById("setup");
+  var setupPanelEl = document.getElementById("setupPanel");
+  var paletteEl = document.getElementById("palette");
+  var eraseToolEl = document.getElementById("eraseTool");
+  var setupTextEl = document.getElementById("setupText");
+
+  var board, turn, selected, selectedMoves, lastMove, gameOver, seen, vsComputer = true;
+  var pendingChoice = null; /* choice buttons on screen, or null */
+  var undoStack = []; /* snapshot before each move, for undo */
+  var ply = 0; /* half-moves played, for the crumble */
+  var moveLog = []; /* one notation string per half-move */
+  /* Placeholder notation until the pieces have final names. Squares are
+     like chess: files a-i left to right, ranks 1-9 from White's side.
+     Letters: E Empress, W Wall, T Templar, S Spear, A Archer,
+     G Gargoyle, V Vanguard. From-square, a sign for the action, then the
+     square acted on:  -  move   >  push   *  shoot   <  pull
+     ~  swap   !  sacrifice.  + a piece fell,  # the Empress fell. */
+  var LETTER = { queen: "E", wall: "W", highguard: "T", spear: "S",
+    archer: "A", gargoyle: "G", infantry: "V" };
+  var SIGN = { move: "-", push: ">", shoot: "*", pull: "<", swap: "~", sacrifice: "!" };
+  function sqName(r, c) { return "abcdefghi"[c] + (9 - r); }
+  function notate(move, type, fallen) {
+    var tr = move.targetR !== undefined ? move.targetR : move.toR;
+    var tc = move.targetC !== undefined ? move.targetC : move.toC;
+    var n = LETTER[type] + sqName(move.fromR, move.fromC) + SIGN[move.kind] +
+      sqName(tr, tc);
+    if (fallen) { n += fallen.type === "queen" ? "#" : "+"; }
+    return n;
+  }
+  /* ---- move history review ----
+     Position k = the board after k half-moves. undoStack[k] already holds
+     the board before move k+1, so every earlier position is there; the
+     live game is position undoStack.length. Reviewing never changes the
+     game; any game action returns to it first. */
+  var viewIndex = null, live = null;
+  function histLen() { return undoStack.length; }
+  function showView(k) {
+    var n = histLen();
+    k = Math.max(0, Math.min(n, k));
+    if (k === n) { goLive(); return; }
+    if (viewIndex === null) {
+      live = { board: board, ring: RING, lastMove: lastMove, ply: ply,
+        status: statusEl.textContent, hint: hintEl.textContent };
+    }
+    viewIndex = k;
+    var snap = undoStack[k];
+    board = snap.board; RING = snap.ring; lastMove = snap.lastMove; ply = snap.ply;
+    selected = null; selectedMoves = []; pendingChoice = null;
+    render("Reviewing", k === 0 ? "Start position. » returns to the game." :
+      "After move " + Math.ceil(k / 2) + (k % 2 ? " (White)" : " (Black)") +
+      ". » returns to the game.");
+  }
+  function goLive() {
+    if (viewIndex === null) { return; }
+    viewIndex = null;
+    board = live.board; RING = live.ring; lastMove = live.lastMove; ply = live.ply;
+    render(live.status, live.hint);
+    live = null;
+  }
+  function renderLog() {
+    var n = histLen(), at = viewIndex === null ? n : viewIndex;
+    if (at === 0) { lastMovesEl.textContent = n ? "start" : ""; }
+    else {
+      var i = at - 1, w = i - (i % 2);
+      lastMovesEl.textContent = (w / 2 + 1) + ". " + (i % 2 ?
+        (viewIndex === null ? moveLog[i - 1] + "  " + moveLog[i] : "… " + moveLog[i]) :
+        moveLog[i] + (viewIndex === null && moveLog[i + 1] ? "  " + moveLog[i + 1] : ""));
+    }
+    /* Move counter leads the line: a move is one turn by each side. */
+    lastMovesEl.textContent = "move " + (Math.floor(ply / 2) + 1) +
+      (lastMovesEl.textContent ? "  ·  " + lastMovesEl.textContent : "");
+    lastMovesEl.classList.toggle("review", viewIndex !== null);
+    document.getElementById("navFirst").disabled = at === 0;
+    document.getElementById("navPrev").disabled = at === 0;
+    document.getElementById("navNext").disabled = viewIndex === null;
+    document.getElementById("navLast").disabled = viewIndex === null;
+    if (!movesPanelEl.hidden) {
+      var html = "";
+      for (var j = 0; j < moveLog.length; j += 2) {
+        html += (j / 2 + 1) + ". " + mvSpan(j, at) + (moveLog[j + 1] ? " " + mvSpan(j + 1, at) : "") + "<br>";
+      }
+      movesPanelEl.innerHTML = moveLog.length ? html +
+        '<br><span style="color:#777">- move  &gt; push  * shoot  &lt; pull  ~ swap  ! sacrifice  + fell  # Empress fell. Tap a move to see it.</span>' :
+        "No moves yet.";
+    }
+  }
+  function mvSpan(j, at) {
+    return '<span class="mv' + (j + 1 === at ? " on" : "") + '" data-k="' + (j + 1) + '">' +
+      moveLog[j].replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</span>";
+  }
+
+  /* ---- chess clock (optional) ----
+     Each side gets the same time; only the side to move runs down, from
+     White's first move on. Running out loses. Off by default. */
+  var CLOCK_STEPS = [0, 3, 5, 10];
+  var clockMins = 0, clocks = { w: 0, b: 0 }, clockLast = 0, clockOver = false;
+  function fmtClock(ms) {
+    ms = Math.max(0, ms);
+    var sec = Math.ceil(ms / 1000);
+    return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2);
+  }
+  function resetClock() {
+    clocks = { w: clockMins * 60000, b: clockMins * 60000 };
+    clockLast = Date.now(); clockOver = false;
+  }
+  function clockRunning() {
+    return clockMins && !gameOver && !setupMode && !clockOver;
+  }
+  function tickClock() {
+    var now = Date.now();
+    if (clockRunning() && liveTurnPly() ) {
+      clocks[turn] -= now - clockLast;
+      if (clocks[turn] <= 0) {
+        clocks[turn] = 0; clockOver = true; gameOver = true; moveSeq++;
+        goLive();
+        render(colorName(opponent(turn)) + " wins",
+          colorName(turn) + " ran out of time. Tap restart to play again.");
+      }
+    }
+    clockLast = now;
+  }
+  function liveTurnPly() { return (viewIndex === null ? ply : live.ply) > 0; }
+  var moveSeq = 0; /* invalidates a pending computer reply on undo/reset */
+  var setupMode = false;
+  var toolColor = "w", toolType = null; /* null type = erase tool */
+
+  function reset() {
+    viewIndex = null; live = null; overDismissed = false;
+    if (typeof BOT_NAMES !== "undefined") {
+      botName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
+    }
+    RING = 0; ply = 0; moveLog = [];
+    resetClock();
+    board = initialBoard();
+    turn = "w";
+    selected = null;
+    selectedMoves = [];
+    lastMove = null;
+    gameOver = false;
+    pendingChoice = null;
+    undoStack = [];
+    moveSeq++;
+    seen = {};
+    seen[boardKey(board, turn)] = 1;
+    render("White to move",
+      "Tap a White piece." +
+      (vsComputer ? "" : " Two players, same device."));
+  }
+
+  function colorName(color) { return color === "w" ? "White" : "Black"; }
+
+  /* ---- setup editor ---- */
+  var PALETTE_TYPES = ["archer", "spear", "highguard", "gargoyle", "wall", "queen", "infantry"];
+  function buildPalette() {
+    var html = "";
+    ["w", "b"].forEach(function (color) {
+      html += '<span class="pal-label">' + (color === "w" ? "W" : "B") + "</span>";
+      PALETTE_TYPES.forEach(function (type) {
+        html += '<button type="button" class="pal-btn" data-color="' + color +
+          '" data-type="' + type + '" aria-label="Place ' + colorName(color) +
+          " " + NAME[type] + '"><span class="piece ' + color + " " + type + '">' +
+          pieceSvg(type) + "</span></button>";
+      });
+    });
+    paletteEl.innerHTML = html;
+  }
+  function updatePalette() {
+    var btns = paletteEl.querySelectorAll(".pal-btn");
+    for (var i = 0; i < btns.length; i++) {
+      var on = toolType && btns[i].getAttribute("data-color") === toolColor &&
+        btns[i].getAttribute("data-type") === toolType;
+      btns[i].classList.toggle("tool-on", !!on);
+    }
+    eraseToolEl.classList.toggle("tool-on", !toolType);
+  }
+  function setupString() {
+    var lines = ["Helmfall setup (top row = Black side)"];
+    for (var r = 0; r < 9; r++) {
+      var row = "";
+      for (var c = 0; c < 9; c++) {
+        var p = board[r][c];
+        row += isCorner(r, c) ? "#" :
+          (p ? (p.color === "w" ? CODE[p.type] : CODE[p.type].toUpperCase()) : ".");
+      }
+      lines.push(row);
+    }
+    lines.push("White lowercase, Black UPPERCASE:");
+    lines.push("a Archer, s Spear, g Gargoyle, h Templar,");
+    lines.push("w Wall, q Empress, i Vanguard, . empty, # blocked corner");
+    return lines.join("\n");
+  }
+  function updateSetupText() {
+    if (!setupMode) { return; }
+    var text = setupString();
+    if (setupTextEl.value !== text) { setupTextEl.value = text; }
+  }
+  function setupHint(extra) {
+    /* Kept short: the hint area is fixed-height so the board never
+       shifts, and long text would clip on a phone. */
+    return (extra ? extra + " " : "") +
+      "Tap a palette piece, then tap squares to place it. " +
+      "Tap a placed piece to remove or replace it.";
+  }
+  function enterSetup() {
+    goLive();
+    setupMode = true;
+    RING = 0; ply = 0;
+    moveSeq++; /* cancel any pending computer reply */
+    selected = null;
+    selectedMoves = [];
+    pendingChoice = null;
+    lastMove = null;
+    gameOver = false;
+    toolType = null; /* start on erase: tap pieces to take them off */
+    setupPanelEl.hidden = false;
+    setupEl.textContent = "Setup editor: on";
+    ["restart", "undo", "mode"].forEach(function (id) {
+      document.getElementById(id).disabled = true;
+    });
+    document.body.classList.add("setupOn");
+    updatePalette();
+    render("Setup", setupHint());
+  }
+  function exitSetup() {
+    var queens = { w: 0, b: 0 };
+    for (var r = 0; r < 9; r++) {
+      for (var c = 0; c < 9; c++) {
+        var p = board[r][c];
+        if (p && p.type === "queen") { queens[p.color]++; }
+      }
+    }
+    if (queens.w !== 1 || queens.b !== 1) {
+      render("Setup", setupHint("Play needs one White Empress and one Black " +
+        "Empress (now White " + queens.w + ", Black " + queens.b + ")."));
+      return;
+    }
+    if (!legalMoves(board, "w").length) {
+      render("Setup", setupHint("White has no legal moves from here, so this cannot start a game."));
+      return;
+    }
+    setupMode = false;
+    setupPanelEl.hidden = true;
+    setupEl.textContent = "Setup editor: off";
+    ["restart", "undo", "mode"].forEach(function (id) {
+      document.getElementById(id).disabled = false;
+    });
+    document.body.classList.remove("setupOn");
+    turn = "w";
+    RING = 0; ply = 0; moveLog = []; resetClock();
+    selected = null;
+    selectedMoves = [];
+    pendingChoice = null;
+    lastMove = null;
+    gameOver = false;
+    undoStack = [];
+    moveSeq++;
+    seen = {};
+    seen[boardKey(board, turn)] = 1;
+    render("White to move",
+      "Playing from your setup. Tap a White piece." +
+      (vsComputer ? "" : " Two players, same device."));
+  }
+  function setupTap(r, c) {
+    if (isCorner(r, c)) {
+      render("Setup", setupHint("Corners are blocked, nothing goes there."));
+      return;
+    }
+    var p = board[r][c];
+    var note;
+    if (!toolType) {
+      if (!p) { render("Setup", setupHint("Erase is selected.")); return; }
+      board[r][c] = null;
+      note = "Removed " + colorName(p.color) + " " + NAME[p.type] + ".";
+    } else if (p && p.color === toolColor && p.type === toolType) {
+      board[r][c] = null;
+      note = "Removed " + colorName(p.color) + " " + NAME[p.type] + ".";
+    } else {
+      board[r][c] = { type: toolType, color: toolColor };
+      note = (p ? "Replaced " + colorName(p.color) + " " + NAME[p.type] + " with " : "Placed ") +
+        colorName(toolColor) + " " + NAME[toolType] + ".";
+    }
+    render("Setup", setupHint(note));
+  }
+
+  /* Board squares are built once and updated in place. Rebuilding the
+     board DOM on every move made the board flicker/shake; now only the
+     squares whose piece, marker, or highlight changed are touched,
+     and the board element itself never moves or resizes. */
+  var squareEls = [], squareState = [];
+  function buildBoard() {
+    for (var r = 0; r < 9; r++) {
+      squareEls.push([]);
+      squareState.push([]);
+      for (var c = 0; c < 9; c++) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isCorner(r, c) ? "sq corner" : "sq";
+        btn.setAttribute("data-r", r);
+        btn.setAttribute("data-c", c);
+        btn.setAttribute("aria-label",
+          isCorner(r, c) ? "blocked corner" : "empty");
+        var pieceEl = document.createElement("span");
+        var markerEl = document.createElement("span");
+        btn.appendChild(pieceEl);
+        btn.appendChild(markerEl);
+        if (c === 0) {
+          var rk = document.createElement("span");
+          rk.className = "coord rank"; rk.textContent = String(9 - r);
+          btn.appendChild(rk);
+        }
+        if (r === 8) {
+          var fl = document.createElement("span");
+          fl.className = "coord file"; fl.textContent = "abcdefghi"[c];
+          btn.appendChild(fl);
+        }
+        boardEl.appendChild(btn);
+        squareEls[r].push({ btn: btn, piece: pieceEl, marker: markerEl });
+        squareState[r].push({ piece: "", marker: "",
+          cls: isCorner(r, c) ? "sq corner" : "sq", pop: 0 });
+      }
+    }
+    boardEl.appendChild(choiceEl);
+    var arcNS = "http://www.w3.org/2000/svg";
+    arcLayer = document.createElementNS(arcNS, "svg");
+    arcLayer.setAttribute("id", "arcLayer");
+    boardEl.appendChild(arcLayer);
+  }
+  /* "Cornered": like check in chess. The side to move has an Empress
+     the opponent could throw off the tower on their next move. Shown in
+     red on her square; only then may she step 1 square. */
+  var teeterKey = null, teeterAt = null;
+  function findTeeter() {
+    if (setupMode || gameOver || !board) { return null; }
+    var key = boardKey(board, turn) + RING;
+    if (key === teeterKey) { return teeterAt; }
+    teeterKey = key;
+    teeterAt = isCornered(board, turn) ? queenPos(board, turn) : null;
+    return teeterAt;
+  }
+  function render(status, hint) {
+    var tt = viewIndex === null ? findTeeter() : null;
+    if (tt && status && status.indexOf("to move") >= 0 && status.indexOf("cornered") < 0) {
+      status = "Empress cornered!";
+    }
+    if (status !== undefined && statusEl.textContent !== status) {
+      statusEl.textContent = status;
+    }
+    if (hint !== undefined && hintEl.textContent !== hint) {
+      hintEl.textContent = hint;
+    }
+    renderBars();
+    renderOver();
+    renderArcs();
+    if (setupMode) { lastMovesEl.textContent = ""; } else { renderLog(); }
+    renderChoice();
+    var markers = {};
+    var shown = selectedMoves.length ? selectedMoves : peekMoves;
+    var peekTag = selectedMoves.length ? "" : " peek";
+    shown.forEach(function (m) {
+      var key, marker;
+      if (m.kind === "move") { key = m.toR + "," + m.toC; marker = "dot"; }
+      else if (m.kind === "shoot") { key = m.targetR + "," + m.targetC; marker = "ring shoot"; }
+      else if (m.kind === "push") { key = m.toR + "," + m.toC; marker = "ring"; }
+      else if (m.kind === "pull") { key = m.targetR + "," + m.targetC; marker = "ring pull"; }
+      else if (m.kind === "swap") { key = m.toR + "," + m.toC; marker = "ring swap"; }
+      /* The sacrifice is a pull over the cliff: same dashed ring. */
+      else if (m.kind === "sacrifice") { key = m.targetR + "," + m.targetC; marker = "ring pull"; }
+      else { return; }
+      /* A Gargoyle beside its own Wall can both pull it (dashed) and
+         push it (solid) on the same square: show a double ring. */
+      marker += peekTag;
+      if (markers[key] && markers[key] !== marker) { markers[key] = "ring both" + peekTag; }
+      else { markers[key] = marker; }
+    });
+    for (var r = 0; r < 9; r++) {
+      for (var c = 0; c < 9; c++) {
+        var p = board[r][c];
+        var els = squareEls[r][c], st = squareState[r][c];
+        /* The current outer ring is striped: it is the next to fall. */
+        /* Also the next ring's corners (b2, b8, h2, h8 at the first collapse):
+           they become open drops when the edge falls. */
+        var onRing = Math.min(r, 8 - r, c, 8 - c) === RING || (r === 4 && c === 4) ||
+          ((r === RING + 1 || r === 7 - RING) && (c === RING + 1 || c === 7 - RING));
+        var gone = !inside(r, c) || (RING > 0 && isCorner(r, c));
+        var cls = "sq" + (gone ? " gone" : isCorner(r, c) ? " corner" :
+            (RING < MAX_RING && onRing && !setupMode && crumbleLeft(ply) <= 10 ? " edge" +
+              (crumbleLeft(ply) <= 4 ? " soon" : "") : "")) +
+          ((r + c) % 2 ? " dk" : "") +
+          (selected && selected.r === r && selected.c === c ? " selected" : "") +
+          (peek && peek.r === r && peek.c === c ? " peeked" : "") +
+          (tt && tt.r === r && tt.c === c ? " teeter" : "") +
+          (lastMove && ((lastMove.fromR === r && lastMove.fromC === c) ||
+                        (lastMove.toR === r && lastMove.toC === c)) ? " last" : "");
+        if (st.cls !== cls) { st.cls = cls; els.btn.className = cls; }
+        var pieceKey = p ? p.color + ":" + p.type : "";
+        if (st.piece !== pieceKey) {
+          st.piece = pieceKey;
+          els.btn.setAttribute("aria-label",
+            p ? colorName(p.color) + " " + NAME[p.type] :
+              (isCorner(r, c) ? "blocked corner" : "empty"));
+          if (p) {
+            st.pop = st.pop === 1 ? 2 : 1;
+            els.piece.className = "piece " + p.color + " " + p.type +
+              " pop" + st.pop;
+            els.piece.innerHTML = pieceSvg(p.type);
+          } else {
+            els.piece.className = "";
+            els.piece.innerHTML = "";
+          }
+        }
+        var marker = markers[r + "," + c] || "";
+        if (st.marker !== marker) {
+          st.marker = marker;
+          els.marker.className = marker;
+        }
+      }
+    }
+    updateSetupText();
+  }
+
+  function select(r, c, extraHint) {
+    whyTap = null;
+    selected = { r: r, c: c };
+    pendingChoice = null;
+    selectedMoves = playableMoves(board, turn, seen).filter(function (m) {
+      return m.fromR === r && m.fromC === c;
+    });
+    var p = board[r][c];
+    var kinds = {};
+    selectedMoves.forEach(function (m) { kinds[m.kind] = true; });
+    var notes = [];
+    if (kinds.move) { notes.push("dot = move"); }
+    if (kinds.shoot) { notes.push("ring with dot = shoot, push 1"); }
+    if (kinds.push) { notes.push("ring = push"); }
+    if (kinds.pull) { notes.push("dashed ring = pull"); }
+    if (kinds.swap) { notes.push("dotted square = swap"); }
+
+    var dualSame = selectedMoves.some(function (m) {
+      var ar = m.kind === "pull" ? m.targetR : m.toR;
+      var ac = m.kind === "pull" ? m.targetC : m.toC;
+      return (m.kind === "pull" || m.kind === "swap") &&
+        selectedMoves.some(function (n) {
+          return n.kind === "push" && n.toR === ar && n.toC === ac;
+        });
+    });
+    if (dualSame) { notes.push("double ring = two options"); }
+    render(colorName(turn) + " to move",
+      NAME[p.type] + (selectedMoves.length ? "" : ": no moves") +
+      (extraHint ? " " + extraHint : ""));
+  }
+
+  function doMove(move) {
+    goLive();
+    tickClock();
+    if (gameOver) { return; }
+    var moverType = board[move.fromR][move.fromC].type;
+    var fx = planFx(move, board);
+    setTimeout(function () { playFx(fx); }, 0);
+    undoStack.push({ board: cloneBoard(board), turn: turn, ply: ply, ring: RING,
+                   log: moveLog.length,
+                   lastMove: lastMove, seen: Object.assign({}, seen) });
+    moveSeq++;
+    var result = applyMove(board, move);
+    board = result.board;
+    lastMove = move;
+    selected = null;
+    selectedMoves = [];
+    peek = null; peekMoves = [];
+    pendingChoice = null;
+    ply++;
+    moveLog.push(notate(move, moverType, result.fallen));
+    var crumbleNote = "";
+    if (ply % CRUMBLE_EVERY === 0 && RING < MAX_RING && !winnerOf(board)) {
+      RING++;
+      for (var cr0 = 0; cr0 < 9; cr0++) {
+        for (var cc0 = 0; cc0 < 9; cc0++) {
+          if (board[cr0][cc0] && (!inside(cr0, cc0) || isCorner(cr0, cc0))) {
+            fx.falls.push({ r: cr0, c: cc0, p: board[cr0][cc0], dr: 0, dc: 0, delay: 350 });
+          }
+        }
+      }
+      var cr = crumble(board);
+      board = cr.board;
+      seen = {}; /* a new, smaller board: old positions can't recur */
+      crumbleNote = "Edge crumbled" + (cr.fallen.length
+        ? ", " + cr.fallen.length + " fell. " : ". ");
+      if (cr.fallen.length && !result.fallen) { result.fallen = cr.fallen[0]; }
+      moveLog[moveLog.length - 1] += " (edge falls" +
+        (cr.fallen.length ? ", " + cr.fallen.length + "+" : "") +
+        (cr.fallen.some(function (f) { return f.type === "queen"; }) ? "#" : "") + ")";
+      var qw = cr.fallen.some(function (f) { return f.type === "queen" && f.color === "w"; });
+      var qb = cr.fallen.some(function (f) { return f.type === "queen" && f.color === "b"; });
+      if (qw && qb) {
+        /* Both fell together: the player who just moved had the last
+           chance to save theirs, so they lose. */
+        gameOver = true;
+        playSound(move, true, true, true);
+        render(colorName(opponent(turn)) + " wins",
+          "Both Empresses fell with the edge; " + colorName(turn) +
+          " moved last and loses. Tap restart to play again.");
+        return;
+      }
+    }
+    var winner = winnerOf(board);
+    var nextTurn = opponent(turn), nextKey = boardKey(board, nextTurn);
+    var seenNext = Object.assign({}, seen);
+    seenNext[nextKey] = (seenNext[nextKey] || 0) + 1;
+    playSound(move, result.fallen, !!winner ||
+      !playableMoves(board, nextTurn, seenNext).length, !!crumbleNote);
+    if (winner) {
+      gameOver = true;
+      render(colorName(winner) + " wins",
+        colorName(opponent(winner)) + " Empress fell" +
+        (crumbleNote ? " with the edge" : "") + ". Tap restart to play again.");
+      return;
+    }
+    turn = opponent(turn);
+    var key = boardKey(board, turn);
+    seen[key] = (seen[key] || 0) + 1;
+    if (!playableMoves(board, turn, seen).length) {
+      gameOver = true;
+      render("Stalemate",
+        colorName(turn) + " has no legal moves. Tap restart to play again.");
+      return;
+    }
+    var fell = crumbleNote ? "" : (result.fallen ? " " + colorName(result.fallen.color) + " " +
+      NAME[result.fallen.type] + " fell." : "");
+    var left = crumbleLeft(ply);
+    if (left > 0 && left <= 6) {
+      fell += " Edge falls in " + Math.ceil(left / 2) + ".";
+    }
+    render(colorName(turn) + " to move", crumbleNote +
+      (vsComputer && turn === "b" ? "Computer is thinking." :
+        "Tap a " + colorName(turn) + " piece.") + fell);
+    clockLast = Date.now();
+    if (vsComputer && turn === "b") {
+      var seq = moveSeq;
+      setTimeout(function computerTurn() {
+        if (gameOver || turn !== "b" || seq !== moveSeq) { return; }
+        /* Wait while the player is reviewing history. */
+        if (viewIndex !== null) { setTimeout(computerTurn, 400); return; }
+        /* Same search the balance sim uses, 3 moves deep, picking
+           among near-best moves so games vary. */
+        SEARCH_PLY = ply;
+        var move = simPickMove(board, "b", seen, 3, 2, Math.random);
+        if (move) { doMove(move); }
+      }, thinkDelay());
+    }
+  }
+
+  /* Vs computer, undo takes back the last full round (your move and the
+     computer reply), or just your move if the reply has not happened or
+     the game ended on it. In 2-player it takes back one move. Snapshots
+     restore fallen pieces, turn, repetition counts, and win state. */
+  function undo() {
+    goLive();
+    if (!undoStack.length) { return; }
+    moveSeq++;
+    var snap;
+    do {
+      snap = undoStack.pop();
+      board = cloneBoard(snap.board);
+      turn = snap.turn;
+      ply = snap.ply; RING = snap.ring; moveLog.length = snap.log;
+      lastMove = snap.lastMove;
+      seen = Object.assign({}, snap.seen);
+    } while (vsComputer && snap.turn !== "w" && undoStack.length);
+    selected = null;
+    selectedMoves = [];
+    pendingChoice = null;
+    gameOver = false; clockOver = false; clockLast = Date.now(); overDismissed = false;
+    render(colorName(turn) + " to move", "Tap a " + colorName(turn) + " piece.");
+  }
+
+  /* Where a move lands, for matching a tapped square. */
+  function moveSquare(m) {
+    if (m.kind === "pull" || m.kind === "sacrifice" || m.kind === "shoot") {
+      return m.targetR + "," + m.targetC;
+    }
+    return m.toR + "," + m.toC;
+  }
+  var CHOICE_WORD = { move: "move", push: "push", swap: "swap", pull: "pull",
+    shoot: "shoot", sacrifice: "pull over the cliff" };
+  /* Choice icons, drawn pointing north and turned toward the action.
+     Push: one bold arrow the way the piece is driven. Swap: two arrows
+     passing each other. Pull: arrow back toward the Gargoyle.
+     Sacrifice: X. Select: that piece's own icon. */
+  var CHOICE_ICON = {
+    push: '<path d="M20 4 L32 18 H24.5 V36 H15.5 V18 H8 Z"/>',
+    pull: '<path d="M20 4 L32 18 H24.5 V36 H15.5 V18 H8 Z"/>',
+    swap: '<path d="M13 3 L22 13 H16.5 V37 H9.5 V13 H4 Z"/>' +
+      '<path d="M27 37 L18 27 H23.5 V3 H30.5 V27 H36 Z"/>',
+    sacrifice: '<path d="M8 4 L20 16 L32 4 L36 8 L24 20 L36 32 L32 36 ' +
+      'L20 24 L8 36 L4 32 L16 20 L4 8 Z"/>',
+    move: '<circle cx="20" cy="20" r="7"/>',
+    shoot: '<circle cx="20" cy="20" r="14" fill="none" stroke="#000" ' +
+      'stroke-width="4"/><circle cx="20" cy="20" r="5"/>'
+  };
+  function choiceDir(m) {
+    var pullish = m.kind === "pull" || m.kind === "sacrifice";
+    var tr = pullish ? m.targetR : m.toR;
+    var tc = pullish ? m.targetC : m.toC;
+    var dr = Math.sign(tr - m.fromR), dc = Math.sign(tc - m.fromC);
+    if (pullish) { dr = -dr; dc = -dc; } /* comes toward him */
+    return Math.atan2(dc, -dr) * 180 / Math.PI;
+  }
+  function renderChoice() {
+    if (!pendingChoice) {
+      if (!choiceEl.hidden) { choiceEl.hidden = true; choiceEl.innerHTML = ""; }
+      return;
+    }
+    var n = pendingChoice.opts.length, cell = 100 / 9;
+    var r = pendingChoice.r, c = pendingChoice.c;
+    var row = r === 0 ? 1 : r - 1;
+    var col = Math.max(0, Math.min(9 - n, c - Math.floor(n / 2)));
+    choiceEl.style.top = (row * cell) + "%";
+    choiceEl.style.left = (col * cell) + "%";
+    choiceEl.style.width = (n * cell) + "%";
+    choiceEl.style.height = cell + "%";
+    choiceEl.innerHTML = pendingChoice.opts.map(function (o, i) {
+      var inner;
+      if (o.select) {
+        inner = '<span class="piece ' + o.select.color + " " + o.select.type +
+          '">' + pieceSvg(o.select.type) + "</span>";
+      } else {
+        var k = o.move.kind;
+        if (k === "sacrifice") { k = "pull"; } /* pull over the cliff */
+        var rot = (k === "push" || k === "pull" || k === "swap")
+          ? ' transform="rotate(' + choiceDir(o.move) + ' 20 20)"' : "";
+        inner = '<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#000"' +
+          rot + ">" + CHOICE_ICON[k] + "</g></svg>";
+      }
+      return '<button type="button" data-i="' + i + '" aria-label="' +
+        o.label + '">' + inner + "</button>";
+    }).join("");
+    choiceEl.hidden = false;
+  }
+
+  /* One rule for every tap while a piece is selected: if the square
+     means exactly one thing, it happens. If it could mean two things
+     (push or swap, push or pull, act on your own piece or select it,
+     or a sacrifice that needs confirming), plain text buttons appear
+     under the status line and you tap the one you mean. */
+  var suppressClick = false;
+  boardEl.addEventListener("click", function (event) {
+    if (suppressClick) { suppressClick = false; return; }
+    var cell = event.target.closest(".sq");
+    if (!cell) { return; }
+    onBoardTap(Number(cell.getAttribute("data-r")), Number(cell.getAttribute("data-c")));
+  });
+  function onBoardTap(r, c) {
+    if (setupMode) { setupTap(r, c); return; }
+    if (viewIndex !== null) { return; }
+    if (!inside(r, c) || isCorner(r, c)) { return; }
+    if (gameOver) { return; }
+    var hadPeek = peek;
+    peek = null; peekMoves = [];
+    var tp = board[r][c];
+    var other = turn === "w" ? "b" : "w";
+    /* Tap an opponent piece (like chess.com): faded preview of what it
+       could do on its next turn. Tap it again to hide. */
+    var peekTarget = tp && tp.type !== "queen" &&
+      (tp.color === other || (vsComputer && turn === "b"));
+    if (vsComputer && turn === "b") {
+      if (peekTarget && !(hadPeek && hadPeek.r === r && hadPeek.c === c)) { showPeek(r, c); }
+      else { render(statusEl.textContent, hintEl.textContent); }
+      return;
+    }
+    if (pendingChoice) {
+      pendingChoice = null;
+      render(colorName(turn) + " to move", "Choice cancelled.");
+      return;
+    }
+    var p = board[r][c];
+    var canSelect = p && p.color === turn && (p.type !== "queen" || isCornered(board, turn));
+
+    if (selected) {
+      if (selected.r === r && selected.c === c) {
+        selected = null;
+        selectedMoves = [];
+        render(colorName(turn) + " to move",
+          "Selection cancelled. Tap a " + colorName(turn) + " piece.");
+        return;
+      }
+      var key = r + "," + c;
+      var matches = selectedMoves.filter(function (m) {
+        return moveSquare(m) === key;
+      });
+      var options = matches.map(function (m) {
+        return { label: CHOICE_WORD[m.kind], move: m };
+      });
+      if (canSelect && options.length) {
+        options.push({ label: "select " + NAME[p.type],
+                       select: { r: r, c: c, type: p.type, color: p.color } });
+      }
+      if (options.length === 1) {
+        doMove(options[0].move);
+        return;
+      }
+      if (options.length) {
+        pendingChoice = { r: r, c: c, opts: options };
+        render(colorName(turn) + " to move",
+          (matches.some(function (m) { return m.kind === "sacrifice"; })
+            ? "Pull over the cliff: he falls with it. "
+            : "Pick one. ") + "Tap elsewhere to cancel.");
+        return;
+      }
+    }
+    /* A tap that does nothing says why, so a blocked pull or push never
+       looks like a broken board. */
+    var why = selected ? whyNot(selected.r, selected.c, r, c) : null;
+    if (why && !(whyTap && whyTap.r === r && whyTap.c === c)) {
+      whyTap = { r: r, c: c };
+      render(colorName(turn) + " to move", why + (canSelect ? " Tap it again to select it." : ""));
+      return;
+    }
+    whyTap = null;
+    if (canSelect) { select(r, c); return; }
+    if (peekTarget && !selected && !(hadPeek && hadPeek.r === r && hadPeek.c === c)) {
+      showPeek(r, c); return;
+    }
+    selected = null;
+    selectedMoves = [];
+    render(colorName(turn) + " to move", "Tap a " + colorName(turn) + " piece.");
+  }
+  var whyTap = null;
+  var peek = null, peekMoves = [];
+  function showPeek(r, c) {
+    var pc = board[r][c];
+    peek = { r: r, c: c };
+    peekMoves = playableMoves(board, pc.color, seen).filter(function (m) {
+      return m.fromR === r && m.fromC === c;
+    });
+    render(statusEl.textContent, hintEl.textContent);
+  }
+  function whyNot(fr, fc, r, c) {
+    var p = board[fr][fc], t = board[r][c];
+    if (!p || !t) { return null; }
+    var dr = r - fr, dc = c - fc;
+    if (p.type === "gargoyle" && t.color !== p.color && Math.max(Math.abs(dr), Math.abs(dc)) === 1) {
+      return "The Gargoyle can't push enemies, only pull them (he needs an empty square behind him).";
+    }
+    if (p.type === "archer" && t.color !== p.color) {
+      /* Explain a blocked shot along a straight or diagonal line. */
+      var adr = Math.abs(dr), adc = Math.abs(dc);
+      if (adr === 0 || adc === 0 || adr === adc) {
+        var ur = Math.sign(dr), uc = Math.sign(dc), qr = fr + ur, qc = fc + uc;
+        while (qr !== r || qc !== c) {
+          if (board[qr][qc] && board[qr][qc].type === "wall") { return "A Wall blocks the shot."; }
+          if (board[qr][qc] && board[qr][qc].type === "highguard") { return "A Templar's shield blocks the shot."; }
+          qr += ur; qc += uc;
+        }
+        if (t.type === "wall" || t.type === "archer") { return "Archers can't shoot a Wall or another Archer."; }
+        var xr = r + ur, xc = c + uc;
+        if (inside(xr, xc) && board[xr][xc]) { return "Can't shoot: the square behind it is taken."; }
+        return null;
+      }
+    }
+    if (Math.max(Math.abs(dr), Math.abs(dc)) !== 1) { return null; }
+    var mine = t.color === p.color;
+    var br = r + dr, bc = c + dc;
+    var beyondBlocked = !drop(br, bc) && !!board[br][bc];
+    if (!mine && t.type === "wall") { return "Enemies can never move a Wall."; }
+    if (p.type === "gargoyle") {
+      var rr = fr - dr, rc = fc - dc;
+      var pushWhy = beyondBlocked ? " Can't push: the square behind it is taken." :
+        (!inside(br, bc) && mine ? " Can't push it off: your own pieces never fall." : "");
+      if (!inside(rr, rc) || isCorner(rr, rc)) { return "No room behind the Gargoyle to pull: he's on the edge." + pushWhy; }
+      if (board[rr][rc]) { return "Can't pull: the square behind the Gargoyle is taken." + pushWhy; }
+      return pushWhy ? pushWhy.slice(1) : null;
+    }
+    if (p.type === "highguard") {
+      var n = 0, lr = r, lc = c, enemyWall = false;
+      while (inside(lr, lc) && board[lr][lc]) {
+        if (board[lr][lc].type === "wall" && board[lr][lc].color !== p.color) { enemyWall = true; }
+        n++; lr += dr; lc += dc;
+      }
+      if (enemyWall) { return "Can't push: an enemy Wall is in that line."; }
+      if (n > 3) { return "The Templar pushes at most 3 pieces; that line has " + n + "."; }
+      if (drop(lr, lc) && board[lr - dr][lc - dc].color === p.color) { return "Your own pieces never fall."; }
+    }
+    if (p.type === "wall") { return mine ? null : "The Wall can't push."; }
+    if (p.type === "archer") { return mine ? null : null; }
+    if (beyondBlocked) { return "Can't push: the square behind it is taken."; }
+    if (!inside(br, bc) && mine) { return "Your own pieces never fall."; }
+    return null;
+  }
+
+  /* ---- move animations ----
+     After each move the board is drawn in its new state, then each moved
+     piece is slid in from where it was (transform only, so the board
+     never shifts). Archer shots fly an arrow first; pieces that fall
+     slide over the edge, shrink and fade. */
+  /* The computer takes a human-feeling pause: usually 0.8 to 2 s,
+     sometimes a longer think, never an instant reply. */
+  function thinkDelay() {
+    var d = 800 + Math.random() * 1200;
+    if (Math.random() < 0.2) { d += 800 + Math.random() * 1500; }
+    return d;
+  }
+  function planFx(m, b) {
+    var fx = { slides: [], falls: [], arrow: null };
+    function slide(r1, c1, r2, c2, delay) { fx.slides.push({ r1: r1, c1: c1, r2: r2, c2: c2, delay: delay || 0 }); }
+    function moveLine(line, dr, dc, delay) {
+      line.forEach(function (d) {
+        var nr = d.r + dr, nc = d.c + dc;
+        if (drop(nr, nc)) { fx.falls.push({ r: d.r, c: d.c, p: b[d.r][d.c], dr: dr, dc: dc, delay: delay }); }
+        else { slide(d.r, d.c, nr, nc, delay); }
+      });
+    }
+    if (m.kind === "move") { slide(m.fromR, m.fromC, m.toR, m.toC); }
+    else if (m.kind === "push") {
+      slide(m.fromR, m.fromC, m.toR, m.toC);
+      moveLine(m.line, m.dirR, m.dirC, 0);
+    } else if (m.kind === "shoot") {
+      fx.arrow = { r1: m.fromR, c1: m.fromC, r2: m.targetR, c2: m.targetC };
+      var dist = Math.max(Math.abs(m.targetR - m.fromR), Math.abs(m.targetC - m.fromC));
+      moveLine(m.line, m.dirR, m.dirC, arrowTime(fx.arrow) - 20);
+    } else if (m.kind === "pull") {
+      slide(m.fromR, m.fromC, m.toR, m.toC);
+      slide(m.targetR, m.targetC, m.fromR, m.fromC);
+    } else if (m.kind === "swap") {
+      slide(m.fromR, m.fromC, m.toR, m.toC);
+      slide(m.toR, m.toC, m.fromR, m.fromC);
+    } else if (m.kind === "sacrifice") {
+      var dr = Math.sign(m.fromR - m.targetR), dc = Math.sign(m.fromC - m.targetC);
+      fx.falls.push({ r: m.fromR, c: m.fromC, p: b[m.fromR][m.fromC], dr: dr, dc: dc, delay: 0 });
+      fx.falls.push({ r: m.targetR, c: m.targetC, p: b[m.targetR][m.targetC], dr: dr, dc: dc, delay: 60 });
+    }
+    return fx;
+  }
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* Arc control point: lifted toward the top of the screen, more for
+     longer shots, so arrows visibly fly over the pieces. */
+  function arcControl(p0, p2) {
+    /* Straight shots: the control point is the midpoint. */
+    return { x: (p0.x + p2.x) / 2, y: (p0.y + p2.y) / 2 };
+  }
+  function arrowTime(A) {
+    return 160 + Math.max(Math.abs(A.r2 - A.r1), Math.abs(A.c2 - A.c1)) * 55;
+  }
+  function playFx(fx) {
+    if (reduceMotion || !fx) { return; }
+    var S = boardEl.clientWidth / 9;
+    fx.slides.forEach(function (sl) {
+      var el = squareEls[sl.r2][sl.c2].piece;
+      if (!el || !el.firstChild) { return; }
+      el.classList.add("anim");
+      el.style.transition = "none";
+      el.style.transform = "translate(" + ((sl.c1 - sl.c2) * S) + "px," + ((sl.r1 - sl.r2) * S) + "px)";
+      void el.offsetWidth;
+      el.style.transition = "transform 190ms cubic-bezier(.3,.7,.4,1) " + sl.delay + "ms";
+      el.style.transform = "";
+      setTimeout(function () { el.style.transition = ""; el.classList.remove("anim"); }, 260 + sl.delay);
+    });
+    fx.falls.forEach(function (f) {
+      if (!f.p) { return; }
+      var g = document.createElement("div");
+      g.className = "fxGhost";
+      g.style.left = (f.c * S) + "px"; g.style.top = (f.r * S) + "px";
+      g.style.width = g.style.height = S + "px";
+      g.innerHTML = '<span class="piece ' + f.p.color + " " + f.p.type + '">' + pieceSvg(f.p.type) + "</span>";
+      boardEl.appendChild(g);
+      void g.offsetWidth;
+      g.style.transition = "transform 520ms cubic-bezier(.5,0,.9,.6) " + f.delay + "ms, opacity 520ms ease-in " + f.delay + "ms";
+      g.style.transform = "translate(" + (f.dc * S * 0.9) + "px," + (f.dr * S * 0.9 + S * 0.35) + "px) scale(0.25) rotate(" + (f.dc >= 0 ? 35 : -35) + "deg)";
+      g.style.opacity = "0";
+      setTimeout(function () { g.remove(); }, 600 + f.delay);
+    });
+    if (fx.arrow) {
+      /* The arrow flies straight along the shot line. */
+      var A = fx.arrow, dur = arrowTime(A);
+      var p0 = { x: (A.c1 + 0.5) * S, y: (A.r1 + 0.5) * S };
+      var p2 = { x: (A.c2 + 0.5) * S, y: (A.r2 + 0.5) * S };
+      var p1 = arcControl(p0, p2);
+      var ar = document.createElement("div");
+      ar.className = "fxArrow";
+      ar.innerHTML = '<svg viewBox="0 0 40 12"><path d="M3 6 H29" stroke="#000" stroke-width="2.6"/>' +
+        '<path d="M28 1 L39 6 L28 11 Z" fill="#000"/><path d="M3 6 L7 1.5 M3 6 L7 10.5 M7 6 L11 1.5 M7 6 L11 10.5" stroke="#000" stroke-width="1.8"/></svg>';
+      var w = S * 0.9, h = S * 0.27;
+      ar.style.width = w + "px"; ar.style.height = h + "px";
+      boardEl.appendChild(ar);
+      var t0 = null;
+      function step(ts) {
+        if (t0 === null) { t0 = ts; }
+        var t = Math.min(1, (ts - t0) / dur), u = 1 - t;
+        var x = u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x;
+        var y = u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y;
+        var dx = 2 * u * (p1.x - p0.x) + 2 * t * (p2.x - p1.x);
+        var dy = 2 * u * (p1.y - p0.y) + 2 * t * (p2.y - p1.y);
+        ar.style.transform = "translate(" + (x - w / 2) + "px," + (y - h / 2) + "px) rotate(" +
+          (Math.atan2(dy, dx) * 180 / Math.PI) + "deg)";
+        if (t < 1) { requestAnimationFrame(step); } else { ar.remove(); }
+      }
+      requestAnimationFrame(step);
+    }
+  }
+
+  /* ---- drag and drop ----
+     Press a piece and drag it to a square: it does exactly what tapping
+     the piece and then that square would do (the icon pop-up still
+     appears when a square has two options). A press that doesn't move is
+     an ordinary tap. */
+  var drag = null;
+  function squareAt(x, y) {
+    var el = document.elementFromPoint(x, y);
+    var cell = el && el.closest ? el.closest("#board .sq") : null;
+    return cell ? { r: Number(cell.getAttribute("data-r")), c: Number(cell.getAttribute("data-c")), el: cell } : null;
+  }
+  boardEl.addEventListener("pointerdown", function (e) {
+    if (setupMode || viewIndex !== null || gameOver || pendingChoice) { return; }
+    if (vsComputer && turn === "b") { return; }
+    var at = squareAt(e.clientX, e.clientY);
+    if (!at) { return; }
+    var p = board[at.r][at.c];
+    if (!p || p.color !== turn || (p.type === "queen" && !isCornered(board, turn))) { return; }
+    drag = { r: at.r, c: at.c, x: e.clientX, y: e.clientY, on: false, id: e.pointerId, hover: null };
+  });
+  window.addEventListener("pointermove", function (e) {
+    if (!drag || e.pointerId !== drag.id) { return; }
+    if (!drag.on) {
+      if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 8) { return; }
+      drag.on = true;
+      if (!(selected && selected.r === drag.r && selected.c === drag.c)) { select(drag.r, drag.c); }
+      var src = squareEls[drag.r][drag.c];
+      var size = src.btn.getBoundingClientRect().width;
+      drag.ghost = document.createElement("div");
+      drag.ghost.className = "dragGhost";
+      drag.ghost.style.width = drag.ghost.style.height = size + "px";
+      drag.ghost.innerHTML = src.piece.outerHTML;
+      document.body.appendChild(drag.ghost);
+      src.piece.style.opacity = "0.25";
+    }
+    drag.ghost.style.left = e.clientX + "px";
+    drag.ghost.style.top = e.clientY + "px";
+    var at = squareAt(e.clientX, e.clientY);
+    var hel = at ? at.el : null;
+    if (drag.hover !== hel) {
+      if (drag.hover) { drag.hover.classList.remove("dragOver"); }
+      if (hel) { hel.classList.add("dragOver"); }
+      drag.hover = hel;
+    }
+  });
+  function endDrag(e, cancel) {
+    if (!drag || (e && e.pointerId !== drag.id)) { return; }
+    var d = drag; drag = null;
+    if (!d.on) { return; } /* plain tap: the click handler takes it */
+    suppressClick = true;
+    setTimeout(function () { suppressClick = false; }, 400);
+    if (d.ghost) { d.ghost.remove(); }
+    if (d.hover) { d.hover.classList.remove("dragOver"); }
+    squareEls[d.r][d.c].piece.style.opacity = "";
+    if (cancel) { return; }
+    var at = e ? squareAt(e.clientX, e.clientY) : null;
+    if (!at || (at.r === d.r && at.c === d.c)) { return; } /* dropped back: stays selected */
+    onBoardTap(at.r, at.c);
+  }
+  window.addEventListener("pointerup", function (e) { endDrag(e, false); });
+  window.addEventListener("pointercancel", function (e) { endDrag(e, true); });
+
+  choiceEl.addEventListener("click", function (event) {
+    event.stopPropagation();
+    var btn = event.target.closest("button");
+    if (!btn || !pendingChoice) { return; }
+    var opt = pendingChoice.opts[Number(btn.getAttribute("data-i"))];
+    pendingChoice = null;
+    if (!opt) { return; }
+    if (opt.move) { doMove(opt.move); return; }
+    if (opt.select) { select(opt.select.r, opt.select.c); return; }
+  });
+
+  document.getElementById("restart").addEventListener("click", reset);
+  document.getElementById("overAgain").addEventListener("click", function () { reset(); });
+  document.getElementById("overReview").addEventListener("click", function () {
+    overDismissed = true; render();
+  });
+  /* Toolbar restart: a second tap within 2.5 s confirms, so a stray tap
+     never wipes a game. */
+  var restartBtn = document.getElementById("restartBtn"), restartArmed = null;
+  restartBtn.addEventListener("click", function () {
+    var label = restartBtn.querySelector("span");
+    if (restartArmed || !undoStack.length || gameOver) {
+      clearTimeout(restartArmed); restartArmed = null; label.textContent = "Restart";
+      goLive(); reset(); return;
+    }
+    label.textContent = "Sure?";
+    restartArmed = setTimeout(function () { restartArmed = null; label.textContent = "Restart"; }, 2500);
+  });
+  document.getElementById("navFirst").addEventListener("click", function () { showView(0); });
+  document.getElementById("navPrev").addEventListener("click", function () {
+    showView((viewIndex === null ? histLen() : viewIndex) - 1);
+  });
+  document.getElementById("navNext").addEventListener("click", function () {
+    if (viewIndex !== null) { showView(viewIndex + 1); }
+  });
+  document.getElementById("navLast").addEventListener("click", goLive);
+  document.addEventListener("keydown", function (e) {
+    if (setupMode || !howtoEl.hidden) { return; }
+    if (e.key === "ArrowLeft") { document.getElementById("navPrev").click(); }
+    else if (e.key === "ArrowRight") { document.getElementById("navNext").click(); }
+  });
+  movesPanelEl.addEventListener("click", function (e) {
+    var el = e.target.closest(".mv");
+    if (el && !setupMode) { showView(Number(el.getAttribute("data-k"))); }
+  });
+  document.getElementById("clockBtn").addEventListener("click", function () {
+    clockMins = CLOCK_STEPS[(CLOCK_STEPS.indexOf(clockMins) + 1) % CLOCK_STEPS.length];
+    this.textContent = clockMins ? "Clock: " + clockMins + " min" : "Clock: off";
+    resetClock();
+    render();
+  });
+  setInterval(function () { if (clockMins) { tickClock(); if (!setupMode) { render(); } } }, 250);
+  document.getElementById("movesBtn").addEventListener("click", function () {
+    movesPanelEl.hidden = !movesPanelEl.hidden;
+    renderLog();
+  });
+  document.getElementById("undo").addEventListener("click", undo);
+  /* Brain module: the computer's learned knowledge is a small JSON file
+     ({"name": "...", "weights": [22 numbers]}). Load one from the menu;
+     it is remembered on this device. The game code never changes. */
+  var BUILTIN_W = EVAL_W.slice(), brainName = "built-in";
+  var brainBtn = document.getElementById("brainBtn");
+  var brainFile = document.getElementById("brainFile");
+  function useBrain(data) {
+    if (!data || !Array.isArray(data.weights) || data.weights.length !== FEAT_N ||
+        data.weights.some(function (v) { return typeof v !== "number" || !isFinite(v); })) {
+      return false;
+    }
+    EVAL_W = data.weights.slice();
+    brainName = String(data.name || "custom").slice(0, 30);
+    brainBtn.textContent = "Brain: " + brainName + " (tap to reset)";
+    return true;
+  }
+  try { var savedBrain = localStorage.getItem("helmfallBrain"); if (savedBrain) { useBrain(JSON.parse(savedBrain)); } } catch (e) {}
+  brainBtn.addEventListener("click", function () {
+    if (brainName !== "built-in") {
+      /* A loaded brain: tap again to go back to the built-in one. */
+      EVAL_W = BUILTIN_W.slice(); brainName = "built-in"; brainBtn.textContent = "Brain: built-in";
+      try { localStorage.removeItem("helmfallBrain"); } catch (e) {}
+      return;
+    }
+    brainFile.click();
+  });
+  brainFile.addEventListener("change", function () {
+    var f = brainFile.files && brainFile.files[0];
+    if (!f) { return; }
+    f.text().then(function (t) {
+      var data; try { data = JSON.parse(t); } catch (e) { data = null; }
+      if (useBrain(data)) {
+        try { localStorage.setItem("helmfallBrain", JSON.stringify(data)); } catch (e) {}
+      } else { brainBtn.textContent = "Brain: not a brain file"; setTimeout(function () { brainBtn.textContent = "Brain: " + brainName; }, 2500); }
+      brainFile.value = "";
+    });
+  });
+  document.getElementById("titleHelm").innerHTML = pieceSvg("infantry");
+  function startFromTitle(cpu) {
+    vsComputer = cpu;
+    modeEl.textContent = vsComputer ? "Mode: vs computer" : "Mode: 2 players";
+    document.getElementById("titleScreen").hidden = true;
+    reset();
+  }
+  document.getElementById("titleCpu").addEventListener("click", function () { startFromTitle(true); });
+  document.getElementById("titlePass").addEventListener("click", function () { startFromTitle(false); });
+  modeEl.addEventListener("click", function () {
+    vsComputer = !vsComputer;
+    modeEl.textContent = vsComputer
+      ? "Mode: vs computer" : "Mode: 2 players";
+    reset();
+  });
+  setupEl.addEventListener("click", function () {
+    if (setupMode) { exitSetup(); } else { enterSetup(); }
+  });
+  paletteEl.addEventListener("click", function (event) {
+    var btn = event.target.closest(".pal-btn");
+    if (!btn) { return; }
+    toolColor = btn.getAttribute("data-color");
+    toolType = btn.getAttribute("data-type");
+    updatePalette();
+    render("Setup", setupHint(colorName(toolColor) + " " + NAME[toolType] + " selected."));
+  });
+  eraseToolEl.addEventListener("click", function () {
+    toolType = null;
+    updatePalette();
+    render("Setup", setupHint("Erase selected."));
+  });
+  document.getElementById("setupClear").addEventListener("click", function () {
+    board = emptyBoard();
+    render("Setup", setupHint("Board cleared."));
+  });
+  document.getElementById("setupReset").addEventListener("click", function () {
+    board = initialBoard();
+    render("Setup", setupHint("Back to the standard formation."));
+  });
+  /* Mirror one side onto the other: rotational 180 copy, so a piece at
+     r,c becomes the opponent color at 8-r,8-c. The source side is left
+     exactly as it is; the opponent side is replaced by the copy. If a
+     mirrored piece would land on a source piece, the source piece wins
+     and that copy is skipped. */
+  function mirrorSide(source) {
+    var target = opponent(source);
+    var copies = [];
+    for (var r = 0; r < 9; r++) {
+      for (var c = 0; c < 9; c++) {
+        var p = board[r][c];
+        if (p && p.color === source) {
+          copies.push({ r: 8 - r, c: 8 - c, type: p.type });
+        }
+      }
+    }
+    if (!copies.length) {
+      render("Setup", setupHint("No " + colorName(source) + " pieces to mirror."));
+      return;
+    }
+    for (var r2 = 0; r2 < 9; r2++) {
+      for (var c2 = 0; c2 < 9; c2++) {
+        if (board[r2][c2] && board[r2][c2].color === target) {
+          board[r2][c2] = null;
+        }
+      }
+    }
+    var placed = 0, skipped = 0;
+    copies.forEach(function (copy) {
+      if (isCorner(copy.r, copy.c) || board[copy.r][copy.c]) {
+        skipped++;
+        return;
+      }
+      board[copy.r][copy.c] = { type: copy.type, color: target };
+      placed++;
+    });
+    render("Setup", setupHint("Mirrored " + colorName(source) + " to " +
+      colorName(target) + ", " + placed + " placed" +
+      (skipped ? ", " + skipped + " skipped" : "") + "."));
+  }
+  document.getElementById("setupMirrorW").addEventListener("click", function () {
+    mirrorSide("w");
+  });
+  document.getElementById("setupMirrorB").addEventListener("click", function () {
+    mirrorSide("b");
+  });
+  document.getElementById("setupDone").addEventListener("click", exitSetup);
+  document.getElementById("setupCopy").addEventListener("click", function () {
+    updateSetupText();
+    var text = setupTextEl.value;
+    function copied() {
+      render("Setup", setupHint("Setup text copied. Paste it to Bobby."));
+    }
+    function manual() {
+      setupTextEl.focus();
+      setupTextEl.select();
+      render("Setup", setupHint("Copy failed here; the text below is selected, copy it by hand."));
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(copied, function () {
+        setupTextEl.focus();
+        setupTextEl.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        if (ok) { copied(); } else { manual(); }
+      });
+    } else {
+      setupTextEl.focus();
+      setupTextEl.select();
+      var ok2 = false;
+      try { ok2 = document.execCommand("copy"); } catch (e) { ok2 = false; }
+      if (ok2) { copied(); } else { manual(); }
+    }
+  });
+  setupTextEl.addEventListener("click", function () { setupTextEl.select(); });
+
+  /* ---- balance sim: computer vs computer, quick depth-2 games ---- */
+  var simEl = document.getElementById("sim");
+  var simPanelEl = document.getElementById("simPanel");
+  var simRunning = false;
+  function simOneGame() {
+    var savedRing = RING;
+    try { return simOneGameInner(); } finally { RING = savedRing; }
+  }
+  function simOneGameInner() {
+    RING = 0;
+    var simBoard = initialBoard(), simTurn = "w", ply = 0;
+    var simSeen = {};
+    simSeen[boardKey(simBoard, simTurn)] = 1;
+    var g = { winner: null, ply: 0, firstFall: null, queenKillBy: null,
+      queenKillKind: null, shots: 0, shotFalls: 0, sacrifices: 0,
+      wallPushes: 0, firstShotColor: null, openingShot: false };
+    while (ply < 300) {
+      SEARCH_PLY = ply;
+      var move = simPickMove(simBoard, simTurn, simSeen, 2, 6, Math.random);
+      if (!move) { g.winner = "draw"; break; }
+      var mover = simBoard[move.fromR][move.fromC];
+      if (move.kind === "shoot") {
+        g.shots++;
+        if (!g.firstShotColor) { g.firstShotColor = simTurn; }
+        if (ply + 1 <= 10) { g.openingShot = true; }
+      }
+      if (move.kind === "sacrifice") { g.sacrifices++; }
+      if (move.kind === "push" && move.line &&
+          move.line.some(function (d) {
+            return d.type === "wall" && d.color === simTurn;
+          })) { g.wallPushes++; }
+      var result = applyMove(simBoard, move);
+      simBoard = result.board;
+      ply++;
+      if (ply % CRUMBLE_EVERY === 0 && RING < MAX_RING && !winnerOf(simBoard)) {
+        RING++;
+        var crs = crumble(simBoard);
+        simBoard = crs.board;
+        simSeen = {};
+        var cq = crs.fallen.filter(function (f) { return f.type === "queen"; });
+        if (cq.length === 2) { g.winner = opponent(simTurn); break; }
+        if (cq.length === 1) { g.queenKillBy = "crumble"; g.queenKillKind = "crumble"; }
+      }
+      if (result.fallen) {
+        if (g.firstFall === null) { g.firstFall = ply; }
+        if (move.kind === "shoot") { g.shotFalls++; }
+        if (result.fallen.type === "queen") {
+          g.queenKillBy = mover.type;
+          g.queenKillKind = move.kind;
+        }
+      }
+      var win = winnerOf(simBoard);
+      if (win) { g.winner = win; break; }
+      simTurn = opponent(simTurn);
+      var key = boardKey(simBoard, simTurn);
+      simSeen[key] = (simSeen[key] || 0) + 1;
+      if (!playableMoves(simBoard, simTurn, simSeen).length) {
+        g.winner = "draw";
+        break;
+      }
+    }
+    if (!g.winner) { g.winner = "draw"; }
+    g.ply = ply;
+    return g;
+  }
+  function countText(counts) {
+    var parts = Object.keys(counts).sort(function (a, b) {
+      return counts[b] - counts[a];
+    }).map(function (k) { return k + " " + counts[k]; });
+    return parts.length ? parts.join(", ") : "none";
+  }
+  simEl.addEventListener("click", function () {
+    if (simRunning) { return; }
+    simRunning = true;
+    var total = 24, done = 0;
+    var agg = { w: 0, b: 0, draw: 0, ply: 0, firstFall: 0, firstFallGames: 0,
+      shots: 0, shotFalls: 0, sacrifices: 0, wallPushes: 0,
+      queenKillBy: {}, queenKillKind: {},
+      firstShooterWins: 0, firstShooterGames: 0, openingShotGames: 0 };
+    simPanelEl.hidden = false;
+    simPanelEl.textContent = "sim: playing 0/" + total + " games...";
+    simEl.textContent = "Balance sim: running";
+    function step() {
+      var g = simOneGame();
+      done++;
+      agg[g.winner]++;
+      agg.ply += g.ply;
+      if (g.firstFall !== null) {
+        agg.firstFall += g.firstFall;
+        agg.firstFallGames++;
+      }
+      agg.shots += g.shots;
+      agg.shotFalls += g.shotFalls;
+      agg.sacrifices += g.sacrifices;
+      agg.wallPushes += g.wallPushes;
+      if (g.queenKillBy) {
+        agg.queenKillBy[NAME[g.queenKillBy]] =
+          (agg.queenKillBy[NAME[g.queenKillBy]] || 0) + 1;
+        agg.queenKillKind[g.queenKillKind] =
+          (agg.queenKillKind[g.queenKillKind] || 0) + 1;
+      }
+      if (g.firstShotColor) {
+        agg.firstShooterGames++;
+        if (g.winner === g.firstShotColor) { agg.firstShooterWins++; }
+      }
+      if (g.openingShot) { agg.openingShotGames++; }
+      if (done < total) {
+        simPanelEl.textContent =
+          "sim: playing " + done + "/" + total + " games...";
+        setTimeout(step, 0);
+        return;
+      }
+      simRunning = false;
+      simEl.textContent = "Balance sim";
+      function pct(n) { return Math.round(100 * n / total) + "%"; }
+      simPanelEl.textContent = [
+        "sim: " + total + " computer vs computer games, quick depth-2 " +
+          "search, cap 300 half-moves. Small sample, rough check only.",
+        "White " + agg.w + " (" + pct(agg.w) + ") · Black " + agg.b +
+          " (" + pct(agg.b) + ") · draws " + agg.draw +
+          " (" + pct(agg.draw) + ")",
+        "avg length " + (agg.ply / total).toFixed(1) + " half-moves" +
+          (agg.firstFallGames
+            ? ", first piece falls at half-move " +
+              (agg.firstFall / agg.firstFallGames).toFixed(1) + " on avg"
+            : ""),
+        "Empress killed by: " + countText(agg.queenKillBy) +
+          " (" + countText(agg.queenKillKind) + ")",
+        "Archer shots " + agg.shots + ", shot kills " + agg.shotFalls +
+          " · Gargoyle sacrifices " + agg.sacrifices +
+          " · Wall pushes " + agg.wallPushes +
+          " (" + (agg.wallPushes / total).toFixed(2) + "/game)",
+        "first shooter won " + agg.firstShooterWins + "/" +
+          agg.firstShooterGames + " · a shot in the first 10 half-moves " +
+          "in " + agg.openingShotGames + "/" + total + " games"
+      ].join("\n");
+    }
+    setTimeout(step, 0);
+  });
+
+  /* ---- more / how to play ---- */
+  var menuSheet = document.getElementById("menuSheet");
+  var menuShade = document.getElementById("menuShade");
+  function closeMenu() { menuSheet.hidden = true; menuShade.hidden = true; }
+  document.getElementById("menuBtn").addEventListener("click", function () {
+    var open = menuSheet.hidden;
+    menuSheet.hidden = !open; menuShade.hidden = !open;
+  });
+  menuShade.addEventListener("click", closeMenu);
+  /* Actions close the menu; toggles (mode, clock, music, sound) stay open
+     so you can see the new setting. */
+  ["restart", "howto", "movesBtn", "setup", "sim"].forEach(function (id) {
+    document.getElementById(id).addEventListener("click", closeMenu);
+  });
+  var howtoEl = document.getElementById("howtoPanel");
+  document.getElementById("howto").addEventListener("click", function () {
+    howtoEl.hidden = false; howtoEl.scrollTop = 0;
+  });
+  document.getElementById("howtoClose").addEventListener("click", function () {
+    howtoEl.hidden = true;
+  });
+  function miniPiece(type, color) {
+    return '<span class="piece ' + color + " " + type + '">' + pieceSvg(type) + "</span>";
+  }
+  document.getElementById("markerKey").innerHTML = [
+    ["dot", "move"], ["ring", "push"], ["ring shoot", "shoot"],
+    ["ring pull", "pull"], ["ring swap", "swap"]
+  ].map(function (k) {
+    return '<span><i><span class="' + k[0] + '"></span></i>' + k[1] + "</span>";
+  }).join("");
+  /* Each diagram is a 5x5 corner of the board: the piece in White, a
+     few example pieces, and the same markers the game shows. Keys are
+     "row,col": [marker, piece type, piece color]. */
+  var GUIDE = [
+    ["queen", "The one piece that matters. She moves on her own only when cornered (the enemy could throw her off next move, her square turns red): then she may step 1 square in any direction. Your Templar (push or swap), Gargoyle (push or pull), Spear and Vanguard (push) can move her, never off the edge; so can the enemy's pieces. If she falls off an edge, you lose.",
+      { "2,2": ["", "queen", "w"] }],
+    ["highguard", "Steps 1 any direction. Pushes up to 3 pieces in a row in any direction, friend or foe; your own pieces never fall. Or swaps places with his own Empress when she is beside him. His shield stops arrows.",
+      { "2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["", "spear", "b"],
+        "2,1": ["dot"], "2,3": ["dot"], "1,1": ["dot"], "1,3": ["dot"], "3,1": ["dot"],
+        "3,3": ["dot"], "3,2": ["ring swap", "queen", "w"] }],
+    ["spear", "Steps 1 any direction, or charges 2 on a diagonal over an empty square. Pushes 1 piece beside him, friend or enemy, any direction; your own pieces never fall.",
+      { "2,2": ["", "spear", "w"], "1,3": ["ring", "infantry", "b"], "1,1": ["dot"], "1,2": ["dot"],
+        "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"],
+        "0,0": ["dot"], "4,0": ["dot"], "4,4": ["dot"] }],
+    ["archer", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. Arrows fly over pieces and can hit any enemy in the line, pushing it 1 square away; the Archer stays put. Walls and Templars' shields stop arrows: a Wall can't be shot, and nothing behind a Templar can be hit. Archers can't shoot other Archers.", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. The first enemy hit is pushed 1 square; the Archer stays put. Cannot shoot a Wall. Any piece blocks the line.",
+      { "4,2": ["", "archer", "w"], "0,2": ["ring shoot", "highguard", "b"],
+        "2,0": ["ring shoot", "infantry", "b"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"],
+        "4,1": ["dot"], "4,3": ["dot"] }],
+    ["gargoyle", "Steps 1 any direction, or jumps over one piece beside him to the empty square behind it. He pushes only his own pieces, 1 square away, stepping into their place. He pulls a piece beside him by stepping back; it takes his old square. On an edge with no room to step back, pulling an enemy drags it over the cliff and he falls with it.",
+      { "2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "0,2": ["dot"], "1,1": ["dot"],
+        "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,3": ["dot"] }],
+    ["wall", "Steps 1 any direction. Enemies can never move it. Your own pieces can push it 1 square the way they move; a Gargoyle can pull it.",
+      { "2,2": ["", "wall", "w"], "1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"],
+        "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"] }],
+    ["infantry", "Steps 1 square straight forward only, like a pawn. Pushes any piece beside him, in any of the 8 directions, friend or enemy, 1 square directly away, stepping into its place (never an enemy Wall). He never moves sideways or back. Your own pieces never fall.",
+      { "2,2": ["", "infantry", "w"], "1,2": ["dot"], "2,1": ["ring", "archer", "b"],
+        "3,3": ["ring", "spear", "b"] }]
+  ];
+  document.getElementById("pieceList").innerHTML = GUIDE.map(function (g) {
+    var cells = "";
+    for (var r = 0; r < 5; r++) {
+      for (var c = 0; c < 5; c++) {
+        var d = g[2][r + "," + c];
+        cells += "<i>" + (d && d[1] ? miniPiece(d[1], d[2]) : "") +
+          (d && d[0] ? '<span class="' + d[0] + '"></span>' : "") + "</i>";
+      }
+    }
+    return "<details><summary><span class=\"ico\">" + miniPiece(g[0], "w") +
+      "</span>" + NAME[g[0]] + "</summary><div class=\"piece-body\">" +
+      '<div class="mini" aria-hidden="true">' + cells + "</div><p>" + g[1] +
+      "</p></div></details>";
+  }).join("");
+
+  /* ---- piece sounds: modeled in code, no files ----
+     Each sound is built like the real thing: a sharp contact click, the
+     ring of a heavy stone/wood body (a few inharmonic partials), and a low
+     thud, through a small room. Every play is detuned a little so repeats
+     never sound identical. Pushes add a scrape and a second landing;
+     shots add a bowstring snap; a fall is a whoosh into the drop and a
+     distant thud far below; game end is a deep gong; the crumbling edge
+     is a long rumble of rock. */
+  var soundOn = true, sfx = null;
+  function sfxCtx() {
+    if (!sfx) {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) { return null; }
+      var ctx = new Ctx();
+      var outG = ctx.createGain(); outG.gain.value = 0.9;
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.ratio.value = 4;
+      outG.connect(comp); comp.connect(ctx.destination);
+      function hall(sec, pow) {
+        var n = Math.floor(ctx.sampleRate * sec), ib = ctx.createBuffer(2, n, ctx.sampleRate);
+        for (var ch = 0; ch < 2; ch++) {
+          var d = ib.getChannelData(ch);
+          for (var i = 0; i < n; i++) { d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, pow); }
+        }
+        var cv = ctx.createConvolver(); cv.buffer = ib; cv.connect(outG); return cv;
+      }
+      var noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+      var nd = noiseBuf.getChannelData(0);
+      for (var j = 0; j < nd.length; j++) { nd[j] = Math.random() * 2 - 1; }
+      sfx = { ctx: ctx, out: outG, room: hall(0.6, 3), abyss: hall(3.5, 2), noise: noiseBuf };
+    }
+    if (sfx.ctx.state !== "running") { sfx.ctx.resume(); }
+    return sfx;
+  }
+  function send(S, node, dry, room, abyss) {
+    [[S.out, dry], [S.room, room], [S.abyss, abyss || 0]].forEach(function (d) {
+      if (!d[1]) { return; }
+      var g = S.ctx.createGain(); g.gain.value = d[1]; node.connect(g); g.connect(d[0]);
+    });
+  }
+  function noiseSrc(S, t, dur) {
+    var src = S.ctx.createBufferSource(); src.buffer = S.noise;
+    src.start(t, Math.random() * 2, dur + 0.05); return src;
+  }
+  function env(S, t, peak, attack, decay) {
+    var g = S.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+    return g;
+  }
+  /* A heavy piece set down on stone. pitch ~1, vol 0..1. */
+  function contact(S, t, pitch, vol, wet) {
+    var ctx = S.ctx, p = pitch * (0.96 + Math.random() * 0.08);
+    var click = noiseSrc(S, t, 0.03), hp = ctx.createBiquadFilter();
+    hp.type = "highpass"; hp.frequency.value = 1800;
+    var cg = env(S, t, vol * 0.35, 0.001, 0.018);
+    click.connect(hp); hp.connect(cg); send(S, cg, 1, 0.3, wet);
+    [[1, 1, 0.11], [2.32, 0.45, 0.07], [4.25, 0.25, 0.045], [6.63, 0.12, 0.03]].forEach(function (m) {
+      var o = ctx.createOscillator(); o.frequency.value = 210 * p * m[0];
+      var g = env(S, t, vol * 0.16 * m[1], 0.002, m[2] * 1.4);
+      o.connect(g); send(S, g, 1, 0.35, wet); o.start(t); o.stop(t + m[2] * 1.5 + 0.05);
+    });
+    var th = ctx.createOscillator(); th.frequency.setValueAtTime(95 * p, t);
+    th.frequency.exponentialRampToValueAtTime(55 * p, t + 0.08);
+    var tg = env(S, t, vol * 0.55, 0.003, 0.09);
+    th.connect(tg); send(S, tg, 1, 0.2, wet); th.start(t); th.stop(t + 0.15);
+  }
+  /* Stone dragged on stone. */
+  function scrape(S, t, dur, vol) {
+    var ctx = S.ctx, src = noiseSrc(S, t, dur), bp = ctx.createBiquadFilter();
+    bp.type = "bandpass"; bp.Q.value = 1.4;
+    bp.frequency.setValueAtTime(1100, t); bp.frequency.linearRampToValueAtTime(600, t + dur);
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * 0.22, t + 0.02);
+    g.gain.setValueAtTime(vol * 0.18, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp); bp.connect(g); send(S, g, 1, 0.4);
+  }
+  /* Bowstring: a taut snap, then the arrow's hiss. */
+  function bowstring(S, t) {
+    var ctx = S.ctx, o = ctx.createOscillator();
+    o.type = "triangle"; o.frequency.setValueAtTime(190, t);
+    o.frequency.exponentialRampToValueAtTime(120, t + 0.12);
+    var g = env(S, t, 0.28, 0.002, 0.14);
+    o.connect(g); send(S, g, 1, 0.3); o.start(t); o.stop(t + 0.2);
+    var h = noiseSrc(S, t + 0.01, 0.12), bp = ctx.createBiquadFilter();
+    bp.type = "bandpass"; bp.frequency.setValueAtTime(5000, t); bp.frequency.linearRampToValueAtTime(2500, t + 0.12); bp.Q.value = 2;
+    var hg = env(S, t + 0.01, 0.12, 0.01, 0.1); h.connect(bp); bp.connect(hg); send(S, hg, 1, 0.3);
+  }
+  /* Over the edge: a falling whoosh, then a thud far below. */
+  function fall(S, t) {
+    var ctx = S.ctx, src = noiseSrc(S, t, 0.9), bp = ctx.createBiquadFilter();
+    bp.type = "bandpass"; bp.Q.value = 2.2;
+    bp.frequency.setValueAtTime(1600, t); bp.frequency.exponentialRampToValueAtTime(220, t + 0.85);
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2, t + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    src.connect(bp); bp.connect(g); send(S, g, 0.8, 0.2, 0.5);
+    contact(S, t + 0.95, 0.45, 0.45, 0.9);
+    contact(S, t + 1.08, 0.6, 0.12, 0.9);
+  }
+  /* Deep gong for the end of a game. */
+  function gong(S, t) {
+    var ctx = S.ctx;
+    [[1, 0.5, 6], [2.01, 0.25, 4.5], [2.76, 0.22, 3.6], [4.07, 0.12, 2.6], [5.43, 0.07, 2]].forEach(function (m) {
+      var o = ctx.createOscillator(); o.frequency.value = 73.4 * m[0];
+      var g = env(S, t, m[1] * 0.35, 0.01, m[2]);
+      o.connect(g); send(S, g, 0.7, 0.2, 0.7); o.start(t); o.stop(t + m[2] + 0.1);
+    });
+    contact(S, t, 0.35, 0.6, 0.6);
+  }
+  /* The edge giving way: rumble plus tumbling rock. */
+  function rumble(S, t) {
+    var ctx = S.ctx, src = noiseSrc(S, t, 2.6), lp = ctx.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 160;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.9, t + 0.3);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+    src.connect(lp); lp.connect(g); send(S, g, 1, 0.3, 0.6);
+    for (var i = 0; i < 9; i++) {
+      contact(S, t + 0.1 + Math.random() * 1.6, 0.35 + Math.random() * 0.5, 0.25 + Math.random() * 0.3, 0.7);
+    }
+  }
+  function playSound(move, fallen, ended, crumbled) {
+    if (!soundOn) { return; }
+    var S = sfxCtx();
+    if (!S) { return; }
+    var t = S.ctx.currentTime + 0.01, k = move.kind;
+    if (k === "move") { contact(S, t, 1, 0.55, 0); }
+    else if (k === "shoot") { bowstring(S, t); contact(S, t + 0.09, 0.9, 0.45, 0); }
+    else if (k === "sacrifice") { contact(S, t, 0.8, 0.6, 0); }
+    else {
+      contact(S, t, 0.85, 0.6, 0);
+      scrape(S, t + 0.02, 0.16, 0.7);
+      contact(S, t + 0.17, 0.95, 0.35, 0);
+    }
+    if (fallen) { fall(S, t + 0.18); }
+    if (crumbled) { rumble(S, t + 0.25); }
+    if (ended) { gong(S, t + (fallen ? 1.3 : 0.5)); }
+  }
+  document.getElementById("sound").addEventListener("click", function () {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? "Sound: on" : "Sound: off";
+    if (soundOn) { sfxCtx(); }
+  });
+
+  /* ---- ambient music: generated live with Web Audio, no files ----
+     A low drone that drifts between D, B-flat and C, plus sparse bell
+     notes from D dorian ringing into a long reverb, like wind on a ruined
+     tower. Off by default; the button starts it (browsers only allow
+     sound after a tap). */
+  var musicEl = document.getElementById("music");
+  var audio = null;
+  function startAudio() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) { return null; }
+    var ctx = new Ctx();
+    var master = ctx.createGain();
+    master.gain.value = 0;
+    var comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.ratio.value = 3;
+    master.connect(comp); comp.connect(ctx.destination);
+    /* Big hall reverb from a generated, slowly decaying noise impulse. */
+    var len = ctx.sampleRate * 6, imp = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (var ch = 0; ch < 2; ch++) {
+      var d = imp.getChannelData(ch);
+      for (var i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
+      }
+    }
+    var verb = ctx.createConvolver(); verb.buffer = imp;
+    var wet = ctx.createGain(); wet.gain.value = 0.7;
+    verb.connect(wet); wet.connect(master);
+    function out(node, dry, rev) {
+      var g1 = ctx.createGain(); g1.gain.value = dry;
+      var g2 = ctx.createGain(); g2.gain.value = rev;
+      node.connect(g1); g1.connect(master);
+      node.connect(g2); g2.connect(verb);
+    }
+    function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+    /* D minor, slow and heroic: i - VI - III - VII  (Dm Bb F C), then
+       i - iv - VI - V (Dm Gm Bb A). MIDI notes, low to high. */
+    var CHORDS = [
+      [38, 50, 53, 57, 62], [34, 46, 53, 58, 62], [41, 53, 57, 60, 65],
+      [36, 48, 55, 60, 64], [38, 50, 57, 62, 65], [43, 55, 58, 62, 67],
+      [34, 46, 53, 58, 62], [33, 45, 52, 57, 61]
+    ];
+    var BAR = 7.5; /* seconds per chord */
+    /* Strings pad: two detuned saws per note, soft filter, slow swell. */
+    function pad(notes, t) {
+      notes.slice(1).forEach(function (m) {
+        var f = ctx.createBiquadFilter();
+        f.type = "lowpass"; f.Q.value = 0.6;
+        f.frequency.setValueAtTime(500, t);
+        f.frequency.linearRampToValueAtTime(1500, t + BAR * 0.55);
+        f.frequency.linearRampToValueAtTime(700, t + BAR + 2);
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.045, t + 2.2);
+        g.gain.setValueAtTime(0.045, t + BAR - 0.5);
+        g.gain.linearRampToValueAtTime(0.0001, t + BAR + 2.5);
+        [-7, 7].forEach(function (det) {
+          var o = ctx.createOscillator();
+          o.type = "sawtooth"; o.frequency.value = hz(m); o.detune.value = det;
+          o.connect(f); o.start(t); o.stop(t + BAR + 2.6);
+        });
+        f.connect(g); out(g, 0.5, 0.8);
+      });
+    }
+    /* Choir: "aah" voices, saws shaped by two vowel formants, very slow. */
+    function choir(notes, t) {
+      notes.slice(2).forEach(function (m) {
+        var mix = ctx.createGain(); mix.gain.value = 1;
+        [[730, 8, 1], [1090, 9, 0.6], [2440, 10, 0.25]].forEach(function (fm) {
+          var bp = ctx.createBiquadFilter(); bp.type = "bandpass";
+          bp.frequency.value = fm[0]; bp.Q.value = fm[1];
+          var fg = ctx.createGain(); fg.gain.value = fm[2];
+          [-9, 0, 9].forEach(function (det) {
+            var o = ctx.createOscillator(); o.type = "sawtooth";
+            o.frequency.value = hz(m + 12); o.detune.value = det;
+            var vib = ctx.createOscillator(), vg = ctx.createGain();
+            vib.frequency.value = 4.5 + Math.random(); vg.gain.value = 6;
+            vib.connect(vg); vg.connect(o.detune);
+            o.connect(bp); o.start(t); vib.start(t); o.stop(t + BAR + 3); vib.stop(t + BAR + 3);
+          });
+          bp.connect(fg); fg.connect(mix);
+        });
+        var g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.22, t + 3.2);
+        g.gain.setValueAtTime(0.22, t + BAR - 0.4);
+        g.gain.linearRampToValueAtTime(0.0001, t + BAR + 2.8);
+        mix.connect(g); out(g, 0.25, 1.0);
+      });
+    }
+    /* Deep bass: root an octave down, plus a sub sine. */
+    function bass(m, t) {
+      [[hz(m), "triangle", 0.16], [hz(m) / 2, "sine", 0.2]].forEach(function (v) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = v[1]; o.frequency.value = v[0];
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(v[2], t + 1.5);
+        g.gain.setValueAtTime(v[2], t + BAR - 0.6);
+        g.gain.linearRampToValueAtTime(0.0001, t + BAR + 1.2);
+        o.connect(g); out(g, 0.8, 0.3); o.start(t); o.stop(t + BAR + 1.3);
+      });
+    }
+    /* War drum: pitched-down sine thump with a noise skin. */
+    function drum(t, vol) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.setValueAtTime(95, t);
+      o.frequency.exponentialRampToValueAtTime(38, t + 0.9);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+      o.connect(g); out(g, 0.9, 0.6); o.start(t); o.stop(t + 1.7);
+      var n = Math.floor(ctx.sampleRate * 0.25), buf = ctx.createBuffer(1, n, ctx.sampleRate);
+      var bd = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) { bd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+      var src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), ng = ctx.createGain();
+      src.buffer = buf; lp.type = "lowpass"; lp.frequency.value = 600; ng.gain.value = vol * 0.5;
+      src.connect(lp); lp.connect(ng); out(ng, 0.7, 0.6); src.start(t);
+    }
+    /* Horn: a slow call on chord tones, warm filtered saw with vibrato. */
+    function horn(m, t, dur) {
+      var o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      var vib = ctx.createOscillator(), vg = ctx.createGain();
+      o.type = "sawtooth"; o.frequency.value = hz(m);
+      vib.frequency.value = 5; vg.gain.value = 3; vib.connect(vg); vg.connect(o.detune);
+      f.type = "lowpass"; f.frequency.value = 1100; f.Q.value = 1;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.05, t + 0.5);
+      g.gain.setValueAtTime(0.05, t + dur - 0.4);
+      g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.6);
+      o.connect(f); f.connect(g); out(g, 0.35, 1.0);
+      o.start(t); vib.start(t); o.stop(t + dur + 0.7); vib.stop(t + dur + 0.7);
+    }
+    /* Bells: high, sparse, ringing into the hall. */
+    function bell(m, t) {
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.04, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 4);
+      [1, 2.76].forEach(function (k, j) {
+        var o = ctx.createOscillator(), og = ctx.createGain();
+        o.frequency.value = hz(m) * k; og.gain.value = j ? 0.3 : 1;
+        o.connect(og); og.connect(g); o.start(t); o.stop(t + 4.1);
+      });
+      out(g, 0.3, 1.0);
+    }
+    var bar = 0, nextT = ctx.currentTime + 0.2;
+    function scheduleBar(t) {
+      var ch = CHORDS[bar % CHORDS.length];
+      pad(ch, t);
+      bass(ch[0], t);
+      /* The choir joins after the opening and sings every other pair of bars. */
+      if (bar >= 2 && bar % 4 < 2) { choir(ch, t); }
+      /* Drums build in after the first pass and mark every other bar. */
+      if (bar >= 4 && bar % 2 === 0) {
+        drum(t, 0.55); drum(t + BAR * 0.5, 0.3);
+        drum(t + BAR * 0.75, 0.22);
+      }
+      /* Horn call on some bars: two long notes from the chord. */
+      if (bar >= 2 && bar % 4 === 2) {
+        horn(ch[3] + 12 - 12, t + 0.8, 2.6);
+        horn(ch[4], t + 3.6, 3.2);
+      }
+      if (Math.random() < 0.6) { bell(ch[2 + Math.floor(Math.random() * 3)] + 24, t + 1 + Math.random() * 4); }
+      bar++;
+    }
+    var timer = setInterval(function () {
+      if (ctx.state !== "running") { return; }
+      while (nextT < ctx.currentTime + 2) { scheduleBar(nextT); nextT += BAR; }
+    }, 400);
+    return { ctx: ctx, master: master, timer: timer, on: false,
+      resync: function () { nextT = Math.max(nextT, ctx.currentTime + 0.2); } };
+  }
+  /* Music is off by default (Menu > Music). Browsers only allow sound
+     after a tap, so turning it on fades it in. */
+  var musicWanted = false; /* off by default; Menu > Music turns it on */
+  function setMusic(on) {
+    musicWanted = on;
+    if (!audio) { audio = startAudio(); }
+    if (!audio) { musicEl.textContent = "Music: n/a"; return; }
+    if (audio.on === on) { musicEl.textContent = on ? "Music: on" : "Music: off"; return; }
+    var t = audio.ctx.currentTime;
+    audio.on = on;
+    if (audio.on) {
+      audio.ctx.resume().then(audio.resync);
+      audio.master.gain.cancelScheduledValues(t);
+      audio.master.gain.setTargetAtTime(0.8, t, 2); /* slow fade in */
+    } else {
+      audio.master.gain.cancelScheduledValues(t);
+      audio.master.gain.setTargetAtTime(0, t, 0.4);
+      setTimeout(function () { if (!audio.on) { audio.ctx.suspend(); } }, 2000);
+    }
+    musicEl.textContent = audio.on ? "Music: on" : "Music: off";
+  }
+  musicEl.addEventListener("click", function () { setMusic(!musicWanted); });
+  musicEl.textContent = "Music: off";
+  function firstTap() {
+    document.removeEventListener("pointerdown", firstTap, true);
+    if (musicWanted && !(audio && audio.on)) { setMusic(true); }
+    if (soundOn) { sfxCtx(); }
+  }
+  document.addEventListener("pointerdown", firstTap, true);
+
+  buildPalette();
+  buildBoard();
+  reset();
+}
+</script>
+</body>
+</html>
