@@ -652,8 +652,16 @@ function baseMoves(board, color) {
             var beyondR = tr + dr, beyondC = tc + dc;
             var shotFalls = drop(beyondR, beyondC);
             if (!shotFalls && board[beyondR][beyondC]) { if (shield) { break; } continue; }
+            /* The arrow drives its target up to 2 squares: 1 if the
+               second square is taken. */
+            var shotDist = 1;
+            if (!shotFalls) {
+              var b2R = beyondR + dr, b2C = beyondC + dc;
+              if (drop(b2R, b2C)) { shotFalls = true; shotDist = 2; }
+              else if (!board[b2R][b2C]) { shotDist = 2; }
+            }
             moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "shoot",
-                         targetR: tr, targetC: tc, dirR: dr, dirC: dc,
+                         targetR: tr, targetC: tc, dirR: dr, dirC: dc, dist: shotDist,
                          line: [{ r: tr, c: tc, type: target.type, color: target.color }],
                          falls: shotFalls });
             if (shield) { break; }
@@ -827,7 +835,8 @@ function applyMove(board, move) {
   if (move.kind === "shoot") {
     var shot = next[move.targetR][move.targetC];
     next[move.targetR][move.targetC] = null;
-    var sr = move.targetR + move.dirR, sc = move.targetC + move.dirC;
+    var sd = move.dist || 1, sr = move.targetR + move.dirR, sc = move.targetC + move.dirC;
+    if (sd === 2 && !drop(sr, sc)) { sr += move.dirR; sc += move.dirC; }
     if (!drop(sr, sc)) { next[sr][sc] = shot; } else { fallen = shot; }
     return { board: next, fallen: fallen };
   }
@@ -1789,7 +1798,7 @@ if (typeof document !== "undefined") {
     selectedMoves.forEach(function (m) { kinds[m.kind] = true; });
     var notes = [];
     if (kinds.move) { notes.push("dot = move"); }
-    if (kinds.shoot) { notes.push("ring with dot = shoot, push 1"); }
+    if (kinds.shoot) { notes.push("ring with dot = shoot, push 2"); }
     if (kinds.push) { notes.push("ring = push"); }
     if (kinds.pull) { notes.push("dashed ring = pull"); }
     if (kinds.swap) { notes.push("dotted square = swap"); }
@@ -2175,7 +2184,9 @@ if (typeof document !== "undefined") {
     } else if (m.kind === "shoot") {
       fx.arrow = { r1: m.fromR, c1: m.fromC, r2: m.targetR, c2: m.targetC };
       var dist = Math.max(Math.abs(m.targetR - m.fromR), Math.abs(m.targetC - m.fromC));
-      moveLine(m.line, m.dirR, m.dirC, arrowTime(fx.arrow) - 20);
+      if (m.dist === 2 && !m.falls) {
+        slide(m.targetR, m.targetC, m.targetR + 2 * m.dirR, m.targetC + 2 * m.dirC, arrowTime(fx.arrow) - 20);
+      } else { moveLine(m.line, m.dirR, m.dirC, arrowTime(fx.arrow) - 20); }
     } else if (m.kind === "pull") {
       slide(m.fromR, m.fromC, m.toR, m.toC);
       slide(m.targetR, m.targetC, m.fromR, m.fromC);
@@ -2711,7 +2722,7 @@ if (typeof document !== "undefined") {
       { "2,2": ["", "spear", "w"], "1,3": ["ring", "infantry", "b"], "1,1": ["dot"], "1,2": ["dot"],
         "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"],
         "0,0": ["dot"], "4,0": ["dot"], "4,4": ["dot"] }],
-    ["archer", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. Arrows fly over pieces and can hit any enemy in the line, pushing it 1 square away; the Archer stays put. Walls and Templars stop arrows: neither can be shot, and nothing behind them can be hit. Archers can't shoot other Archers.", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. The first enemy hit is pushed 1 square; the Archer stays put. Cannot shoot a Wall. Any piece blocks the line.",
+    ["archer", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. Arrows fly over pieces and can hit any enemy in the line, pushing it 2 squares away (1 if the second square is taken); the Archer stays put. Walls and Templars stop arrows: neither can be shot, and nothing behind them can be hit. Archers can't shoot other Archers.", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. The first enemy hit is pushed 1 square; the Archer stays put. Cannot shoot a Wall. Any piece blocks the line.",
       { "4,2": ["", "archer", "w"], "0,2": ["", "highguard", "b"], "1,2": ["ring shoot", "spear", "b"],
         "2,0": ["ring shoot", "infantry", "b"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"],
         "4,1": ["dot"], "4,3": ["dot"] }],
