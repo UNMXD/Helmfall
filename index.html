@@ -392,6 +392,18 @@
   #nameGo { background: #81b64c; color: #fff; box-shadow: 0 4px 0 #45753c; margin-top: 8px; }
   #nameBack { background: none; color: #bababa; text-decoration: underline; font-weight: 400; padding: 8px; }
   #titleHow { background: none; color: #bababa; box-shadow: none; text-decoration: underline; font-weight: 400; padding: 8px; }
+  #pieceList .moves { list-style: none; margin: 0; padding: 4px 0 12px; display: grid; gap: 10px; }
+  #pieceList .moves li { display: flex; gap: 12px; align-items: center; font-size: 14px; line-height: 1.4; }
+  #pieceList .moves .mini { width: 120px; }
+  #pieceList .mini .ring { border: 3px solid #4f8a2a; width: 92%; height: 92%; }
+  #pieceList .mini .ring.pull { border-style: dashed; }
+  #pieceList .mini .ring.swap { border-style: dotted; border-radius: 14%; }
+  #pieceList .mini .ring.shoot { border-color: #d62b2b; }
+  #pieceList .mini .ring.shoot::after { display: none; }
+  .mini i.gap { background: #302e2b; box-shadow: none; }
+  .mini i.red { background: #e02828; }
+  #howtoPanel .xmark { width: 70%; height: 70%; border-width: 2px; border-color: #d62b2b; }
+  #howtoPanel .xmark::before, #howtoPanel .xmark::after { background: #d62b2b; width: 2px; }
 </style>
 </head>
 <body>
@@ -2826,44 +2838,23 @@ if (typeof document !== "undefined") {
   /* Each diagram is a 5x5 corner of the board: the piece in White, a
      few example pieces, and the same markers the game shows. Keys are
      "row,col": [marker, piece type, piece color]. */
-  var GUIDE = [
-    ["queen", "The one piece that matters. She moves on her own only when cornered (the enemy could throw her off next move, her square turns red): then she may step 1 square in any direction. Your Templar (push or swap), Gargoyle (push or pull), Spear and Vanguard (push) can move her, never off the edge; so can the enemy's pieces. If she falls off an edge, you lose.",
-      { "2,2": ["", "queen", "w"] }],
-    ["highguard", "Steps 1. Pushes a row of up to 3 pieces, any direction. Swaps with his own Empress. Can't be shot, and blocks enemy arrows.",
-      { "2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["", "spear", "b"],
-        "2,1": ["dot"], "2,3": ["dot"], "1,1": ["dot"], "1,3": ["dot"], "3,1": ["dot"],
-        "3,3": ["dot"], "3,2": ["ring swap", "queen", "w"] }],
-    ["spear", "Steps 1, or charges 2 on a diagonal. Pushes 1 piece, any direction.",
-      { "2,2": ["", "spear", "w"], "1,3": ["ring", "infantry", "b"], "1,1": ["dot"], "1,2": ["dot"],
-        "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"],
-        "0,0": ["dot"], "4,0": ["dot"], "4,4": ["dot"] }],
-    ["archer", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. Arrows fly over pieces and can hit any enemy in the line, pushing it 1 square away; the Archer stays put. Enemy Walls and Templars stop arrows: neither can be shot, and nothing behind them can be hit. Arrows fly over your own Walls and Templars. Archers can't shoot other Archers.", "Steps 1 any direction, or shoots down any straight or diagonal line, any distance. The first enemy hit is pushed 1 square; the Archer stays put. Cannot shoot a Wall. Any piece blocks the line.",
-      { "4,2": ["", "archer", "w"], "0,2": ["", "highguard", "b"], "1,2": ["ring shoot", "spear", "b"],
-        "2,0": ["ring shoot", "infantry", "b"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"],
-        "4,1": ["dot"], "4,3": ["dot"] }],
-    ["gargoyle", "Steps 1, or jumps over 1 piece. Pulls a piece by stepping back. Pushes only his own pieces. On an edge, drags an enemy over the cliff with him.",
-      { "2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "0,2": ["dot"], "1,1": ["dot"],
-        "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,3": ["dot"] }],
-    ["wall", "Steps 1. Enemies can never move it. Your pieces can push it; a Gargoyle can pull it.",
-      { "2,2": ["", "wall", "w"], "1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"],
-        "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"] }],
-    ["infantry", "Steps 1 forward only. Pushes any piece beside him, any direction (never an enemy Wall).",
-      { "2,2": ["", "infantry", "w"], "1,2": ["dot"], "2,1": ["ring", "archer", "b"],
-        "3,3": ["ring", "spear", "b"] }]
-  ];
-  document.getElementById("pieceList").innerHTML = GUIDE.map(function (g) {
+  var GUIDE = [["queen", [["Can't move on her own.", {"2,2": ["", "queen", "w"]}], ["When cornered (red square), she may step 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "queen", "w", "red"], "2,0": ["", "spear", "b"]}], ["Your pieces can push, pull or swap her, but never off the edge.", {"2,2": ["ring swap", "queen", "w"], "3,2": ["", "highguard", "w"]}]]], ["highguard", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "highguard", "w"]}], ["Pushes a row of up to 3 pieces, any direction. Your own pieces never fall.", {"2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["", "spear", "b"]}], ["Swaps places with his own Empress.", {"2,2": ["", "highguard", "w"], "3,2": ["ring swap", "queen", "w"]}], ["Can't be shot, and nothing behind him can be hit.", {"0,2": ["", "archer", "b"], "2,2": ["xmark", "highguard", "w"], "3,2": ["", "queen", "w"]}]]], ["spear", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "spear", "w"]}], ["Charges 2 squares on a diagonal, over an empty square.", {"2,2": ["", "spear", "w"], "0,0": ["dot"], "0,4": ["dot"], "4,0": ["dot"], "4,4": ["dot"]}], ["Pushes 1 piece beside him, friend or enemy, any direction.", {"2,2": ["", "spear", "w"], "1,3": ["ring", "infantry", "b"], "2,1": ["ring", "archer", "w"]}]]], ["archer", [["Steps 1 square, any direction.", {"4,2": ["", "archer", "w"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Shoots any distance, straight or diagonal. The enemy hit is pushed 1 square.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "2,0": ["ring shoot", "infantry", "b"]}], ["Arrows fly over pieces, including your own Walls and Templars.", {"4,2": ["", "archer", "w"], "3,2": ["", "highguard", "w"], "2,2": ["", "infantry", "b"], "0,2": ["ring shoot", "spear", "b"]}], ["Enemy Walls and Templars block arrows.", {"4,2": ["", "archer", "w"], "2,2": ["xmark", "highguard", "b"], "0,2": ["", "queen", "b"], "2,0": ["xmark", "wall", "b"]}], ["Can't hit an Archer, or a piece with something right behind it.", {"4,2": ["", "archer", "w"], "1,2": ["xmark", "archer", "b"], "3,1": ["xmark", "spear", "b"], "2,0": ["", "infantry", "b"]}]]], ["gargoyle", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "gargoyle", "w"]}], ["Jumps over 1 piece beside him to the empty square behind it.", {"2,2": ["", "gargoyle", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"], "2,3": ["", "spear", "w"], "2,4": ["dot"]}], ["Pulls a piece: he steps back and it takes his square.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "3,2": ["dot"]}], ["Pushes only his own pieces, never enemies.", {"2,2": ["", "gargoyle", "w"], "2,3": ["ring", "spear", "w"], "2,1": ["xmark", "infantry", "b"]}], ["On an edge with no room behind, he drags an enemy over the cliff with him.", {"0,0": ["", "", "", "gap"], "0,1": ["", "", "", "gap"], "0,2": ["", "", "", "gap"], "0,3": ["", "", "", "gap"], "0,4": ["", "", "", "gap"], "1,2": ["", "gargoyle", "w"], "2,2": ["ring pull", "queen", "b"]}]]], ["wall", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "wall", "w"]}], ["Enemies can never move it.", {"2,2": ["xmark", "wall", "w"], "1,2": ["", "spear", "b"]}], ["Your pieces can push it; a Gargoyle can pull it.", {"2,2": ["ring", "wall", "w"], "3,2": ["", "infantry", "w"], "1,2": ["dot"]}]]], ["infantry", [["Steps 1 square, forward only.", {"2,2": ["", "infantry", "w"], "1,2": ["dot"]}], ["Pushes any piece beside him, friend or enemy, any direction.", {"2,2": ["", "infantry", "w"], "1,3": ["ring", "spear", "b"], "2,1": ["ring", "archer", "b"], "3,2": ["ring", "gargoyle", "w"]}], ["Can't push an enemy Wall.", {"2,2": ["", "infantry", "w"], "1,2": ["xmark", "wall", "b"]}]]]];
+  function guideMini(m) {
     var cells = "";
     for (var r = 0; r < 5; r++) {
       for (var c = 0; c < 5; c++) {
-        var d = g[2][r + "," + c];
-        cells += "<i>" + (d && d[1] ? miniPiece(d[1], d[2]) : "") +
-          (d && d[0] ? '<span class="' + d[0] + '"></span>' : "") + "</i>";
+        var g = m[r + "," + c];
+        cells += '<i' + (g && g[3] ? ' class="' + g[3] + '"' : "") + ">" + (g && g[1] ? miniPiece(g[1], g[2]) : "") +
+          (g && g[0] ? '<span class="' + g[0] + '"></span>' : "") + "</i>";
       }
     }
+    return '<div class="mini" aria-hidden="true">' + cells + "</div>";
+  }
+  document.getElementById("pieceList").innerHTML = GUIDE.map(function (g) {
     return "<details><summary><span class=\"ico\">" + miniPiece(g[0], "w") +
-      "</span>" + NAME[g[0]] + "</summary><div class=\"piece-body\">" +
-      '<div class="mini" aria-hidden="true">' + cells + "</div><p>" + g[1] +
-      "</p></div></details>";
+      "</span>" + NAME[g[0]] + "</summary><ul class=\"moves\">" +
+      g[1].map(function (mv) { return "<li>" + guideMini(mv[1]) + "<span>" + mv[0] + "</span></li>"; }).join("") +
+      "</ul></details>";
   }).join("");
 
   /* ---- piece sounds: modeled in code, no files ----
