@@ -68,3 +68,5 @@ Templar swaps with any of his own adjacent pieces (Wall and Empress included, ne
 
 **Archer simplified (Dec 15):** the arrow stops at the first piece in its line. Enemy hit: pushed 1 (or pinned in place if blocked) and pinned. Walls and Templars can't be shot. Archers CAN hit Archers (the front rank blocks opening shots). Fading arrow trail. Sim 200: W53/B47, avg 72 moves.
 Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop (>=1000px wide): two-column layout, big board on the left. Sim 200: W51/B48, avg 79 moves.
+
+**No collapse, permanent pyre (Dec 15):** MAX_RING=0, PYRE_LIT always true: the center pyre burns from move 1, no countdowns. Gargoyle jump restored (step, jump, pull, cliff pull). Wall can only be pushed with nothing behind it. Arrow trail red->orange->clear. Dialogue rewritten in an eldritch tone. Sim 200 (before jump restore): W97/B102/D1, avg 65 moves; kills Spear 81, Templar 79, Gargoyle 18, Vanguard 17, Archer 4.
