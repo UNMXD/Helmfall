@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>Helmfall</title>
-<meta name="claude:search" content="Helmfall is an abstract strategy board game played on a 9 by 9 crumbling tower. Two armies of pieces push, pull and shoot each other, and the goal is to throw the enemy Empress off the edge. It plays against a computer or pass-and-play, with a green and cream checkered board like a chess app.">
+<title>Spyre</title>
+<meta name="claude:search" content="Spyre is an abstract strategy board game played on a 9 by 9 crumbling tower with a burning pyre at its heart. Two armies of pieces push, pull and shoot each other, and the goal is to throw the enemy Empress off the edge or into the fire. It plays against a computer or pass-and-play, with a green and cream checkered board like a chess app.">
 <style>
   * { box-sizing: border-box; }
   html { scrollbar-gutter: stable; }
@@ -391,6 +391,11 @@
     border: 0; border-radius: 8px; cursor: pointer; }
   #nameGo { background: #81b64c; color: #fff; box-shadow: 0 4px 0 #45753c; margin-top: 8px; }
   #nameBack { background: none; color: #bababa; text-decoration: underline; font-weight: 400; padding: 8px; }
+  #titleWord { letter-spacing: 0.14em; }
+  #titleWord .ember { color: #f07818; text-shadow: 0 0 12px rgba(240,120,24,0.8), 0 -4px 18px rgba(248,208,48,0.5);
+    animation: ember 1.6s ease-in-out infinite alternate; }
+  @keyframes ember { from { color: #f07818; } to { color: #f8d030; } }
+  @media (prefers-reduced-motion: reduce) { #titleWord .ember { animation: none; } }
   #titleHow { background: none; color: #bababa; box-shadow: none; text-decoration: underline; font-weight: 400; padding: 8px; }
   #pieceList .moves { list-style: none; margin: 0; padding: 4px 0 12px; display: grid; gap: 10px; }
   #pieceList .moves li { display: flex; gap: 12px; align-items: center; font-size: 14px; line-height: 1.4; }
@@ -414,7 +419,7 @@
     <span class="pico b"></span><span class="pname" id="nameB"></span>
     <span class="fallen" id="fallenB"></span><span class="clock" id="clockB"></span>
   </div>
-  <div id="board" aria-label="Helmfall board, 9 by 9"></div>
+  <div id="board" aria-label="Spyre board, 9 by 9"></div>
   <div class="pbar" id="barW">
     <span class="pico w"></span><span class="pname" id="nameW"></span>
     <span class="fallen" id="fallenW"></span><span class="clock" id="clockW"></span>
@@ -446,11 +451,11 @@
     <button type="button" id="navNext" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>Next</span></button>
     <button type="button" id="navLast" aria-label="Live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M6 6l7 6-7 6"/></svg><span>Live</span></button>
 </nav>
-<div id="titleScreen" role="dialog" aria-label="Helmfall">
+<div id="titleScreen" role="dialog" aria-label="Spyre">
   <div id="titleLogo">
     <div id="titleHelm" class="piece w infantry"></div>
-    <h1 id="titleWord"><span>H</span><span>E</span><span>L</span><span>M</span><span>F</span><span>A</span><span class="fall1">L</span><span class="fall2">L</span></h1>
-    <p id="titleTag">Throw the Empress off the tower.</p>
+    <h1 id="titleWord"><span>S</span><span>P</span><span class="ember">Y</span><span>R</span><span>E</span></h1>
+    <p id="titleTag">Throw the Empress off the tower, or into the fire.</p>
   </div>
   <button type="button" id="titleCpu">Play vs computer</button>
   <button type="button" id="titlePass">Pass and play</button>
@@ -1634,7 +1639,7 @@ if (typeof document !== "undefined") {
     eraseToolEl.classList.toggle("tool-on", !toolType);
   }
   function setupString() {
-    var lines = ["Helmfall setup (top row = Black side)"];
+    var lines = ["Spyre setup (top row = Black side)"];
     for (var r = 0; r < 9; r++) {
       var row = "";
       for (var c = 0; c < 9; c++) {
