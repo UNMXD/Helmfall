@@ -63,3 +63,5 @@ Templar swaps with any of his own adjacent pieces (Wall and Empress included, ne
 **Cornered = warning only (Dec 14):** the Empress never moves. Cornered shows the red square, horn and "You're cornered!", but she can't step or leap; you must save her with other pieces. Sim 200: W59/B41, avg 60 moves. Round 5 brain (trained on today's rules) lost to round 4 (183-205), so round 4 stays built in.
 
 **Simplification pass (Dec 15):** Gargoyle = step, pull, cliff pull (jump and own-push removed). Archers can now hit Archers. Wall immunity stated once as a general rule (removed from piece cards). Sim 200: W59/B41, avg 64 moves; Empress kills Templar 100, Spear 52, Vanguard 19, Archer 18, Gargoyle 11. Templar now dominant; Gargoyle and Archer weak.
+
+**Brain + openings (Dec 15):** 3 new features (pinned pieces, enemies touching an Empress, middle 3x3 control; FEAT_N=25). A new training round didn't beat round 4 (190-208), so round 4 weights stay (new features at 0). Opening explorer (openings.js, 6 games per move, noisy) -> brains/openings.json; computer (Black) now replies from a small opening book to White's 3 best-tested first moves.
