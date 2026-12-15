@@ -2463,10 +2463,9 @@ if (typeof document !== "undefined") {
       var options = matches.map(function (m) {
         return { label: CHOICE_WORD[m.kind], move: m };
       });
-      /* Pop-ups show only actions. On one of your own pieces even a single
-         action asks first, so a stray tap never acts by accident; tap
-         outside to cancel. */
-      if (options.length === 1 && !canSelect) {
+      /* Pop-ups show only actions, and only when there is a real choice.
+         A single action happens right away; tap outside a pop-up to cancel. */
+      if (options.length === 1) {
         doMove(options[0].move);
         return;
       }
