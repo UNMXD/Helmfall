@@ -2220,6 +2220,7 @@ if (typeof document !== "undefined") {
         var isHaunted = p && p.type !== "queen" && haunted(board, r, c, p.color);
         var pieceKey = p ? p.color + ":" + p.type + (p.pinned ? ":pin" : "") + (isHaunted ? ":haunt" : "") : "";
         if (st.piece !== pieceKey) {
+          var wasHaunted = !!st.piece && st.piece.indexOf(":haunt") >= 0;
           st.piece = pieceKey;
           els.btn.setAttribute("aria-label",
             p ? colorName(p.color) + " " + NAME[p.type] :
@@ -2235,6 +2236,15 @@ if (typeof document !== "undefined") {
             }
             els.piece.style.setProperty("--pin-delay", pd + "ms");
             els.piece.innerHTML = pieceSvg(p.type);
+            /* After a shot, turning to stone (or back) waits until the arrow
+               lands, so the change lines up with the hit. */
+            if (wasHaunted !== !!isHaunted && lastMove && lastMove.kind === "shoot" && viewIndex === null) {
+              var sd = 160 + Math.max(Math.abs(lastMove.targetR - lastMove.fromR), Math.abs(lastMove.targetC - lastMove.fromC)) * 55 + 240;
+              els.piece.classList.toggle("haunted", wasHaunted);
+              (function (pe, key, stRef, want) {
+                setTimeout(function () { if (stRef.piece === key) { pe.classList.toggle("haunted", want); } }, sd);
+              })(els.piece, pieceKey, st, !!isHaunted);
+            }
           } else {
             els.piece.className = "";
             els.piece.innerHTML = "";
