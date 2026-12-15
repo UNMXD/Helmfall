@@ -3199,6 +3199,19 @@ if (typeof document !== "undefined") {
      plays White and picks the formation. Each move is sent as its index in
      the shared, ordered list of legal moves, so both boards stay identical. */
   var PEERJS_URL = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+  /* Relay (TURN) through Metered when a direct connection is blocked.
+     Fill in the app name (the part before .metered.live) and the API key
+     from the Metered dashboard. Left empty, games connect directly only. */
+  var METERED_APP = "", METERED_KEY = "";
+  function getIceServers(cb) {
+    if (!METERED_APP || !METERED_KEY) { cb(null); return; }
+    var done = false;
+    var t = setTimeout(function () { if (!done) { done = true; cb(null); } }, 4000);
+    fetch("https://" + METERED_APP + ".metered.live/api/v1/turn/credentials?apiKey=" + encodeURIComponent(METERED_KEY))
+      .then(function (r) { return r.json(); })
+      .then(function (list) { if (!done) { done = true; clearTimeout(t); cb(Array.isArray(list) ? list : null); } })
+      .catch(function () { if (!done) { done = true; clearTimeout(t); cb(null); } });
+  }
   var onlineScreen = document.getElementById("onlineScreen");
   var onStatus = document.getElementById("onStatus"), onName = document.getElementById("onName");
   var onCode = document.getElementById("onCode");
@@ -3252,23 +3265,27 @@ if (typeof document !== "undefined") {
       handlers.ready && handlers.ready();
       return t;
     }
-    var peer, conn = null;
-    var api = { send: function (d) { if (conn) { conn.send(d); } }, close: function () { try { peer.destroy(); } catch (e) {} } };
+    var peer = null, conn = null, closed = false;
+    var api = { send: function (d) { if (conn) { conn.send(d); } }, close: function () { closed = true; try { if (peer) { peer.destroy(); } } catch (e) {} } };
     function wire(c) {
       conn = c;
       c.on("open", function () { handlers.open(api); });
       c.on("data", function (d) { handlers.data(d); });
       c.on("close", function () { handlers.close(); });
     }
-    if (role === "host") {
-      peer = new Peer("spyre-room-" + code);
-      peer.on("open", function () { handlers.ready && handlers.ready(); });
-      peer.on("connection", function (c) { if (conn) { c.close(); return; } wire(c); });
-    } else {
-      peer = new Peer();
-      peer.on("open", function () { wire(peer.connect("spyre-room-" + code, { reliable: true, serialization: "json" })); });
-    }
-    peer.on("error", function (err) { handlers.error(err && err.type); });
+    getIceServers(function (ice) {
+      if (closed) { return; }
+      var opts = ice ? { config: { iceServers: ice } } : {};
+      if (role === "host") {
+        peer = new Peer("spyre-room-" + code, opts);
+        peer.on("open", function () { handlers.ready && handlers.ready(); });
+        peer.on("connection", function (c) { if (conn) { c.close(); return; } wire(c); });
+      } else {
+        peer = new Peer(opts);
+        peer.on("open", function () { wire(peer.connect("spyre-room-" + code, { reliable: true, serialization: "json" })); });
+      }
+      peer.on("error", function (err) { handlers.error(err && err.type); });
+    });
     return api;
   }
   function myOnlineName() {
