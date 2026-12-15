@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
 <meta name="color-scheme" content="light">
 <title>Spyre</title>
 <meta name="claude:search" content="Spyre is an abstract strategy board game played on a 9 by 9 crumbling tower with a burning pyre at its heart. Two armies of pieces push, pull and shoot each other, and the goal is to throw the enemy Empress off the edge or into the fire. It plays against a computer or pass-and-play, with a green and cream checkered board like a chess app.">
@@ -315,19 +315,20 @@
   body { background: #302e2b; color: #fff; }
   #nav, #nav button { color: #bababa; }
   #board { border: 0; border-radius: 3px; overflow: hidden; }
-  .sq { background: #ebecd0; box-shadow: none; }
-  .sq.dk { background: #739552; }
-  .sq.last, .sq.edge.last, .sq.selected, .sq.peeked { background: #f5f682; box-shadow: none; }
-  .sq.dk.last, .sq.dk.edge.last, .sq.dk.selected, .sq.dk.peeked { background: #b9ca43; }
-  .sq.edge { background: repeating-linear-gradient(135deg, #ebecd0 0 5px, #d6d8b4 5px 7px); }
-  .sq.dk.edge { background: repeating-linear-gradient(135deg, #739552 0 5px, #61804a 5px 7px); }
-  .sq.edge.soon { background: repeating-linear-gradient(135deg, #ebecd0 0 3px, #c2a99a 3px 6px); }
-  .sq.dk.edge.soon { background: repeating-linear-gradient(135deg, #739552 0 3px, #8a6a4f 3px 6px); }
+  /* Medieval board: parchment and walnut. */
+  .sq { background: #e6d3a8; box-shadow: none; }
+  .sq.dk { background: #8a6642; }
+  .sq.last, .sq.edge.last, .sq.selected, .sq.peeked { background: #f1dc86; box-shadow: none; }
+  .sq.dk.last, .sq.dk.edge.last, .sq.dk.selected, .sq.dk.peeked { background: #c19a4c; }
+  .sq.edge { background: repeating-linear-gradient(135deg, #e6d3a8 0 5px, #d2bd90 5px 7px); }
+  .sq.dk.edge { background: repeating-linear-gradient(135deg, #8a6642 0 5px, #745436 5px 7px); }
+  .sq.edge.soon { background: repeating-linear-gradient(135deg, #e6d3a8 0 3px, #c79a86 3px 6px); }
+  .sq.dk.edge.soon { background: repeating-linear-gradient(135deg, #8a6642 0 3px, #6e3a2a 3px 6px); }
   /* Corners and fallen squares are not part of the tower: they show the page behind. */
   .sq.corner, .sq.gone, .sq.gone.last, .sq.dk.corner, .sq.dk.gone { background: #302e2b; }
   #board { border-radius: 0; }
-  .coord { color: #739552; }
-  .sq.dk .coord { color: #ebecd0; }
+  .coord { color: #8a6642; }
+  .sq.dk .coord { color: #e6d3a8; }
   .sq.corner .coord, .sq.gone .coord { color: #6f6d6a; }
   .sq.dragOver { box-shadow: inset 0 0 0 4px rgba(255,255,255,0.75); }
   .dot { width: 32%; height: 32%; background: rgba(0,0,0,0.16); }
@@ -378,6 +379,7 @@
   /* Pass and play: the board turns to face whoever is moving. Pieces,
      letters and pop-up icons are turned back upright. */
   #board { transition: transform 0.45s ease; }
+  #board.noflipanim { transition: none !important; }
   #board.flipped { transform: rotate(180deg); }
   #board.flipped .piece svg, #board.flipped #choice svg { transform: rotate(180deg); }
   #board.flipped .piece.b.archer svg { transform: none; }
@@ -1796,6 +1798,9 @@ if (typeof document !== "undefined") {
 
   function reset() {
     viewIndex = null; live = null; overDismissed = false;
+    /* A new game starts already facing the right way: no spin. */
+    boardEl.classList.add("noflipanim");
+    setTimeout(function () { boardEl.classList.remove("noflipanim"); }, 60);
     if (typeof BOT_NAMES !== "undefined") {
       botName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
     }
@@ -3064,8 +3069,35 @@ if (typeof document !== "undefined") {
   /* Toolbar restart: a second tap within 2.5 s confirms, so a stray tap
      never wipes a game. */
   var restartBtn = document.getElementById("restartBtn"), restartArmed = null;
+  var RESTART_ICON = restartBtn.innerHTML;
+  var FLAG_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" /></svg><span>Forfeit</span>';
+  /* Online there's no restart: the bottom button becomes Forfeit. */
+  function updateRestartBtn() {
+    var on = !!(online && online.ready);
+    restartBtn.innerHTML = on ? FLAG_ICON : RESTART_ICON;
+    restartBtn.setAttribute("aria-label", on ? "Forfeit" : "Restart");
+    document.getElementById("restart").hidden = on;
+  }
+  function forfeitGame(who) {
+    gameOver = true; moveSeq++; goLive();
+    var winner = opponent(who);
+    render(colorName(winner) + " wins", colorName(who) + " forfeited.");
+  }
   restartBtn.addEventListener("click", function () {
     var label = restartBtn.querySelector("span");
+    if (online && online.ready) {
+      if (gameOver) { return; }
+      if (!restartArmed) {
+        label.textContent = "Sure?";
+        restartArmed = setTimeout(function () { restartArmed = null; label.textContent = "Forfeit"; }, 2500);
+        return;
+      }
+      clearTimeout(restartArmed); restartArmed = null; label.textContent = "Forfeit";
+      onlineSend({ t: "forfeit" });
+      forfeitGame(online.myColor);
+      chatAdd("", passNames[online.myColor] + " forfeited.");
+      return;
+    }
     if (restartArmed || !undoStack.length || gameOver) {
       clearTimeout(restartArmed); restartArmed = null; label.textContent = "Restart";
       goLive(); reset(); return;
@@ -3187,6 +3219,7 @@ if (typeof document !== "undefined") {
   function onlineLeave() {
     var o = online; online = null;
     chatShow(false);
+    updateRestartBtn();
     if (o) { try { o.close(); } catch (e) {} }
     passNames.w = "Player 1"; passNames.b = "Player 2"; barCache.w = barCache.b = null;
   }
@@ -3248,6 +3281,7 @@ if (typeof document !== "undefined") {
     if (passNames.w === passNames.b) { passNames.b += " 2"; }
     online.ready = true;
     chatShow(true);
+    updateRestartBtn();
     onlineScreen.hidden = true;
     document.getElementById("titleScreen").hidden = true;
     vsComputer = false; watchMode = false;
@@ -3259,6 +3293,12 @@ if (typeof document !== "undefined") {
   function onlineData(raw) {
     var m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (!online) { return; }
+    if (m.t === "forfeit" && online.ready) {
+      var them = online.myColor === "w" ? "b" : "w";
+      forfeitGame(them);
+      chatAdd("", passNames[them] + " forfeited.");
+      return;
+    }
     if (m.t === "chat" && online.ready) {
       chatAdd(passNames[online.myColor === "w" ? "b" : "w"], String(m.text || "").slice(0, 200), false);
       return;
