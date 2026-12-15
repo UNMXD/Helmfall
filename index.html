@@ -368,6 +368,7 @@
   #titleScreen button { width: 100%; max-width: 300px; font: inherit; font-size: 18px; font-weight: 700;
     padding: 16px; border: 0; border-radius: 8px; cursor: pointer; }
   #titleCpu { background: #81b64c; color: #fff; box-shadow: 0 4px 0 #45753c; }
+  #titleWatch { background: none; color: #bababa; font-size: 15px; padding: 10px; box-shadow: none; }
   #titlePass { background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #262421; }
   .sq.teeter, .sq.dk.teeter { background: radial-gradient(circle, #ff4d4d 0%, #e02828 45%, #a51d1d 90%); }
   #howtoPanel .ht { font-size: 16px; margin: 18px 0 4px; }
@@ -506,6 +507,7 @@
     <p id="formDesc"></p></div>
   <button type="button" id="titleCpu">Play vs computer</button>
   <button type="button" id="titlePass">Pass and play</button>
+  <button type="button" id="titleWatch">Watch computer vs computer</button>
   <button type="button" id="titleHow">How to play</button>
 </div>
 <form id="nameScreen" hidden aria-label="Player names">
@@ -1788,6 +1790,9 @@ if (typeof document !== "undefined") {
   }
   function liveTurnPly() { return (viewIndex === null ? ply : live.ply) > 0; }
   var moveSeq = 0; /* invalidates a pending computer reply on undo/reset */
+  /* Watch mode: the computer plays both sides. */
+  var watchMode = false;
+  function botTurnNow() { return watchMode || (vsComputer && turn === "b"); }
   var setupMode = false;
   var toolColor = "w", toolType = null; /* null type = erase tool */
 
@@ -1810,7 +1815,9 @@ if (typeof document !== "undefined") {
     seen = {};
     seen[boardKey(board, turn)] = 1;
     render(colorName("w") + " to move",
+      watchMode ? "Watching the computer play itself." :
       vsComputer ? "Tap a White piece." : colorName("w") + " plays White. Tap a piece.");
+    scheduleBot();
   }
 
   var passNames = { w: "Player 1", b: "Player 2" };
@@ -2463,33 +2470,35 @@ if (typeof document !== "undefined") {
       fell += " Edge falls in " + Math.ceil(left / 2) + ".";
     }
     render(colorName(turn) + " to move", crumbleNote +
-      (vsComputer && turn === "b" ? "Computer is thinking." :
+      (botTurnNow() ? "Computer is thinking." :
         "Tap a " + colorName(turn) + " piece.") + fell);
     clockLast = Date.now();
-    if (vsComputer && turn === "b") {
-      var seq = moveSeq;
-      setTimeout(function computerTurn() {
-        if (gameOver || turn !== "b" || seq !== moveSeq) { return; }
-        /* Wait while the player is reviewing history. */
-        if (viewIndex !== null) { setTimeout(computerTurn, 400); return; }
-        /* Same search the balance sim uses, 3 moves deep, picking
-           among near-best moves so games vary. */
-        SEARCH_PLY = ply;
-        /* Opening book: Black's best-tested replies to White's strongest first moves. */
-        var move = null;
-        if (ply === 1 && lastMove) {
-          var bk = OPENING_BOOK[lastMove.fromR + "," + lastMove.fromC + "," + lastMove.toR + "," + lastMove.toC];
-          if (bk) {
-            var opts = playableMoves(board, "b", seen).filter(function (m) {
-              return bk.some(function (b) { return b[0] === m.fromR + "," + m.fromC + "," + m.toR + "," + m.toC && b[1] === m.kind; });
-            });
-            if (opts.length) { move = opts[Math.floor(Math.random() * opts.length)]; }
-          }
+    scheduleBot();
+  }
+  function scheduleBot() {
+    if (!botTurnNow() || gameOver) { return; }
+    var seq = moveSeq;
+    setTimeout(function computerTurn() {
+      if (gameOver || !botTurnNow() || seq !== moveSeq) { return; }
+      /* Wait while the player is reviewing history. */
+      if (viewIndex !== null) { setTimeout(computerTurn, 400); return; }
+      /* Same search the balance sim uses, 3 moves deep, picking
+         among near-best moves so games vary. */
+      SEARCH_PLY = ply;
+      /* Opening book: Black's best-tested replies to White's strongest first moves. */
+      var move = null;
+      if (ply === 1 && lastMove && turn === "b") {
+        var bk = OPENING_BOOK[lastMove.fromR + "," + lastMove.fromC + "," + lastMove.toR + "," + lastMove.toC];
+        if (bk) {
+          var opts = playableMoves(board, "b", seen).filter(function (m) {
+            return bk.some(function (b) { return b[0] === m.fromR + "," + m.fromC + "," + m.toR + "," + m.toC && b[1] === m.kind; });
+          });
+          if (opts.length) { move = opts[Math.floor(Math.random() * opts.length)]; }
         }
-        if (!move) { move = simPickMove(board, "b", seen, 3, 2, Math.random); }
-        if (move) { doMove(move); }
-      }, thinkDelay());
-    }
+      }
+      if (!move) { move = simPickMove(board, turn, seen, 3, 2, Math.random); }
+      if (move) { doMove(move); }
+    }, watchMode ? Math.max(700, thinkDelay()) : thinkDelay());
   }
 
   /* Vs computer, undo takes back the last full round (your move and the
@@ -2617,8 +2626,8 @@ if (typeof document !== "undefined") {
     /* Tap an opponent piece (like chess.com): faded preview of what it
        could do on its next turn. Tap it again to hide. */
     var peekTarget = tp && tp.type !== "queen" &&
-      (tp.color === other || (vsComputer && turn === "b"));
-    if (vsComputer && turn === "b") {
+      (tp.color === other || botTurnNow());
+    if (botTurnNow()) {
       if (peekTarget && !(hadPeek && hadPeek.r === r && hadPeek.c === c)) { showPeek(r, c); }
       else { render(statusEl.textContent, hintEl.textContent); }
       return;
@@ -2955,7 +2964,7 @@ if (typeof document !== "undefined") {
   boardEl.addEventListener("pointerdown", function (e) {
     if (e.button !== 0) { return; } /* right button draws plans */
     if (setupMode || viewIndex !== null || gameOver || pendingChoice) { return; }
-    if (vsComputer && turn === "b") { return; }
+    if (botTurnNow()) { return; }
     var at = squareAt(e.clientX, e.clientY);
     if (!at) { return; }
     var p = board[at.r][at.c];
@@ -3120,15 +3129,17 @@ if (typeof document !== "undefined") {
     setFormation(formSel.value); showFormDesc();
     try { localStorage.setItem("spyreFormation", formSel.value); } catch (e) {}
   });
-  function startFromTitle(cpu) {
+  function startFromTitle(cpu, watch) {
     setFormation(formSel.value); countStart(); barCache.w = barCache.b = null;
     setTimeout(function () { say("start", true); }, 600);
-    vsComputer = cpu;
+    watchMode = !!watch;
+    vsComputer = cpu || !!watch;
     modeEl.textContent = vsComputer ? "Mode: vs computer" : "Mode: 2 players";
     document.getElementById("titleScreen").hidden = true;
     reset();
   }
   document.getElementById("titleCpu").addEventListener("click", function () { startFromTitle(true); });
+  document.getElementById("titleWatch").addEventListener("click", function () { startFromTitle(true, true); });
   /* Pass and play asks for both names first (remembered on this device). */
   var nameScreen = document.getElementById("nameScreen");
   var nameInW = document.getElementById("nameInW"), nameInB = document.getElementById("nameInB");
@@ -3407,7 +3418,7 @@ if (typeof document !== "undefined") {
   menuShade.addEventListener("click", closeMenu);
   /* Back to the title screen to pick a mode and formation. */
   function toMainMenu() {
-    closeMenu();
+    closeMenu(); watchMode = false; moveSeq++;
     document.getElementById("overShade").hidden = true;
     var fs = document.getElementById("formSel"); if (fs) { fs.value = FORMATION_ID; fs.dispatchEvent(new Event("change")); }
     document.getElementById("titleScreen").hidden = false;
