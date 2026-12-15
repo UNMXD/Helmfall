@@ -568,7 +568,7 @@
     <ul class="htips">
       <li>The corner gaps are drops: nothing can step in, but pushed pieces fall in.</li>
       <li>The <b>center square is a burning pyre</b> from the start. Nothing can step in; anything pushed in burns. Gargoyles can jump over it, or dive in and drag an enemy with them.</li>
-      <li><b>After move 30</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. They're striped, with a growing rumble, for the 5 moves before.</li>
+      <li><b>Right after White's 20th move</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. They're striped, with a growing rumble, for the 5 moves before.</li>
       <li>If both Empresses fall together, whoever moved last loses.</li>
       <li>Burn the enemy Empress, or push her off an edge, to win.</li>
     </ul>
@@ -611,7 +611,7 @@ var GUARD_LINE = ["gargoyle","archer","spear","highguard","wall","highguard","sp
    each) the outer ring falls away, 9x9 -> 7x7 -> 5x5 -> 3x3. RING is how many rings are gone (0 or 1);
    every rule below reads the board through inside/isCorner/edgeDist,
    so the whole game shrinks to 7x7 with new blocked corners. */
-var RING = 0, CRUMBLE_EVERY = 60, MAX_RING = 1; /* one collapse, after move 30; the pyre burns from the start */
+var RING = 0, CRUMBLE_EVERY = 39, MAX_RING = 1; /* one collapse, right after White's 20th move; the pyre burns from the start */
 /* Half-moves left until the next ring falls (Infinity once 3x3). */
 function crumbleLeft(ply) {
   if (RING >= MAX_RING) { return Infinity; }
