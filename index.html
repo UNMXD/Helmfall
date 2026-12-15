@@ -416,8 +416,8 @@
   /* Pinned by an arrow: the piece is outlined in red, appearing as the
      arrow lands (--pin-delay). */
   .piece.pinned svg { animation: pinIn 0.2s ease-out both; animation-delay: var(--pin-delay, 0ms);
-    filter: drop-shadow(1.5px 0 0 #d62b2b) drop-shadow(-1.5px 0 0 #d62b2b) drop-shadow(0 1.5px 0 #d62b2b) drop-shadow(0 -1.5px 0 #d62b2b); }
-  @keyframes pinIn { from { filter: none; } to { filter: drop-shadow(1.5px 0 0 #d62b2b) drop-shadow(-1.5px 0 0 #d62b2b) drop-shadow(0 1.5px 0 #d62b2b) drop-shadow(0 -1.5px 0 #d62b2b); } }
+    filter: drop-shadow(3px 0 0 #e02020) drop-shadow(-3px 0 0 #e02020) drop-shadow(0 3px 0 #e02020) drop-shadow(0 -3px 0 #e02020); }
+  @keyframes pinIn { from { filter: none; } to { filter: drop-shadow(3px 0 0 #e02020) drop-shadow(-3px 0 0 #e02020) drop-shadow(0 3px 0 #e02020) drop-shadow(0 -3px 0 #e02020); } }
   /* Under the board, in a fixed-height strip so nothing ever moves. */
   #saga { height: 3.2em; margin: 6px 4px 0; pointer-events: none; text-align: center; padding: 0 6px;
     display: flex; align-items: center; justify-content: center; color: #ebecd0;
