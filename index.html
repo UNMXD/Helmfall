@@ -400,6 +400,7 @@
     animation: ember 1.6s ease-in-out infinite alternate; }
   @keyframes ember { from { color: #f07818; } to { color: #f8d030; } }
   @media (prefers-reduced-motion: reduce) { #titleWord .ember { animation: none; } }
+  #planLayer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
   #formPick { width: 100%; max-width: 300px; text-align: left; color: #bababa; font-size: 14px; }
   #formPick label { display: block; margin-bottom: 4px; }
   #formSel { width: 100%; font: inherit; font-size: 17px; font-weight: 700; padding: 10px; border-radius: 6px; border: 0; background: #3c3a37; color: #fff; }
@@ -2130,6 +2131,7 @@ if (typeof document !== "undefined") {
       pyreEm.innerHTML = eh; boardEl.appendChild(pyreEm);
     }
     pyreFx.hidden = !PYRE_LIT;
+    drawPlans();
     document.getElementById("pyreEm").hidden = !PYRE_LIT;
     var flip = !vsComputer && !setupMode && turn === "b";
     if (boardEl.classList.contains("flipped") !== flip) {
@@ -2859,7 +2861,79 @@ if (typeof document !== "undefined") {
     var cell = el && el.closest ? el.closest("#board .sq") : null;
     return cell ? { r: Number(cell.getAttribute("data-r")), c: Number(cell.getAttribute("data-c")), el: cell } : null;
   }
+  /* ---- Planning marks, like chess.com: right-drag from one square to
+     another draws an arrow (L-shaped for L jumps); right-click a square to
+     circle it. Doing the same again removes it. A left click clears all. */
+  var plans = [], planFrom = null;
+  var planLayer = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  planLayer.id = "planLayer"; planLayer.setAttribute("aria-hidden", "true");
+  boardEl.appendChild(planLayer);
+  function sqCenter(r, c) {
+    var el = boardEl.querySelector('.sq[data-r="' + r + '"][data-c="' + c + '"]');
+    var b = boardEl.getBoundingClientRect(), q = el.getBoundingClientRect();
+    return { x: q.left - b.left + q.width / 2, y: q.top - b.top + q.height / 2, s: q.width };
+  }
+  function drawPlans() {
+    var b = boardEl.getBoundingClientRect();
+    planLayer.setAttribute("viewBox", "0 0 " + b.width + " " + b.height);
+    var out = "";
+    plans.forEach(function (m) {
+      var A = sqCenter(m.r1, m.c1), s = A.s;
+      if (m.r2 === undefined) {
+        out += '<circle cx="' + A.x + '" cy="' + A.y + '" r="' + (s * 0.44) + '" fill="none" stroke="rgba(235,97,80,0.85)" stroke-width="' + (s * 0.08) + '"/>';
+        return;
+      }
+      var B = sqCenter(m.r2, m.c2), pts = [A];
+      var dr = Math.abs(m.r2 - m.r1), dc = Math.abs(m.c2 - m.c1);
+      if ((dr === 2 && dc === 1) || (dr === 1 && dc === 2)) {
+        /* L jump: go the long way first, then turn. */
+        var C = dr === 2 ? sqCenter(m.r2, m.c1) : sqCenter(m.r1, m.c2);
+        pts.push(C);
+      }
+      pts.push(B);
+      var w = s * 0.2, head = s * 0.42, last = pts[pts.length - 1], prev = pts[pts.length - 2];
+      var ang = Math.atan2(last.y - prev.y, last.x - prev.x);
+      var tip = { x: last.x, y: last.y }, base = { x: last.x - Math.cos(ang) * head, y: last.y - Math.sin(ang) * head };
+      var start = pts[0], second = pts[1];
+      var a0 = Math.atan2(second.y - start.y, second.x - start.x);
+      var line = [{ x: start.x + Math.cos(a0) * s * 0.28, y: start.y + Math.sin(a0) * s * 0.28 }].concat(pts.slice(1, -1)).concat([base]);
+      out += '<polyline points="' + line.map(function (p) { return p.x + "," + p.y; }).join(" ") +
+        '" fill="none" stroke="rgba(255,170,0,0.8)" stroke-width="' + w + '" stroke-linejoin="miter"/>';
+      var px = Math.cos(ang + Math.PI / 2) * head * 0.6, py = Math.sin(ang + Math.PI / 2) * head * 0.6;
+      out += '<polygon points="' + tip.x + "," + tip.y + " " + (base.x + px) + "," + (base.y + py) + " " + (base.x - px) + "," + (base.y - py) +
+        '" fill="rgba(255,170,0,0.8)"/>';
+    });
+    planLayer.innerHTML = out;
+  }
+  function togglePlan(m) {
+    for (var i = 0; i < plans.length; i++) {
+      var q = plans[i];
+      if (q.r1 === m.r1 && q.c1 === m.c1 && q.r2 === m.r2 && q.c2 === m.c2) { plans.splice(i, 1); drawPlans(); return; }
+    }
+    plans.push(m); drawPlans();
+  }
+  boardEl.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   boardEl.addEventListener("pointerdown", function (e) {
+    if (e.button === 2) {
+      var at = squareAt(e.clientX, e.clientY);
+      planFrom = at ? { r: at.r, c: at.c } : null;
+      e.preventDefault();
+    } else if (e.button === 0 && plans.length) {
+      plans = []; drawPlans();
+    }
+  });
+  window.addEventListener("pointerup", function (e) {
+    if (e.button !== 2 || !planFrom) { return; }
+    var at = squareAt(e.clientX, e.clientY);
+    if (at) {
+      if (at.r === planFrom.r && at.c === planFrom.c) { togglePlan({ r1: at.r, c1: at.c }); }
+      else { togglePlan({ r1: planFrom.r, c1: planFrom.c, r2: at.r, c2: at.c }); }
+    }
+    planFrom = null;
+  });
+  window.addEventListener("resize", drawPlans);
+  boardEl.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0) { return; } /* right button draws plans */
     if (setupMode || viewIndex !== null || gameOver || pendingChoice) { return; }
     if (vsComputer && turn === "b") { return; }
     var at = squareAt(e.clientX, e.clientY);
