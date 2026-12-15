@@ -96,3 +96,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Gargoyle also shoves 1 (wife's idea). Sim 100: 50/49/1, 45 moves each; kills Brute 36, Vanguard 28, Gargoyle 21, Archer 8, Templar 6.
 - Archers can't shoot over their own pieces (own pieces block arrows). Sim 100: 46/53/1, 41.5 moves each; kills Brute 37, Vanguard 35, Gargoyle 20, Archer 4, Templar 1.
 - Choice popup shows words (Push/Pull/Swap/Shoot/Sacrifice) in a small bar just off the board edge. Undo online sends a take-back request (undoReq/undoOk/undoNo); opponent gets Allow/No in chat; both boards roll back to before the requester's last move.
+- Arcade callouts (#callout) over the status lines, never on the board: Pinned!, Petrified!, Into the abyss!, Consumed by the pyre!, The Gargoyle is sacrificed!, The Empress chose death!, The Empress has fallen!, The tower crumbles!
