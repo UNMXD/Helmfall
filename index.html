@@ -3203,14 +3203,7 @@ if (typeof document !== "undefined") {
      Fill in the app name (the part before .metered.live) and the API key
      from the Metered dashboard. Left empty, games connect directly only. */
   var METERED_APP = "", METERED_KEY = "";
-  /* Spyre's Metered TURN credential (playtesting; rotate before launch). */
-  var STATIC_ICE = [
-    { urls: "stun:stun.relay.metered.ca:80" },
-    { urls: "turn:global.relay.metered.ca:80", username: "3ec849ebecf1f6e8a124dc6c", credential: "XtJ2v3LB0NOrcMKG" },
-    { urls: "turn:global.relay.metered.ca:80?transport=tcp", username: "3ec849ebecf1f6e8a124dc6c", credential: "XtJ2v3LB0NOrcMKG" },
-    { urls: "turn:global.relay.metered.ca:443", username: "3ec849ebecf1f6e8a124dc6c", credential: "XtJ2v3LB0NOrcMKG" },
-    { urls: "turns:global.relay.metered.ca:443?transport=tcp", username: "3ec849ebecf1f6e8a124dc6c", credential: "XtJ2v3LB0NOrcMKG" }
-  ];
+  var STATIC_ICE = []; /* direct links are no longer used; see the MQTT relay */
   function getIceServers(cb) {
     if (STATIC_ICE && STATIC_ICE.length) { cb(STATIC_ICE); return; }
     if (!METERED_APP || !METERED_KEY) { cb(null); return; }
@@ -3236,7 +3229,10 @@ if (typeof document !== "undefined") {
     return -1;
   }
   function onlineSend(msg) {
-    if (online && online.send) { try { online.send(JSON.stringify(msg)); } catch (e) {} }
+    if (online && online.send) {
+      msg.n = (online.sendN = (online.sendN || 0) + 1);
+      try { online.send(JSON.stringify(msg)); } catch (e) {}
+    }
   }
   function onlineLeave() {
     var o = online; online = null;
@@ -3245,10 +3241,16 @@ if (typeof document !== "undefined") {
     if (o) { try { o.close(); } catch (e) {} }
     passNames.w = "Player 1"; passNames.b = "Player 2"; barCache.w = barCache.b = null;
   }
+  /* Online messages go through a public MQTT relay over a secure web
+     socket. Unlike a direct phone-to-phone link, this works on any network
+     a web page works on (cell data, strict Wi-Fi). */
+  var MQTT_LIB = "https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js";
+  var MQTT_BROKER = (/[?&]broker=([^&]+)/.exec(location.search) || [])[1];
+  MQTT_BROKER = MQTT_BROKER ? decodeURIComponent(MQTT_BROKER) : "wss://broker.emqx.io:8084/mqtt";
   function loadPeer(cb) {
-    if (window.Peer || /[?&]localnet/.test(location.search)) { cb(); return; }
+    if (window.mqtt || /[?&]localnet/.test(location.search)) { cb(); return; }
     var sc = document.createElement("script");
-    sc.src = PEERJS_URL; sc.onload = cb;
+    sc.src = /[?&]broker=/.test(location.search) ? "mqtt.min.js" : MQTT_LIB; sc.onload = cb;
     sc.onerror = function () { setOnStatus("Couldn't load online play. Check your connection."); };
     document.head.appendChild(sc);
   }
@@ -3274,6 +3276,38 @@ if (typeof document !== "undefined") {
       handlers.ready && handlers.ready();
       return t;
     }
+    /* MQTT relay: each side listens on its own topic in the room. */
+    var opened = false, closedM = false;
+    var inTopic = "spyre/v2/" + code + "/" + (role === "host" ? "h" : "g");
+    var outTopic = "spyre/v2/" + code + "/" + (role === "host" ? "g" : "h");
+    var client = window.mqtt.connect(MQTT_BROKER, {
+      clientId: "spyre_" + role + "_" + Math.random().toString(36).slice(2, 10),
+      clean: true, connectTimeout: 10000, reconnectPeriod: 2000, keepalive: 20 });
+    var apiM = {
+      send: function (d) { if (client && client.connected) { client.publish(outTopic, d, { qos: 1 }); } },
+      close: function () {
+        closedM = true;
+        try { client.publish(outTopic, JSON.stringify({ t: "bye" }), { qos: 0 }); } catch (e) {}
+        setTimeout(function () { try { client.end(true); } catch (e) {} }, 300);
+      }
+    };
+    client.on("connect", function () {
+      client.subscribe(inTopic, { qos: 1 }, function (err) {
+        if (err) { handlers.error("network"); return; }
+        if (role === "host") { handlers.ready && handlers.ready(); }
+        else if (!opened) { opened = true; handlers.open(apiM); }
+      });
+    });
+    client.on("message", function (topic, payload) {
+      if (closedM) { return; }
+      var d = payload.toString();
+      if (role === "host" && !opened) { opened = true; handlers.open(apiM); }
+      if (d.indexOf('"t":"bye"') >= 0) { handlers.close(); return; }
+      handlers.data(d);
+    });
+    client.on("error", function () { if (!opened) { handlers.error("network"); } });
+    return apiM;
+    /* eslint-disable no-unreachable */
     var peer = null, conn = null, closed = false;
     var api = { send: function (d) { if (conn) { conn.send(d); } }, close: function () { closed = true; try { if (peer) { peer.destroy(); } } catch (e) {} } };
     function wire(c) {
@@ -3306,6 +3340,17 @@ if (typeof document !== "undefined") {
     passNames.w = names.w; passNames.b = names.b;
     if (passNames.w === passNames.b) { passNames.b += " 2"; }
     online.ready = true;
+    online.lastSeen = Date.now();
+    if (!online.beat) {
+      var meB = online;
+      meB.beat = setInterval(function () {
+        if (online !== meB) { clearInterval(meB.beat); return; }
+        onlineSend({ t: "ping" });
+        if (meB.ready && Date.now() - meB.lastSeen > 20000 && !meB.lost) {
+          meB.lost = true; chatAdd("", "Connection lost. Waiting for your opponent...");
+        }
+      }, 5000);
+    }
     chatShow(true);
     updateRestartBtn();
     onlineScreen.hidden = true;
@@ -3319,6 +3364,11 @@ if (typeof document !== "undefined") {
   function onlineData(raw) {
     var m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (!online) { return; }
+    /* Ignore repeats (the relay may deliver a message twice). */
+    if (m.n) { if (m.n <= (online.recvN || 0)) { return; } online.recvN = m.n; }
+    online.lastSeen = Date.now();
+    if (online.lost) { online.lost = false; chatAdd("", "Reconnected."); }
+    if (m.t === "ping") { return; }
     if (m.t === "forfeit" && online.ready) {
       var them = online.myColor === "w" ? "b" : "w";
       forfeitGame(them);
@@ -3366,7 +3416,7 @@ if (typeof document !== "undefined") {
             var tries = 0;
             me.helloTimer = setInterval(function () {
               if (online !== me || me.ready) { clearInterval(me.helloTimer); return; }
-              if (++tries > 20) { clearInterval(me.helloTimer); setOnStatus("Connected, but the game didn't start. Go Back and try again."); return; }
+              if (++tries > 20) { clearInterval(me.helloTimer); setOnStatus("No one answered in room " + code + ". Check the code, and make sure your friend's screen is still on the room code."); return; }
               onlineSend({ t: "hello", name: me.name });
             }, 700);
           }
@@ -3381,7 +3431,8 @@ if (typeof document !== "undefined") {
         },
         error: function (type) {
           if (online !== me) { return; }
-          if (type === "unavailable-id") { setOnStatus("That room code is taken. Try again."); }
+          if (type === "network") { setOnStatus("Couldn't reach the game server. Check your connection and try again."); }
+          else if (type === "unavailable-id") { setOnStatus("That room code is taken. Try again."); }
           else if (type === "peer-unavailable") { setOnStatus("No room with that code. Check it and try again."); }
           else if (type === "browser-incompatible") { setOnStatus("Online play can't run here. Open unmxd.github.io/Spyre in Safari or Chrome."); }
           else { setOnStatus("Connection problem (" + (type || "unknown") + "). Try again."); }
