@@ -401,6 +401,23 @@
     animation: ember 1.6s ease-in-out infinite alternate; }
   @keyframes ember { from { color: #f07818; } to { color: #f8d030; } }
   @media (prefers-reduced-motion: reduce) { #titleWord .ember { animation: none; } }
+  /* ---- idle life: pieces move a little on their own ---- */
+  .piece > svg > g { transform-box: fill-box; transform-origin: 50% 100%; }
+  .piece.wraith > svg > g { animation: wraithFloat 3.4s ease-in-out infinite; animation-delay: var(--idle, 0s); }
+  @keyframes wraithFloat { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-7%); opacity: 0.82; } 72% { opacity: 0.95; } }
+  .piece.queen > svg > g { animation: queenGlow 4s ease-in-out infinite; animation-delay: var(--idle, 0s); }
+  @keyframes queenGlow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255,205,110,0)); } 50% { filter: drop-shadow(0 0 3px rgba(255,205,110,0.75)); } }
+  .piece.gargoyle > svg > g { animation: wingTwitch 7s ease-in-out infinite; animation-delay: var(--idle, 0s); }
+  @keyframes wingTwitch { 0%, 88%, 100% { transform: scaleX(1); } 90% { transform: scaleX(1.08) translateY(-2%); } 92% { transform: scaleX(0.97); } 94% { transform: scaleX(1.05) translateY(-1%); } 96% { transform: scaleX(1); } }
+  .piece:not(.queen):not(.wraith):not(.gargoyle) > svg > g { animation: breathe 5s ease-in-out infinite; animation-delay: var(--idle, 0s); }
+  @keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.025); } }
+  .piece.danger > svg > g { animation: dangerWobble 0.9s ease-in-out infinite !important; }
+  @keyframes dangerWobble { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+  .piece.queen.cornered > svg > g { animation: queenPanic 0.28s linear infinite, queenGlow 1s ease-in-out infinite !important; }
+  @keyframes queenPanic { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3%); } 75% { transform: translateX(3%); } }
+  .piece.haunted > svg > g { animation: none !important; } /* stone doesn't move */
+  #howtoPanel .piece > svg > g, #choice .piece > svg > g { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) { .piece > svg > g { animation: none !important; } }
   #planLayer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
   #formPick { width: 100%; max-width: 300px; text-align: left; color: #bababa; font-size: 14px; }
   #formPick label { display: block; margin-bottom: 4px; }
@@ -2015,6 +2032,25 @@ if (typeof document !== "undefined") {
     return teeterAt;
   }
   var lastCueCorner = null, lastCueWarn = -1;
+  /* Pieces of the side to move that the enemy could knock off or burn with
+     its next move: they wobble, so danger is visible at a glance. */
+  var dangerKey = null, dangerCache = {};
+  function findDanger() {
+    if (setupMode || gameOver || !board || viewIndex !== null) { return {}; }
+    var key = boardKey(board, turn) + RING;
+    if (key === dangerKey) { return dangerCache; }
+    dangerKey = key; dangerCache = {};
+    var pos = new Map();
+    for (var r = 0; r < 9; r++) { for (var c = 0; c < 9; c++) { if (board[r][c]) { pos.set(board[r][c], r + "," + c); } } }
+    var foe = turn === "w" ? "b" : "w";
+    try {
+      legalMoves(board, foe).forEach(function (m) {
+        var res = applyMove(board, m);
+        if (res.fallen && res.fallen.color === turn && pos.has(res.fallen)) { dangerCache[pos.get(res.fallen)] = true; }
+      });
+    } catch (e) {}
+    return dangerCache;
+  }
   /* ---- the pyre: pixel-art fire in the center after the collapse ---- */
   var FIRE = [[
     "................","......r.........",".....ro..r......","..r..oor.o......","..o.royyoro..r..",
@@ -2159,6 +2195,7 @@ if (typeof document !== "undefined") {
       boardEl.parentNode.insertBefore(flip ? bb : bw, boardEl.nextSibling);
     }
     var tt = viewIndex === null ? findTeeter() : null;
+    var dangerSet = findDanger();
     var ck = tt ? turn + ply : null;
     if (ck && ck !== lastCueCorner && !gameOver) {
       cueSound("cornered");
@@ -2236,7 +2273,10 @@ if (typeof document !== "undefined") {
                         (lastMove.toR === r && lastMove.toC === c)) ? " last" : "");
         if (st.cls !== cls) { st.cls = cls; els.btn.className = cls; }
         var isHaunted = p && p.type !== "queen" && haunted(board, r, c, p.color);
-        var pieceKey = p ? p.color + ":" + p.type + (p.pinned ? ":pin" : "") + (isHaunted ? ":haunt" : "") : "";
+        var inDanger = !!(p && dangerSet[r + "," + c] && p.type !== "queen");
+        var isCorneredQ = !!(p && p.type === "queen" && tt && tt.r === r && tt.c === c);
+        var pieceKey = p ? p.color + ":" + p.type + (p.pinned ? ":pin" : "") + (isHaunted ? ":haunt" : "") +
+          (inDanger ? ":danger" : "") + (isCorneredQ ? ":cornered" : "") : "";
         if (st.piece !== pieceKey) {
           var wasHaunted = !!st.piece && st.piece.indexOf(":haunt") >= 0;
           st.piece = pieceKey;
@@ -2245,7 +2285,9 @@ if (typeof document !== "undefined") {
               (isCorner(r, c) ? "blocked corner" : "empty"));
           if (p) {
             st.pop = st.pop === 1 ? 2 : 1;
+            els.piece.style.setProperty("--idle", (-((r * 7 + c * 3) % 11) * 0.41).toFixed(2) + "s");
             els.piece.className = "piece " + p.color + " " + p.type + (isHaunted ? " haunted" : "") +
+              (inDanger ? " danger" : "") + (isCorneredQ ? " cornered" : "") +
               " pop" + st.pop + (p.pinned ? " pinned" : "");
             /* A fresh pin shows when the arrow actually reaches the piece. */
             var pd = 0;
