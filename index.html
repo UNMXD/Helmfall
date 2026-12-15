@@ -184,7 +184,11 @@
   #choice button:active { background: #ddd; }
   #choice svg { width: 100%; height: 100%; display: block; }
   #choice .piece { inset: 6%; }
-  #choice .word { display: block; font-family: inherit; font-weight: 800; font-size: min(18px, 4.3vw); line-height: 1; letter-spacing: 0.02em;
+  /* Word choices sit just off the board, so nothing on it is covered. */
+  #choice.bar { position: fixed; z-index: 30; border-radius: 8px; overflow: hidden;
+    box-shadow: 0 0 0 2px #000, 0 4px 12px rgba(0,0,0,0.45); }
+  #choice.bar button { padding: 0 6px; }
+  #choice .word { display: block; font-family: inherit; font-weight: 800; font-size: 15px; line-height: 1; letter-spacing: 0.02em;
     text-transform: uppercase; color: #000; white-space: nowrap; }
   /* Transform-only pop when a piece lands on a square; never layout. */
   .piece.pop1 { animation: pop1 0.14s ease-out; }
@@ -481,6 +485,10 @@
   .chatLine b { color: #81b64c; font-weight: 700; }
   .chatLine.mine b { color: #bababa; }
   .chatLine.sys { color: #8b8987; font-style: italic; }
+  .chatBtn { font: inherit; font-style: normal; font-weight: 700; margin: 2px 6px 2px 0; padding: 4px 12px;
+    border: 0; border-radius: 6px; background: #7cb342; color: #fff; cursor: pointer; }
+  .chatBtn + .chatBtn { background: #555; }
+  .chatBtn:disabled { opacity: 0.4; }
   #chatForm { display: flex; gap: 6px; }
   #chatIn { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 6px;
     border: 2px solid #3c3a37; background: #262421; color: #fff; }
@@ -2715,9 +2723,54 @@ if (typeof document !== "undefined") {
      computer reply), or just your move if the reply has not happened or
      the game ended on it. In 2-player it takes back one move. Snapshots
      restore fallen pieces, turn, repetition counts, and win state. */
+  /* Online take-back: undo back to just before `who` made their last
+     move (and the reply after it), on both boards the same way. */
+  function takeback(who) {
+    if (!undoStack.length) { return false; }
+    var idx = -1;
+    for (var i = undoStack.length - 1; i >= 0; i--) { if (undoStack[i].turn === who) { idx = i; break; } }
+    if (idx < 0) { return false; }
+    var snap = undoStack[idx];
+    undoStack.length = idx;
+    moveSeq++;
+    board = cloneBoard(snap.board); turn = snap.turn; ply = snap.ply; RING = snap.ring;
+    moveLog.length = snap.log; lastMove = snap.lastMove; seen = Object.assign({}, snap.seen);
+    armyRestore(snap.army);
+    selected = null; selectedMoves = []; pendingChoice = null;
+    gameOver = false; clockOver = false; clockLast = Date.now(); overDismissed = false;
+    render(colorName(turn) + " to move", remoteTurnNow() ? "Waiting for " + passNames[turn] + "..." : "Tap a " + colorName(turn) + " piece.");
+    return true;
+  }
+  var takebackAsked = null;
+  function askTakeback() {
+    var me = online.myColor;
+    if (gameOver || !undoStack.some(function (u) { return u.turn === me; })) { chatAdd("", "Nothing to take back yet."); return; }
+    if (takebackAsked === ply) { return; }
+    takebackAsked = ply;
+    onlineSend({ t: "undoReq", ply: ply });
+    chatAdd("", "You asked to take back your last move. Waiting for " + passNames[me === "w" ? "b" : "w"] + "...");
+  }
+  function offerTakeback(reqPly) {
+    var them = online.myColor === "w" ? "b" : "w";
+    var line = document.createElement("div");
+    line.className = "chatLine sys";
+    line.appendChild(document.createTextNode(passNames[them] + " wants to take back their last move. "));
+    [["Allow", true], ["No", false]].forEach(function (o) {
+      var bt = document.createElement("button");
+      bt.type = "button"; bt.className = "chatBtn"; bt.textContent = o[0];
+      bt.addEventListener("click", function () {
+        line.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+        if (ply !== reqPly) { chatAdd("", "Too late: the board has moved on."); return; }
+        onlineSend({ t: o[1] ? "undoOk" : "undoNo", ply: reqPly });
+        if (o[1]) { takeback(them); chatAdd("", "Move taken back."); } else { chatAdd("", "You said no."); }
+      });
+      line.appendChild(bt);
+    });
+    chatLog.appendChild(line); chatLog.scrollTop = chatLog.scrollHeight;
+  }
   function undo() {
     goLive();
-    if (online && online.ready) { return; } /* no take-backs online */
+    if (online && online.ready) { askTakeback(); return; } /* online: ask your opponent */
     if (!undoStack.length) { return; }
     moveSeq++;
     var snap;
@@ -2776,14 +2829,29 @@ if (typeof document !== "undefined") {
     }
     var n = pendingChoice.opts.length, cell = 100 / 9;
     var r = pendingChoice.r, c = pendingChoice.c;
+    var words = !pendingChoice.opts.some(function (o) { return o.select || (o.move && o.move.promote); });
+    choiceEl.classList.toggle("bar", words);
+    if (words) {
+      if (choiceEl.parentNode !== document.body) { document.body.appendChild(choiceEl); }
+      var br = boardEl.getBoundingClientRect(), cp = br.width / 9;
+      var fl = boardEl.classList.contains("flipped");
+      var vr = fl ? 8 - r : r, vc = fl ? 8 - c : c;
+      var bw = Math.min(br.width, n * 84), bh = 34;
+      var lx = Math.max(br.left, Math.min(br.right - bw, br.left + (vc + 0.5) * cp - bw / 2));
+      var ty = vr >= 4 ? br.bottom + 6 : br.top - bh - 6;
+      choiceEl.style.left = lx + "px"; choiceEl.style.top = ty + "px";
+      choiceEl.style.width = bw + "px"; choiceEl.style.height = bh + "px";
+    } else if (choiceEl.parentNode !== boardEl) { boardEl.appendChild(choiceEl); }
     var row = r === 0 ? 1 : r - 1;
     var wide = pendingChoice.opts.some(function (o) { return !o.select && !(o.move && o.move.promote); }) ? 2.3 : 1;
     var w = Math.min(9, n * wide);
     var col = Math.max(0, Math.min(9 - w, c + 0.5 - w / 2));
-    choiceEl.style.top = (row * cell) + "%";
-    choiceEl.style.left = (col * cell) + "%";
-    choiceEl.style.width = (w * cell) + "%";
-    choiceEl.style.height = cell + "%";
+    if (!words) {
+      choiceEl.style.top = (row * cell) + "%";
+      choiceEl.style.left = (col * cell) + "%";
+      choiceEl.style.width = (w * cell) + "%";
+      choiceEl.style.height = cell + "%";
+    }
     choiceEl.innerHTML = pendingChoice.opts.map(function (o, i) {
       var inner;
       if (o.select || (o.move && o.move.promote)) {
@@ -3558,6 +3626,12 @@ if (typeof document !== "undefined") {
       chatAdd("", passNames[them] + " forfeited.");
       return;
     }
+    if (m.t === "undoReq" && online.ready) { if (m.ply === ply && !gameOver) { offerTakeback(m.ply); } return; }
+    if (m.t === "undoOk" && online.ready) {
+      if (m.ply === ply && takeback(online.myColor)) { chatAdd("", "Move taken back. Your turn again."); }
+      takebackAsked = null; return;
+    }
+    if (m.t === "undoNo" && online.ready) { chatAdd("", passNames[online.myColor === "w" ? "b" : "w"] + " said no."); takebackAsked = null; return; }
     if (m.t === "chat" && online.ready) {
       chatAdd(passNames[online.myColor === "w" ? "b" : "w"], String(m.text || "").slice(0, 200), false);
       return;
