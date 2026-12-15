@@ -30,7 +30,7 @@ Abstract strategy board game (formerly Helmfall / Matriarch / Zukut). Single-fil
 - **Empress:** can't move unless cornered (then steps 1). Own pieces can push, pull, swap her, never off the edge.
 - **Templar:** steps 1 any direction; pushes a row of up to 3 any direction; swaps with own adjacent Empress; can't be shot, blocks enemy arrows (own arrows fly over).
 - **Spear:** steps 1 any direction; charges 2 in any direction over an empty square; charging into a piece pushes it 1 and he takes its square; pushes 1 adjacent piece any direction.
-- **Archer:** steps 1; shoots any distance straight/diagonal, pushes the enemy hit 2 squares (1 if the second is taken); flies over pieces incl. own Walls/Templars; blocked by enemy Walls/Templars; can't hit Archers or a piece with something right behind it. Preview: solid red line = works, faded line + X = does nothing.
+- **Archer:** steps 1; shoots any distance straight/diagonal, pushes the enemy hit 1 square; flies over pieces incl. own Walls/Templars; blocked by enemy Walls/Templars; can't hit Archers or a piece with something right behind it. Preview: solid red line = works, faded line + X = does nothing.
 - **Gargoyle:** steps 1; jumps over 1 adjacent piece; pulls (steps back, piece takes his square); pushes only own pieces; on an edge with no room, drags an enemy over the cliff with him.
 - **Wall:** steps 1; enemies can never move it; own pieces push it, Gargoyle can pull it; blocks enemy arrows; can't push.
 - **Vanguard:** steps 1 forward only; pushes any adjacent piece any of 8 directions (never an enemy Wall).
