@@ -59,3 +59,5 @@ Arrows now also pin a piece that has something right behind it (it isn't pushed,
 
 **Dialogue (Dec 14):** narrator lines + computer taunts (vs computer, prefixed with the bot's name) at big moments: start, falls, burns, pins, Spear charge, 3-piece shoves, Gargoyle jump/cliff pull, swaps, cornered (yours/theirs), collapse warning + collapse, pyre warning + lit, leaps, win/lose. 4–10 lines per moment, no recent repeats, minor moments rate-limited. Shown in a fixed strip under the move line, below the board (never over it). Menu → Dialogue on/off (remembered).
 Templar swaps with any of his own adjacent pieces (Wall and Empress included, never enemies). Sim 200: W63/B37 (watch White's edge), Templar kills 76, avg 68 moves.
+
+**Cornered = warning only (Dec 14):** the Empress never moves. Cornered shows the red square, horn and "You're cornered!", but she can't step or leap; you must save her with other pieces. Sim 200: W59/B41, avg 60 moves. Round 5 brain (trained on today's rules) lost to round 4 (183-205), so round 4 stays built in.
