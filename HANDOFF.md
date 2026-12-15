@@ -39,7 +39,7 @@ Abstract strategy board game (formerly Helmfall / Matriarch / Zukut). Single-fil
 Title screen (SPYRE, glowing Y), Play vs computer / Pass and play (asks both names) / How to play (bullets + one diagram per move). Board flips for Black in pass and play. Tap enemy pieces for a faded preview. Sounds: one each for move, push, pull, arrow, fall; plus collapse countdown, collapse, cornered horn, burning, gong. Music off by default. Menu → Brain loads a brain JSON.
 
 ## Computer
-Search depth 3 with learned scoring (22 features, EVAL_W). Built-in brain = round 3 (9,000 self-play games). Brain files in /brains. Not retrained since: Templar arrow immunity, own-blocker shots, Spear charge changes, pyre.
+Search depth 3 with learned scoring (22 features, EVAL_W). Built-in brain = round 4 (12,000 self-play games, current rules). Brain files in /brains. Not retrained since: Templar arrow immunity, own-blocker shots, Spear charge changes, pyre.
 
 ## Latest balance (200 sims, current rules)
 White 57% / Black 42% / draw 2%, avg 51 moves. Empress kills: Templar 67, Spear 53, Vanguard 28, Archer 24, Gargoyle 16.
