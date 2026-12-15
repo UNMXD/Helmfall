@@ -184,7 +184,7 @@
   #choice button:active { background: #ddd; }
   #choice svg { width: 100%; height: 100%; display: block; }
   #choice .piece { inset: 6%; }
-  #choice .word { display: block; font-family: inherit; font-weight: 700; font-size: min(13px, 2.9vw); line-height: 1; letter-spacing: 0.02em;
+  #choice .word { display: block; font-family: inherit; font-weight: 800; font-size: min(18px, 4.3vw); line-height: 1; letter-spacing: 0.02em;
     text-transform: uppercase; color: #000; white-space: nowrap; }
   /* Transform-only pop when a piece lands on a square; never layout. */
   .piece.pop1 { animation: pop1 0.14s ease-out; }
@@ -2777,7 +2777,7 @@ if (typeof document !== "undefined") {
     var n = pendingChoice.opts.length, cell = 100 / 9;
     var r = pendingChoice.r, c = pendingChoice.c;
     var row = r === 0 ? 1 : r - 1;
-    var wide = pendingChoice.opts.some(function (o) { return !o.select && !(o.move && o.move.promote); }) ? 1.7 : 1;
+    var wide = pendingChoice.opts.some(function (o) { return !o.select && !(o.move && o.move.promote); }) ? 2.3 : 1;
     var w = Math.min(9, n * wide);
     var col = Math.max(0, Math.min(9 - w, c + 0.5 - w / 2));
     choiceEl.style.top = (row * cell) + "%";
