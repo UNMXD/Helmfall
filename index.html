@@ -760,7 +760,6 @@ function baseMoves(board, color) {
             if (!target || target.color === color) { continue; }
             /* Archers can't shoot Archers (keeps early duels from trading
                them off; the arrow flies on past). */
-            if (target.type === "archer") { continue; }
             var beyondR = tr + dr, beyondC = tc + dc;
             var shotFalls = drop(beyondR, beyondC);
             /* Something right behind it: not pushed, but still pinned. */
@@ -811,12 +810,6 @@ function baseMoves(board, color) {
         }
         if (p.type === "wall") { continue; }
         if (p.type === "gargoyle") {
-          /* Jump: he leaps over any one adjacent piece, friend or enemy,
-             to the empty square directly behind it. */
-          var gjR = tr + dr, gjC = tc + dc;
-          if (inside(gjR, gjC) && !isCorner(gjR, gjC) && !board[gjR][gjC]) {
-            moves.push({ fromR: r, fromC: c, toR: gjR, toC: gjC, kind: "move", jump: true });
-          }
           /* Enemies can never move a Wall: no pull on an enemy Wall
              (and no sacrifice onto one, below). */
           if (target.type === "wall" && target.color !== color) { continue; }
@@ -824,20 +817,6 @@ function baseMoves(board, color) {
              Works on any piece, Wall and Empress included, never off edge.
              If the retreat square is open, pull is the only offer for that
              piece: no sacrifice marker on a piece he could simply pull. */
-          /* Push: he shoves 1 adjacent piece, friend or enemy (never a
-             Wall: enemy Walls can't be moved, his own Wall uses the Wall
-             rule above), 1 square directly away, stepping into its
-             square. Friendly pieces never fall. */
-          if (target.type !== "wall" && target.color === color) { /* own pieces only */
-            var gbR = tr + dr, gbC = tc + dc;
-            var gbIn = !drop(gbR, gbC);
-            if ((!gbIn && target.color !== color) ||
-                (gbIn && !board[gbR][gbC])) {
-              moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "push",
-                dirR: dr, dirC: dc, falls: !gbIn,
-                line: [{ r: tr, c: tc, type: target.type, color: target.color }] });
-            }
-          }
           var retreatR = r - dr, retreatC = c - dc;
           var canPull = inside(retreatR, retreatC) &&
             !isCorner(retreatR, retreatC) && !board[retreatR][retreatC];
@@ -1426,7 +1405,6 @@ if (typeof document !== "undefined") {
           }
           if (bp.color === ap.color) { continue; }
           var nr2 = br + ddr, nc2 = bc + ddc;
-          if (bp.type === "archer") { blocked.push({ r: br, c: bc }); }
         }
       }
     }
@@ -2483,7 +2461,7 @@ if (typeof document !== "undefined") {
           if (board[qr][qc] && board[qr][qc].type === "highguard" && board[qr][qc].color !== p.color) { return "An enemy Templar's shield blocks the shot."; }
           qr += ur; qc += uc;
         }
-        if (t.type === "wall" || t.type === "archer") { return "Archers can't shoot a Wall or another Archer."; }
+        if (t.type === "wall") { return "Archers can't shoot an enemy Wall."; }
         if (t.type === "highguard") { return "A Templar's shield blocks arrows; he can't be shot."; }
         var xr = r + ur, xc = c + uc;
         if (inside(xr, xc) && board[xr][xc]) { return "Can't shoot: the square behind it is taken."; }
@@ -3104,7 +3082,7 @@ if (typeof document !== "undefined") {
   /* Each diagram is a 5x5 corner of the board: the piece in White, a
      few example pieces, and the same markers the game shows. Keys are
      "row,col": [marker, piece type, piece color]. */
-  var GUIDE = [["queen", [["Never moves on her own.", {"2,2": ["", "queen", "w"]}], ["When the enemy could throw her off next turn, her square turns red: you're cornered. Save her with your other pieces.", {"2,2": ["", "queen", "w", "red"], "2,1": ["", "spear", "b"], "3,2": ["", "highguard", "w"]}], ["Your pieces can push, pull or swap her, but never off the edge.", {"2,2": ["ring swap", "queen", "w"], "3,2": ["", "highguard", "w"]}]]], ["highguard", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "highguard", "w"]}], ["Pushes a row of up to 3 pieces, any direction. Your own pieces never fall.", {"2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["", "spear", "b"]}], ["Swaps places with any of his own pieces beside him, even the Wall or the Empress.", {"2,2": ["", "highguard", "w"], "3,2": ["ring swap", "queen", "w"], "2,1": ["ring swap", "wall", "w"], "1,3": ["ring swap", "spear", "w"]}], ["Can't be shot, and nothing behind him can be hit.", {"0,2": ["", "archer", "b"], "2,2": ["xmark", "highguard", "w"], "3,2": ["", "queen", "w"]}]]], ["spear", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "spear", "w"]}], ["Charges 2 squares in any direction, over an empty square.", {"2,2": ["", "spear", "w"], "0,0": ["dot"], "0,2": ["dot"], "0,4": ["dot"], "2,0": ["dot"], "2,4": ["dot"], "4,0": ["dot"], "4,2": ["dot"], "4,4": ["dot"]}], ["Charging into a piece pushes it 1 square on, and he takes its square.", {"3,2": ["", "spear", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Pushes 1 piece beside him, friend or enemy, any direction.", {"2,2": ["", "spear", "w"], "1,3": ["ring", "infantry", "b"], "2,1": ["ring", "archer", "w"]}]]], ["archer", [["Steps 1 square, any direction.", {"4,2": ["", "archer", "w"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Shoots any distance, straight or diagonal. The enemy hit is pushed 1 square.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "2,0": ["ring shoot", "infantry", "b"]}], ["The piece hit is pinned (outlined in red): it can't move on its next turn.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["xmark"]}], ["Arrows fly over pieces, including your own Walls and Templars.", {"4,2": ["", "archer", "w"], "3,2": ["", "highguard", "w"], "2,2": ["", "infantry", "b"], "0,2": ["ring shoot", "spear", "b"]}], ["Enemy Walls and Templars block arrows.", {"4,2": ["", "archer", "w"], "2,2": ["xmark", "highguard", "b"], "0,2": ["", "queen", "b"], "2,0": ["xmark", "wall", "b"]}], ["Can't hit another Archer. A piece with something right behind it isn't pushed, but is still pinned.", {"4,2": ["", "archer", "w"], "1,2": ["xmark", "archer", "b"], "3,1": ["ring shoot", "spear", "b"], "2,0": ["", "infantry", "b"]}]]], ["gargoyle", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "gargoyle", "w"]}], ["Jumps over 1 piece beside him to the empty square behind it.", {"2,2": ["", "gargoyle", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"], "2,3": ["", "spear", "w"], "2,4": ["dot"]}], ["Pulls a piece: he steps back and it takes his square.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "3,2": ["dot"]}], ["Pushes only his own pieces, never enemies.", {"2,2": ["", "gargoyle", "w"], "2,3": ["ring", "spear", "w"], "2,1": ["xmark", "infantry", "b"]}], ["On an edge with no room behind, he drags an enemy over the cliff with him.", {"0,0": ["", "", "", "gap"], "0,1": ["", "", "", "gap"], "0,2": ["", "", "", "gap"], "0,3": ["", "", "", "gap"], "0,4": ["", "", "", "gap"], "1,2": ["", "gargoyle", "w"], "2,2": ["ring pull", "queen", "b"]}]]], ["wall", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "wall", "w"]}], ["Enemies can never move it.", {"2,2": ["xmark", "wall", "w"], "1,2": ["", "spear", "b"]}], ["Your pieces can push it; a Gargoyle can pull it.", {"2,2": ["ring", "wall", "w"], "3,2": ["", "infantry", "w"], "1,2": ["dot"]}]]], ["infantry", [["Steps 1 square, forward only.", {"2,2": ["", "infantry", "w"], "1,2": ["dot"]}], ["Pushes any piece beside him, friend or enemy, any direction.", {"2,2": ["", "infantry", "w"], "1,3": ["ring", "spear", "b"], "2,1": ["ring", "archer", "b"], "3,2": ["ring", "gargoyle", "w"]}], ["Can't push an enemy Wall.", {"2,2": ["", "infantry", "w"], "1,2": ["xmark", "wall", "b"]}]]]];
+  var GUIDE = [["queen", [["Never moves on her own.", {"2,2": ["", "queen", "w"]}], ["When the enemy could throw her off next turn, her square turns red: you're cornered. Save her with your other pieces.", {"2,2": ["", "queen", "w", "red"], "2,1": ["", "spear", "b"], "3,2": ["", "highguard", "w"]}], ["Your pieces can push, pull or swap her, but never off the edge.", {"2,2": ["ring swap", "queen", "w"], "3,2": ["", "highguard", "w"]}]]], ["highguard", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "highguard", "w"]}], ["Pushes a row of up to 3 pieces, any direction. Your own pieces never fall.", {"2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["", "spear", "b"]}], ["Swaps places with any of his own pieces beside him, even the Wall or the Empress.", {"2,2": ["", "highguard", "w"], "3,2": ["ring swap", "queen", "w"], "2,1": ["ring swap", "wall", "w"], "1,3": ["ring swap", "spear", "w"]}], ["Can't be shot, and nothing behind him can be hit.", {"0,2": ["", "archer", "b"], "2,2": ["xmark", "highguard", "w"], "3,2": ["", "queen", "w"]}]]], ["spear", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "spear", "w"]}], ["Charges 2 squares in any direction, over an empty square.", {"2,2": ["", "spear", "w"], "0,0": ["dot"], "0,2": ["dot"], "0,4": ["dot"], "2,0": ["dot"], "2,4": ["dot"], "4,0": ["dot"], "4,2": ["dot"], "4,4": ["dot"]}], ["Charging into a piece pushes it 1 square on, and he takes its square.", {"3,2": ["", "spear", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Pushes 1 piece beside him, friend or enemy, any direction.", {"2,2": ["", "spear", "w"], "1,3": ["ring", "infantry", "b"], "2,1": ["ring", "archer", "w"]}]]], ["archer", [["Steps 1 square, any direction.", {"4,2": ["", "archer", "w"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Shoots any distance, straight or diagonal. The enemy hit is pushed 1 square.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "2,0": ["ring shoot", "infantry", "b"]}], ["The piece hit is pinned (outlined in red): it can't move on its next turn.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["xmark"]}], ["Arrows fly over pieces, including your own Walls and Templars.", {"4,2": ["", "archer", "w"], "3,2": ["", "highguard", "w"], "2,2": ["", "infantry", "b"], "0,2": ["ring shoot", "spear", "b"]}], ["Enemy Walls and Templars block arrows.", {"4,2": ["", "archer", "w"], "2,2": ["xmark", "highguard", "b"], "0,2": ["", "queen", "b"], "2,0": ["xmark", "wall", "b"]}], ["A piece with something right behind it isn't pushed, but is still pinned.", {"4,2": ["", "archer", "w"], "3,1": ["ring shoot", "spear", "b"], "2,0": ["", "infantry", "b"]}]]], ["gargoyle", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "gargoyle", "w"]}], ["Pulls a piece: he steps back and it takes his square.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "3,2": ["dot"]}], ["On an edge with no room behind, he drags an enemy over the cliff with him.", {"0,0": ["", "", "", "gap"], "0,1": ["", "", "", "gap"], "0,2": ["", "", "", "gap"], "0,3": ["", "", "", "gap"], "0,4": ["", "", "", "gap"], "1,2": ["", "gargoyle", "w"], "2,2": ["ring pull", "queen", "b"]}]]], ["wall", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "wall", "w"]}], ["Enemies can never move it.", {"2,2": ["xmark", "wall", "w"], "1,2": ["", "spear", "b"]}], ["Your pieces can push it; a Gargoyle can pull it.", {"2,2": ["ring", "wall", "w"], "3,2": ["", "infantry", "w"], "1,2": ["dot"]}]]], ["infantry", [["Steps 1 square, forward only.", {"2,2": ["", "infantry", "w"], "1,2": ["dot"]}], ["Pushes any piece beside him, friend or enemy, any direction.", {"2,2": ["", "infantry", "w"], "1,3": ["ring", "spear", "b"], "2,1": ["ring", "archer", "b"], "3,2": ["ring", "gargoyle", "w"]}]]]];
   function guideMini(m) {
     var cells = "";
     for (var r = 0; r < 5; r++) {
