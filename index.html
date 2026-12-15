@@ -510,7 +510,6 @@
     <p id="overText"></p>
     <button type="button" id="overAgain">Play again</button>
     <button type="button" id="overReview">Review the game</button>
-    <button type="button" id="overMain">Main menu</button>
   </div>
 </div>
 <div id="menuShade" hidden></div>
@@ -3393,7 +3392,7 @@ if (typeof document !== "undefined") {
     document.getElementById("titleScreen").hidden = false;
   }
   document.getElementById("mainMenuBtn").addEventListener("click", toMainMenu);
-  document.getElementById("overMain").addEventListener("click", toMainMenu);
+
   /* Actions close the menu; toggles (mode, clock, music, sound) stay open
      so you can see the new setting. */
   ["restart", "howto", "movesBtn", "setup", "sim"].forEach(function (id) {
