@@ -67,3 +67,4 @@ Templar swaps with any of his own adjacent pieces (Wall and Empress included, ne
 **Brain + openings (Dec 15):** 3 new features (pinned pieces, enemies touching an Empress, middle 3x3 control; FEAT_N=25). A new training round didn't beat round 4 (190-208), so round 4 weights stay (new features at 0). Opening explorer (openings.js, 6 games per move, noisy) -> brains/openings.json; computer (Black) now replies from a small opening book to White's 3 best-tested first moves.
 
 **Archer simplified (Dec 15):** the arrow stops at the first piece in its line. Enemy hit: pushed 1 (or pinned in place if blocked) and pinned. Walls and Templars can't be shot. Archers CAN hit Archers (the front rank blocks opening shots). Fading arrow trail. Sim 200: W53/B47, avg 72 moves.
+Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop (>=1000px wide): two-column layout, big board on the left. Sim 200: W51/B48, avg 79 moves.
