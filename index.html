@@ -459,14 +459,20 @@
   .piece.pinned svg { animation: pinIn 0.2s ease-out both; animation-delay: var(--pin-delay, 0ms);
     filter: drop-shadow(3px 0 0 #e02020) drop-shadow(-3px 0 0 #e02020) drop-shadow(0 3px 0 #e02020) drop-shadow(0 -3px 0 #e02020); }
   @keyframes pinIn { from { filter: none; } to { filter: drop-shadow(3px 0 0 #e02020) drop-shadow(-3px 0 0 #e02020) drop-shadow(0 3px 0 #e02020) drop-shadow(0 -3px 0 #e02020); } }
-  /* Under the board, in a fixed-height strip so nothing ever moves. */
-  #saga { height: 3.2em; margin: 6px 4px 0; pointer-events: none; text-align: center; padding: 0 6px;
-    display: flex; align-items: center; justify-content: center; color: #ebecd0;
-    font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 16px; line-height: 1.35;
-    opacity: 0; transform: translateY(-6px); transition: opacity 0.35s ease, transform 0.35s ease; }
-  #saga b { font-style: normal; color: #f07818; font-family: inherit; }
-  #saga.show { opacity: 1; transform: none; }
-  @media (prefers-reduced-motion: reduce) { #saga { transition: none; } }
+  /* Online chat, under the board. */
+  #chat { margin: 8px 4px 0; display: flex; flex-direction: column; gap: 6px; }
+  #chat[hidden] { display: none; }
+  #chatLog { height: 7.5em; overflow-y: auto; background: #262421; border-radius: 6px; padding: 6px 8px;
+    font-size: 14px; line-height: 1.4; color: #ebecd0; }
+  .chatLine b { color: #81b64c; font-weight: 700; }
+  .chatLine.mine b { color: #bababa; }
+  .chatLine.sys { color: #8b8987; font-style: italic; }
+  #chatForm { display: flex; gap: 6px; }
+  #chatIn { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 6px;
+    border: 2px solid #3c3a37; background: #262421; color: #fff; }
+  #chatIn:focus { outline: none; border-color: #81b64c; }
+  #chatForm button { font: inherit; font-weight: 700; padding: 8px 14px; border: 0; border-radius: 6px;
+    background: #81b64c; color: #fff; cursor: pointer; }
   /* Desktop: big board on the left, game info on the right. */
   @media (min-width: 1000px) and (min-height: 600px) {
     main { max-width: none; display: grid; justify-content: center; column-gap: 32px; align-content: start;
@@ -474,7 +480,7 @@
       grid-auto-rows: min-content; padding-top: 16px; }
     main > * { grid-column: 2; }
     main > #board { grid-column: 1; grid-row: 1 / span 30; }
-    #saga { height: auto; min-height: 4.5em; justify-content: flex-start; text-align: left; }
+    #chatLog { height: 12em; }
     #nav { text-align: left; }
   }
 </style>
@@ -588,7 +594,6 @@
   <button type="button" id="music">Music: off</button>
   <button type="button" id="sound">Sound: on</button>
   <button type="button" id="setup">Setup editor: off</button>
-  <button type="button" id="dialogueBtn">Dialogue: on</button>
   <button type="button" id="sim">Balance sim</button>
   <button type="button" id="brainBtn">Brain: built-in</button>
   <input type="file" id="brainFile" accept=".json,application/json" hidden>
@@ -1811,6 +1816,7 @@ if (typeof document !== "undefined") {
     seen[boardKey(board, turn)] = 1;
     render(colorName("w") + " to move",
       watchMode ? "Watching the computer play itself." :
+      remoteTurnNow() ? "Waiting for " + passNames.w + "..." :
       vsComputer ? "Tap a White piece." : colorName("w") + " plays White. Tap a piece.");
     scheduleBot();
   }
@@ -3182,6 +3188,7 @@ if (typeof document !== "undefined") {
   }
   function onlineLeave() {
     var o = online; online = null;
+    chatShow(false);
     if (o) { try { o.close(); } catch (e) {} }
     passNames.w = "Player 1"; passNames.b = "Player 2"; barCache.w = barCache.b = null;
   }
@@ -3242,6 +3249,7 @@ if (typeof document !== "undefined") {
     passNames.w = names.w; passNames.b = names.b;
     if (passNames.w === passNames.b) { passNames.b += " 2"; }
     online.ready = true;
+    chatShow(true);
     onlineScreen.hidden = true;
     document.getElementById("titleScreen").hidden = true;
     vsComputer = false; watchMode = false;
@@ -3253,6 +3261,10 @@ if (typeof document !== "undefined") {
   function onlineData(raw) {
     var m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (!online) { return; }
+    if (m.t === "chat" && online.ready) {
+      chatAdd(passNames[online.myColor === "w" ? "b" : "w"], String(m.text || "").slice(0, 200), false);
+      return;
+    }
     if (m.t === "hello" && online.role === "host") {
       /* The guest repeats hello until it hears back, so answer every time,
          but only start the game once. */
@@ -3301,6 +3313,7 @@ if (typeof document !== "undefined") {
           if (online !== me) { return; }
           me.ready = false; me.send = null;
           render("Opponent left", "The connection closed. Menu > Main menu to start another game.");
+          chatAdd("", "Your opponent left.");
         },
         error: function (type) {
           if (online !== me) { return; }
@@ -3949,193 +3962,38 @@ if (typeof document !== "undefined") {
      tower. Off by default; the button starts it (browsers only allow
      sound after a tap). */
   /* ---- dialogue: a narrator, and the computer's taunts, at big moments ---- */
-  var SAGA = {
- "start": [
-  "The stars are wrong tonight. Begin.",
-  "Something beneath the tower opens one eye.",
-  "The stones remember a language older than kings.",
-  "Two armies. One appetite below.",
-  "The pyre hums a hymn no throat should sing.",
-  "Kneel or fall. The deep does not distinguish.",
-  "The tower was built on something that is still breathing.",
-  "Count your pieces. Something else is counting them too."
- ],
- "fall": [
-  "The dark below has taken a name. It will not give it back.",
-  "Gone into the hungry quiet.",
-  "Something down there caught them. Something always does.",
-  "The abyss swallows. The abyss remembers.",
-  "No splash. No sound. Only a little more hunger, sated.",
-  "They fell past the place where light gives up.",
-  "A soul for the sleeping thing below.",
-  "The void says thank you, in a voice like grinding teeth.",
-  "Down, down, into the mouth that has no bottom.",
-  "The tower sheds them like dead skin."
- ],
- "burn": [
-  "The fire drinks deep.",
-  "It burns in colors that have no names.",
-  "The flame whispers their name backward, and they are unmade.",
-  "Ash, and a scream that keeps echoing after it stops.",
-  "The pyre feeds. The pyre is never full.",
-  "Their shadow stays behind in the flames, waving.",
-  "Something in the fire smiled.",
-  "Burned not to ash, but to nothing at all.",
-  "The smoke spells out a word. Do not read it.",
-  "Kindling for an older god."
- ],
- "pin": [
-  "Held fast by something that is not an arrow.",
-  "The shaft hums. The flesh forgets how to move.",
-  "Nailed to the moment.",
-  "It cannot move. It can only watch.",
-  "Pinned like a specimen.",
-  "The arrow whispers: stay.",
-  "Rooted, as the old trees are rooted.",
-  "Still. Unwillingly still."
- ],
- "charge": [
-  "The spear does not knock. It enters.",
-  "Iron runs ahead of thought.",
-  "A charge like a falling star.",
-  "Two strides, and the world gives way.",
-  "The tip finds the soft place in fate."
- ],
- "shove": [
-  "Three souls moved by one shield, like leaves before a storm.",
-  "The Templar walks, and the line breaks like a tide.",
-  "Faith, heavy as a mountain, pushing.",
-  "A wall of iron and prayer, advancing."
- ],
- "jump": [
-  "Stone wings stir. Something unholy takes flight.",
-  "The gargoyle leaps, as gargoyles should not.",
-  "Over them, silent as a held breath.",
-  "It moves when you are not looking."
- ],
- "swap": [
-  "The guard takes her place. Loyalty, or something stranger.",
-  "Shield in. Sovereign out. The dark is denied, for now.",
-  "A trade the tower allows."
- ],
- "cliff": [
-  "It holds them close and steps into the void.",
-  "A stone embrace, all the way to the bottom.",
-  "The gargoyle returns to the dark it came from, and brings a guest.",
-  "Two fall. Only one was afraid.",
-  "Down together, into the throat of the world."
- ],
- "cornered_you": [
-  "The abyss has noticed your queen.",
-  "She stands at the lip of the endless dark.",
-  "Something is reaching up for her.",
-  "Her name is already being whispered below.",
-  "One push from the hungry quiet.",
-  "The fire leans toward her.",
-  "Save her, or feed her.",
-  "The tower tilts. She is the weight."
- ],
- "cornered_them": [
-  "Their queen trembles at the edge of everything.",
-  "The dark is reaching for their crown.",
-  "One push. The deep is listening.",
-  "She can feel the fire breathing.",
-  "Their sovereign stands on the brink. Give her to the dark."
- ],
- "collapse_warn": [
-  "The stones are dreaming of falling.",
-  "Something beneath the tower is waking. It is hungry for the edges.",
-  "The mortar remembers it was once sand.",
-  "Listen. The outer stones are already praying."
- ],
- "collapse": [
-  "The tower sheds its skin.",
-  "The edge is gone. It was never truly there.",
-  "The dark below swallowed a ring of the world.",
-  "Stone falls upward, into the mouth of the night."
- ],
- "pyre_warn": [
-  "The center smolders."
- ],
- "pyre_lit": [
-  "The pyre is lit."
- ],
- "win": [
-  "The tower is pleased. For now.",
-  "Your crown endures. The deep will wait.",
-  "Victory. Below, something sighs and goes back to sleep.",
-  "The stars realign in your favor.",
-  "You have fed the dark, and kept your queen."
- ],
- "lose": [
-  "Your queen belongs to the deep now.",
-  "The dark has what it wanted.",
-  "She fell into the endless quiet. She is still falling.",
-  "The fire knows her name now.",
-  "Defeat. The tower does not mourn."
- ],
- "bot_gloat": [
-  "Another offering.",
-  "Did you hear it fall? I did.",
-  "The deep thanks you.",
-  "Feed me more.",
-  "Your pieces are so... fragile.",
-  "I can see the edge from here. Can you?",
-  "One less heartbeat on your side.",
-  "The fire is hungry. I am generous."
- ],
- "bot_hurt": [
-  "A sacrifice I permitted.",
-  "It will crawl back up. They always do.",
-  "You feed the dark too. Remember that.",
-  "Hm. The stars allowed that.",
-  "A scratch on an old god.",
-  "I have more. I always have more."
- ],
- "bot_win": [
-  "Your queen screams the whole way down.",
-  "The deep is fed. Come back when you are braver.",
-  "I told the fire your name.",
-  "Again. The tower is patient. So am I."
- ],
- "bot_lose": [
-  "This is not the end. Nothing ends here.",
-  "The deep will remember you.",
-  "Enjoy your crown. It is borrowed.",
-  "I will be waiting at the bottom."
- ]
-};
-  var dialogueOn = true, sagaLast = {}, sagaPly = -99;
-  try { dialogueOn = localStorage.getItem("spyreDialogue") !== "off"; } catch (e) {}
-  var sagaEl = document.createElement("div");
-  sagaEl.id = "saga";
+  /* The old in-game dialogue is gone; say() is kept as a no-op so
+     existing calls stay harmless. */
+  function say() {}
+  /* ---- Online chat: a basic back-and-forth with your opponent ---- */
+  var chatEl = document.createElement("div");
+  chatEl.id = "chat"; chatEl.hidden = true;
+  chatEl.innerHTML = '<div id="chatLog" aria-live="polite"></div>' +
+    '<form id="chatForm" autocomplete="off"><input id="chatIn" maxlength="200" placeholder="Message your opponent" aria-label="Chat message">' +
+    '<button type="submit">Send</button></form>';
   var navEl0 = document.getElementById("nav");
-  navEl0.parentNode.insertBefore(sagaEl, navEl0.nextSibling);
-  var sagaTimer = null;
-  function say(key, major, speaker) {
-    if (!dialogueOn || setupMode || viewIndex !== null) { return; }
-    if (!major && ply - sagaPly < 3) { return; }
-    var list = SAGA[key];
-    if (!list) { return; }
-    var pick, tries = 0;
-    do { pick = list[Math.floor(Math.random() * list.length)]; tries++; }
-    while (sagaLast[key] && sagaLast[key].indexOf(pick) >= 0 && tries < 12);
-    sagaLast[key] = (sagaLast[key] || []).concat([pick]).slice(-Math.min(4, list.length - 1));
-    sagaPly = ply;
-    sagaEl.innerHTML = "";
-    if (speaker) { var b = document.createElement("b"); b.textContent = speaker + ": "; sagaEl.appendChild(b); }
-    sagaEl.appendChild(document.createTextNode(pick));
-    sagaEl.classList.remove("show"); void sagaEl.offsetWidth; sagaEl.classList.add("show");
-    clearTimeout(sagaTimer);
-    sagaTimer = setTimeout(function () { sagaEl.classList.remove("show"); }, 3400);
+  navEl0.parentNode.insertBefore(chatEl, navEl0.nextSibling);
+  var chatLog = document.getElementById("chatLog"), chatIn = document.getElementById("chatIn");
+  function chatAdd(who, text, mine) {
+    var line = document.createElement("div");
+    line.className = "chatLine" + (mine ? " mine" : who ? "" : " sys");
+    if (who) { var b = document.createElement("b"); b.textContent = who + ": "; line.appendChild(b); }
+    line.appendChild(document.createTextNode(text));
+    chatLog.appendChild(line);
+    while (chatLog.children.length > 60) { chatLog.removeChild(chatLog.firstChild); }
+    chatLog.scrollTop = chatLog.scrollHeight;
   }
-  var dialogueBtn = document.getElementById("dialogueBtn");
-  dialogueBtn.textContent = "Dialogue: " + (dialogueOn ? "on" : "off");
-  dialogueBtn.addEventListener("click", function () {
-    dialogueOn = !dialogueOn;
-    dialogueBtn.textContent = "Dialogue: " + (dialogueOn ? "on" : "off");
-    try { localStorage.setItem("spyreDialogue", dialogueOn ? "on" : "off"); } catch (e) {}
-    if (!dialogueOn) { sagaEl.classList.remove("show"); }
+  function chatShow(on) {
+    chatEl.hidden = !on;
+    if (on) { chatLog.innerHTML = ""; chatAdd("", "Chat with your opponent here."); }
+  }
+  document.getElementById("chatForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var text = chatIn.value.trim().slice(0, 200);
+    if (!text || !online || !online.ready) { return; }
+    onlineSend({ t: "chat", text: text });
+    chatAdd(passNames[online.myColor], text, true);
+    chatIn.value = "";
   });
   var musicEl = document.getElementById("music");
   var audio = null;
