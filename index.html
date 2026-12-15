@@ -414,8 +414,9 @@
   .piece.pinned svg { animation: pinIn 0.2s ease-out both; animation-delay: var(--pin-delay, 0ms);
     filter: drop-shadow(1.5px 0 0 #d62b2b) drop-shadow(-1.5px 0 0 #d62b2b) drop-shadow(0 1.5px 0 #d62b2b) drop-shadow(0 -1.5px 0 #d62b2b); }
   @keyframes pinIn { from { filter: none; } to { filter: drop-shadow(1.5px 0 0 #d62b2b) drop-shadow(-1.5px 0 0 #d62b2b) drop-shadow(0 1.5px 0 #d62b2b) drop-shadow(0 -1.5px 0 #d62b2b); } }
-  #saga { position: absolute; z-index: 25; pointer-events: none; text-align: center; padding: 10px 14px;
-    background: rgba(20, 18, 16, 0.86); color: #ebecd0; border: 2px solid #ebecd0; border-radius: 4px;
+  /* Under the board, in a fixed-height strip so nothing ever moves. */
+  #saga { height: 3.2em; margin: 6px 4px 0; pointer-events: none; text-align: center; padding: 0 6px;
+    display: flex; align-items: center; justify-content: center; color: #ebecd0;
     font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 16px; line-height: 1.35;
     opacity: 0; transform: translateY(-6px); transition: opacity 0.35s ease, transform 0.35s ease; }
   #saga b { font-style: normal; color: #f07818; font-family: inherit; }
@@ -3452,7 +3453,8 @@ if (typeof document !== "undefined") {
   try { dialogueOn = localStorage.getItem("spyreDialogue") !== "off"; } catch (e) {}
   var sagaEl = document.createElement("div");
   sagaEl.id = "saga";
-  document.body.appendChild(sagaEl);
+  var navEl0 = document.getElementById("nav");
+  navEl0.parentNode.insertBefore(sagaEl, navEl0.nextSibling);
   var sagaTimer = null;
   function say(key, major, speaker) {
     if (!dialogueOn || setupMode || viewIndex !== null) { return; }
@@ -3464,10 +3466,6 @@ if (typeof document !== "undefined") {
     while (sagaLast[key] && sagaLast[key].indexOf(pick) >= 0 && tries < 12);
     sagaLast[key] = (sagaLast[key] || []).concat([pick]).slice(-Math.min(4, list.length - 1));
     sagaPly = ply;
-    var r = boardEl.getBoundingClientRect();
-    sagaEl.style.left = (r.left + 10) + "px";
-    sagaEl.style.width = (r.width - 20) + "px";
-    sagaEl.style.top = (r.top + window.scrollY + 10) + "px";
     sagaEl.innerHTML = "";
     if (speaker) { var b = document.createElement("b"); b.textContent = speaker + ": "; sagaEl.appendChild(b); }
     sagaEl.appendChild(document.createTextNode(pick));
