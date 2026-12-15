@@ -94,7 +94,7 @@
   #overText { margin: 0 0 22px; font-size: 14px; line-height: 1.45; color: #444; }
   #overAgain { width: 100%; font: inherit; font-size: 20px; font-weight: 700; padding: 18px;
     background: #000; color: #fff; border: 0; cursor: pointer; }
-  #overReview { margin-top: 10px; font: inherit; font-size: 14px; background: none; border: 0;
+  #overReview, #overMain { margin-top: 10px; font: inherit; font-size: 14px; background: none; border: 0;
     text-decoration: underline; padding: 10px; cursor: pointer; color: #000; }
   /* Menu: a bottom sheet of big rows. */
   #menuShade { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,0.3); }
@@ -348,7 +348,7 @@
   #menuSheet, #overCard, .howto, #howto { background: #262421; color: #fff; border-color: #262421; }
   #menuSheet button { color: #fff; }
   #overPlay, #overCard button:first-of-type { background: #81b64c; color: #fff; }
-  #overReview { color: #bababa; }
+  #overReview, #overMain { color: #bababa; }
   .clock { background: #262421; color: #bababa; border-color: #262421; }
   .pbar.active .clock { background: #fff; color: #262421; border-color: #fff; }
   #movesPanel .mv.on { background: #fff; color: #262421; }
@@ -509,10 +509,12 @@
     <p id="overText"></p>
     <button type="button" id="overAgain">Play again</button>
     <button type="button" id="overReview">Review the game</button>
+    <button type="button" id="overMain">Main menu</button>
   </div>
 </div>
 <div id="menuShade" hidden></div>
 <div id="menuSheet" hidden role="dialog" aria-label="Menu">
+  <button type="button" id="mainMenuBtn">Main menu (mode and formation)</button>
   <button type="button" id="restart">New game</button>
   <button type="button" id="howto">How to play</button>
   <button type="button" id="movesBtn">Move list</button>
@@ -3301,6 +3303,15 @@ if (typeof document !== "undefined") {
     menuSheet.hidden = !open; menuShade.hidden = !open;
   });
   menuShade.addEventListener("click", closeMenu);
+  /* Back to the title screen to pick a mode and formation. */
+  function toMainMenu() {
+    closeMenu();
+    document.getElementById("overShade").hidden = true;
+    var fs = document.getElementById("formSel"); if (fs) { fs.value = FORMATION_ID; fs.dispatchEvent(new Event("change")); }
+    document.getElementById("titleScreen").hidden = false;
+  }
+  document.getElementById("mainMenuBtn").addEventListener("click", toMainMenu);
+  document.getElementById("overMain").addEventListener("click", toMainMenu);
   /* Actions close the menu; toggles (mode, clock, music, sound) stay open
      so you can see the new setting. */
   ["restart", "howto", "movesBtn", "setup", "sim"].forEach(function (id) {
