@@ -81,3 +81,10 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Formations picker on the title screen: Iron Crown (classic), Ember Gate (12 pieces), Wolf Pack (4 Spears), Falling Star (trial Comet), Haunted Keep (trial Wraith that freezes enemies straight beside it). Saved in localStorage "spyreFormation".
 - Online play (room codes): PeerJS 1.5.4 from jsDelivr, peer id "spyre-room-CODE"; host = White and picks the formation. Moves sent as index into playableMoves(board, turn, seen). Invite link ?room=CODE. Test without internet: two tabs with ?localnet (BroadcastChannel).
 - Dec 15 simplification: Templars can be shot and push max 2 (never a row with a Wall); Walls can be pushed/pulled by anyone, can't push, stop arrows; Archers only pin (no push); Gargoyle "dive" = edge/gap/pyre right behind him; no Wraith ward; promotion off (PROMOTION=false); repetition rule hidden from How to Play; formation picker hidden, Wraith formation is standard. Sims: W 51.5 / B 45 / D 3.5, ~53 moves.
+
+## Dec 15: one verb per piece, and your army
+- Spear and Vanguard merged into the **Vanguard** (Vanguard icon): moves 1 or 2 in a straight line, any direction; runs into a piece and shoves it 1. 4 per side (front row: Vanguard, Archer, Vanguard, Wall, Vanguard, Archer, Vanguard). Code: the "infantry" type uses the old Spear moves; the "spear" type is unused.
+- Templar only swaps (any adjacent own piece, Empress and Wall included). No pushing.
+- Gargoyle's edge pull is now called **Sacrifice** (was Dive).
+- Sims, 100 games each: old rules 51/48/1, 56 moves each; new 53/47/0, 38 moves each. 2-Vanguard variant tested and rejected (44/52/4, 44 moves). Raising the computer's Vanguard values gave 61/37 in one run, so the AI values were left as tested.
+- Your army: player names the Empress (prompt on first launch, Menu > Your army); other pieces get generated names. Piece ids "f"/"b"+column ride on the piece objects. Per-piece kills / sacrifices / falls and games/wins in localStorage "spyre_army_v1"; counted only vs computer and online; undo restores them. Online sends names in hello/start ("army").

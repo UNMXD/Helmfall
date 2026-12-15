@@ -238,11 +238,21 @@
   #moreBar button:disabled { opacity: 0.35; text-decoration: none; cursor: default; }
   /* How to play: a full-screen sheet over the game, so the board never
      moves. Each piece opens to a small diagram of what it can do. */
-  #howtoPanel {
+  #howtoPanel, #armyPanel {
     position: fixed; inset: 0; z-index: 20; background: #fff;
     overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
-  #howtoPanel[hidden] { display: none; }
+  #howtoPanel[hidden], #armyPanel[hidden] { display: none; }
+  #armyPanel { color: #000; z-index: 60; }
+  .army-q { display: flex; gap: 10px; align-items: center; margin: 6px 0 4px; }
+  .army-q input { flex: 1; font: inherit; font-size: 18px; padding: 8px 10px; border: 1px solid #999; border-radius: 6px; }
+  .army-rec { color: #555; margin: 0 0 12px; }
+  .army-list { list-style: none; padding: 0; margin: 0; }
+  .army-list li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #ddd; }
+  .army-list .ico { position: relative; width: 34px; height: 34px; flex: none; }
+  .army-list .ico .piece { inset: 0; }
+  .army-list b { display: block; font-size: 15px; }
+  .army-list small { color: #555; font-size: 12.5px; }
   .howto-in { max-width: 560px; margin: 0 auto; padding: 14px 14px 40px;
     font-size: 14px; line-height: 1.5; }
   .howto-top { display: flex; justify-content: space-between; align-items: baseline;
@@ -588,6 +598,7 @@
   <button type="button" id="mainMenuBtn">Main menu</button>
   <button type="button" id="restart">New game</button>
   <button type="button" id="howto">How to play</button>
+  <button type="button" id="armyBtn">Your army</button>
   <button type="button" id="movesBtn">Move list</button>
   <button type="button" id="mode">Mode: vs computer</button>
   <button type="button" id="clockBtn">Clock: off</button>
@@ -597,6 +608,15 @@
   <button type="button" id="sim">Balance sim</button>
   <button type="button" id="brainBtn">Brain: built-in</button>
   <input type="file" id="brainFile" accept=".json,application/json" hidden>
+</div>
+<div id="armyPanel" hidden role="dialog" aria-label="Your army">
+  <div class="howto-in">
+    <p class="howto-top"><b id="armyTitle">Your army</b> <button type="button" id="armyClose">done</button></p>
+    <label for="empressName">Your Empress's name</label>
+    <div class="army-q"><input id="empressName" maxlength="16" autocomplete="off" spellcheck="false"></div>
+    <p class="army-rec" id="armyRec"></p>
+    <ul class="army-list" id="armyList"></ul>
+  </div>
 </div>
 <div id="howtoPanel" hidden role="dialog" aria-label="How to play">
   <div class="howto-in">
@@ -626,7 +646,7 @@
     <h3 class="ht">The pyre and the crumbling tower</h3>
     <ul class="htips">
       <li>The corner gaps are drops: nothing can step in, but pushed pieces fall in.</li>
-      <li>The <b>center square is a burning pyre</b> from the start. Nothing can step in; anything pushed in burns. Gargoyles can jump over it, or dive in and drag an enemy with them.</li>
+      <li>The <b>center square is a burning pyre</b> from the start. Nothing can step in; anything pushed in burns. Gargoyles can jump over it, or Sacrifice themselves into it and drag an enemy in.</li>
       <li><b>Right after White's 20th move</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. They're striped, with a growing rumble, for the 5 moves before.</li>
       <li>If both Empresses fall together, whoever moved last loses.</li>
       <li>Burn the enemy Empress, or push her off an edge, to win.</li>
@@ -639,7 +659,7 @@
     <ul class="htips">
       <li>Keep pieces around your Empress.</li>
       <li>Pieces next to the pyre are one push from burning.</li>
-      <li>Templars, Gargoyles and Archers are worth the most.</li>
+      <li>Templars can swap your Empress out of danger.</li>
       <li>Keep your Empress away from both the edges and the pyre.</li>
     </ul>
     <div id="markerKey"></div>
@@ -728,7 +748,7 @@ var FORMATIONS = [
     front: [null, "spear", "infantry", "spear", "wall", "spear", "infantry", "spear", null] },
   { id: "haunt", name: "Haunted Keep", desc: "The standard formation.",
     back: [null, "gargoyle", "wraith", "highguard", "queen", "highguard", "wraith", "gargoyle", null],
-    front: [null, "spear", "archer", "infantry", "wall", "infantry", "archer", "spear", null] }
+    front: [null, "infantry", "archer", "infantry", "wall", "infantry", "archer", "infantry", null] }
 ];
 var FORMATION_ID = "haunt";
 function setFormation(id) {
@@ -759,8 +779,8 @@ function initialBoard() {
   [["w", 6, 7], ["b", 2, 1]].forEach(function (s) {
     var col = s[0], front = s[1], back = s[2];
     for (var c = 0; c < 9; c++) {
-      if (GUARD_ROW[c]) { board[front][c] = { type: GUARD_ROW[c], color: col }; }
-      if (BACK_ROW[c]) { board[back][c] = { type: BACK_ROW[c], color: col }; }
+      if (GUARD_ROW[c]) { board[front][c] = { type: GUARD_ROW[c], color: col, id: "f" + c }; }
+      if (BACK_ROW[c]) { board[back][c] = { type: BACK_ROW[c], color: col, id: "b" + c }; }
     }
   });
   return board;
@@ -793,7 +813,7 @@ function baseMoves(board, color) {
          can push only straight forward, into an empty square, never
          off the board. Sideways or back it moves only by pushing an
          adjacent enemy. */
-      if (p.type === "infantry") {
+      if (p.type === "infantry" && false) { /* old Vanguard; now moves like the Spear did */
         var fwdI = color === "w" ? -1 : 1;
         /* Steps 1 square straight: forward, back, left or right, so he
            can step off a ring before it falls. */
@@ -850,7 +870,7 @@ function baseMoves(board, color) {
         /* Spear: 1 square any direction, or a 2-square charge on a
            diagonal over an empty square. The straight step lets him
            change square color, so he can reach any square. */
-        if (p.type === "spear" &&
+        if ((p.type === "spear" || p.type === "infantry") &&
             inside(r + dr, c + dc) && !isCorner(r + dr, c + dc) && !board[r + dr][c + dc]) {
           addStep(r + dr * 2, c + dc * 2);
           /* Charge attack: a piece 2 squares away on the diagonal is
@@ -922,6 +942,7 @@ function baseMoves(board, color) {
         if (p.type === "highguard" && target.color === color) {
           moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "swap" });
         }
+        if (p.type === "highguard") { continue; } /* Templar only swaps */
         /* Own Wall: any friendly piece except the Empress (who never
            moves) can push its own adjacent Wall 1 square directly away
            into an empty square, never off the board, advancing into
@@ -951,7 +972,7 @@ function baseMoves(board, color) {
             moves.push({ fromR: r, fromC: c, toR: retreatR, toC: retreatC,
                          kind: "pull", targetR: tr, targetC: tc });
           } else if (drop(retreatR, retreatC) && target.color !== color) {
-            /* Dive: with an edge, a gap or the pyre right behind him, he
+            /* Sacrifice: with an edge, a gap or the pyre right behind him, he
                goes down and drags the enemy with him. */
             /* ...or with the pyre right behind him: he dives into the fire
                and drags the enemy in with him. */
@@ -1200,7 +1221,7 @@ function simEmpressThreat(board, q, qcolor) {
     /* Attacker on the (dr,dc) side pushes her the other way. */
     var a1 = at(q.r + dr, q.c + dc);
     if (a1 && a1.color === foe) {
-      if (a1.type === "spear" || a1.type === "infantry" || a1.type === "highguard") { hit(-dr, -dc, 1); }
+      if (a1.type === "spear" || a1.type === "infantry") { hit(-dr, -dc, 1); }
       /* Gargoyle on the edge, no room behind him: he can drag her over. */
       if (a1.type === "gargoyle" && edgeDist(q.r + dr, q.c + dc) === 0) {
         var gr = q.r + 2 * dr, gc = q.c + 2 * dc;
@@ -1214,7 +1235,7 @@ function simEmpressThreat(board, q, qcolor) {
       n++; rr += dr; rc += dc;
     }
     var tp = at(rr, rc);
-    if (!blocked && n >= 2 && tp && tp.type === "highguard" && tp.color === foe) { hit(-dr, -dc, 1); }
+    if (false) { hit(-dr, -dc, 1); }
     /* Archer: the arrow stops at the first piece in the line. */
     var ar = q.r + dr, ac = q.c + dc;
     while (inside(ar, ac)) {
@@ -1804,7 +1825,8 @@ if (typeof document !== "undefined") {
     if (typeof BOT_NAMES !== "undefined") {
       botName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
     }
-    RING = 0; ply = 0; moveLog = [];
+    RING = 0; ply = 0; moveLog = []; gameCounted = false;
+    rivalNames = genNames("");
     resetClock();
     board = initialBoard();
     turn = "w";
@@ -1828,6 +1850,115 @@ if (typeof document !== "undefined") {
   function colorName(color) {
     if (!vsComputer && !setupMode) { return passNames[color]; }
     return color === "w" ? "White" : "Black";
+  }
+
+
+  /* ---- Your army: you name your Empress; everyone else gets a name of
+     their own and keeps a record across games. Cosmetic only. ---- */
+  var NAME_POOL = {
+    infantry: ["Aldric", "Bram", "Cedric", "Doran", "Edric", "Fenn", "Garrick", "Hale", "Ivo", "Jory", "Leof", "Marek", "Osric", "Perrin", "Roderic", "Soren", "Tobin", "Ulric", "Wystan", "Corwin"],
+    archer: ["Maren", "Wren", "Tamsin", "Ysolde", "Linnet", "Elspeth", "Rook", "Ashe", "Faye", "Brisa"],
+    highguard: ["Brother Anselm", "Brother Benedict", "Sister Agathe", "Brother Cuthbert", "Sister Hildred", "Brother Odo", "Sister Ermengarde", "Brother Ambrose"],
+    gargoyle: ["Vesk", "Grul", "Skarn", "Morth", "Kragg", "Thrass", "Gorrok", "Snarl", "Vul", "Brakka"],
+    wraith: ["Vael", "Morrow", "Ashgrave", "Ysmay", "Corvane", "Lirien", "Sorrow", "Nyx"],
+    wall: ["Grimhold", "Ironside", "Old Stone", "Bulwark", "Thornwall", "Hearthguard"],
+    queen: ["Aveline", "Seraphine", "Rowena", "Morwen", "Isabeau", "Gwenllian", "Aelith", "Sabine"]
+  };
+  var ARMY_KEY = "spyre_army_v1";
+  function armySlots() {
+    var out = [];
+    [[BACK_ROW, "b"], [GUARD_ROW, "f"]].forEach(function (row) {
+      for (var c = 0; c < 9; c++) { if (row[0][c]) { out.push({ id: row[1] + c, type: row[0][c] }); } }
+    });
+    return out;
+  }
+  function genNames(empress) {
+    var used = {}, names = {};
+    armySlots().forEach(function (sl) {
+      var pool = NAME_POOL[sl.type] || NAME_POOL.infantry, n, tries = 0;
+      do { n = pool[Math.floor(Math.random() * pool.length)]; } while (used[n] && ++tries < 40);
+      used[n] = true; names[sl.id] = sl.type === "queen" ? (empress || n) : n;
+    });
+    return names;
+  }
+  var army = null;
+  try { army = JSON.parse(localStorage.getItem(ARMY_KEY) || "null"); } catch (e) { army = null; }
+  if (!army || !army.names) { army = { empress: "", names: genNames(""), stats: {}, games: 0, wins: 0 }; }
+  armySlots().forEach(function (sl) { if (!army.names[sl.id]) { army.names[sl.id] = genNames("")[sl.id]; } });
+  function saveArmy() { try { localStorage.setItem(ARMY_KEY, JSON.stringify(army)); } catch (e) {} }
+  function myArmyNames() {
+    var n = Object.assign({}, army.names);
+    var q = armySlots().filter(function (sl) { return sl.type === "queen"; })[0];
+    if (q && army.empress) { n[q.id] = army.empress; }
+    return n;
+  }
+  var rivalNames = genNames("");
+  /* Which side is yours (for names and records). */
+  function myColor() {
+    if (setupMode) { return null; }
+    if (online && online.ready) { return online.myColor; }
+    if (vsComputer) { return watchMode ? null : "w"; }
+    return "w";
+  }
+  function keepsRecord() { return !setupMode && !(vsComputer && watchMode) && (vsComputer || (online && online.ready)); }
+  function sideNames(color) {
+    if (online && online.ready) { return color === online.myColor ? myArmyNames() : (online.oppArmy || rivalNames); }
+    return color === myColor() ? myArmyNames() : rivalNames;
+  }
+  function pName(p) {
+    if (!p) { return ""; }
+    var n = p.id ? sideNames(p.color)[p.id] : "";
+    if (!n) { return colorName(p.color) + " " + NAME[p.type]; }
+    return p.type === "queen" ? "Empress " + n : n;
+  }
+  function pStats(p) {
+    if (!p || !p.id || p.color !== myColor()) { return null; }
+    return army.stats[p.id] || (army.stats[p.id] = { k: 0, f: 0, s: 0 });
+  }
+  function statLine(st) {
+    if (!st) { return ""; }
+    var bits = [st.k + (st.k === 1 ? " kill" : " kills")];
+    if (st.s) { bits.push(st.s + (st.s === 1 ? " sacrifice" : " sacrifices")); }
+    bits.push(st.f ? "fallen " + st.f + "×" : "never fallen");
+    return bits.join(" · ");
+  }
+  function pieceLabel(p) {
+    var n = pName(p), t = NAME[p.type];
+    var head = p.type === "queen" || n.indexOf(t) >= 0 ? n : n + " the " + t;
+    var st = pStats(p);
+    return head + (st && p.type !== "queen" ? " · " + statLine(st) : "");
+  }
+  function recordFalls(mover, move, fallen, burned, crumbled) {
+    var mine = myColor(); if (!keepsRecord() || !mine) { return; }
+    if (mover && mover.color === mine && move.kind === "sacrifice") { var ms = pStats(mover); ms.s++; ms.f++; }
+    if (fallen && mover && mover.color === mine && fallen.color !== mine) { pStats(mover).k++; }
+    if (fallen && fallen.color === mine) { pStats(fallen).f++; }
+    (crumbled || []).forEach(function (f) { if (f.color === mine) { pStats(f).f++; } });
+    saveArmy();
+  }
+  function fallText(mover, move, fallen, burned) {
+    if (!fallen) { return ""; }
+    if (move.kind === "sacrifice") { return " " + pName(mover) + " sacrificed himself and took " + pName(fallen) + " down with him."; }
+    var verb = move.kind === "shoot" ? " shot " : move.kind === "pull" ? " dragged " : " shoved ";
+    return " " + pName(mover) + verb + pName(fallen) + (burned ? " into the pyre." : " off the edge.");
+  }
+  var gameCounted = false;
+  function countGame(winner) {
+    var mine = myColor();
+    if (gameCounted || !keepsRecord() || !mine) { return; }
+    gameCounted = true; army.games++; if (winner === mine) { army.wins++; }
+    saveArmy();
+  }
+  function cleanArmy(a) {
+    var o = {};
+    armySlots().forEach(function (sl) { if (typeof a[sl.id] === "string") { o[sl.id] = a[sl.id].slice(0, 20); } });
+    return o;
+  }
+  function queenId() { var q = armySlots().filter(function (sl) { return sl.type === "queen"; })[0]; return q ? q.id : ""; }
+  function armySnap() { return JSON.stringify({ stats: army.stats, games: army.games, wins: army.wins, counted: gameCounted }); }
+  function armyRestore(js) {
+    if (!js) { return; }
+    var o = JSON.parse(js); army.stats = o.stats; army.games = o.games; army.wins = o.wins; gameCounted = o.counted; saveArmy();
   }
 
   /* ---- setup editor ---- */
@@ -2369,7 +2500,7 @@ if (typeof document !== "undefined") {
     });
     if (dualSame) { notes.push("double ring = two options"); }
     render(colorName(turn) + " to move",
-      NAME[p.type] + (p.pinned ? ": pinned by an arrow, can't move this turn" : selectedMoves.length ? "" : ": no moves") +
+      pieceLabel(p) + (p.pinned ? ": pinned by an arrow, can't move this turn" : selectedMoves.length ? "" : ": no moves") +
       (extraHint ? " " + extraHint : ""));
   }
 
@@ -2381,14 +2512,15 @@ if (typeof document !== "undefined") {
       if (turn !== online.myColor) { return; }
       onlineSend({ t: "move", i: moveIndex(move), ply: ply });
     }
-    var moverType = board[move.fromR][move.fromC].type;
+    var moverType = board[move.fromR][move.fromC].type, moverPiece = board[move.fromR][move.fromC];
     var fx = planFx(move, board);
     setTimeout(function () { playFx(fx); }, 0);
     undoStack.push({ board: cloneBoard(board), turn: turn, ply: ply, ring: RING,
                    log: moveLog.length,
-                   lastMove: lastMove, seen: Object.assign({}, seen) });
+                   lastMove: lastMove, seen: Object.assign({}, seen), army: armySnap() });
     moveSeq++;
     var result = applyMove(board, move);
+    var moveFallen = result.fallen;
     board = result.board;
     lastMove = move;
     selected = null;
@@ -2397,7 +2529,7 @@ if (typeof document !== "undefined") {
     pendingChoice = null;
     ply++;
     moveLog.push(notate(move, moverType, result.fallen));
-    var crumbleNote = "";
+    var crumbleNote = "", cr = null;
     if (ply % CRUMBLE_EVERY === 0 && RING < MAX_RING && !winnerOf(board)) {
       RING++;
       for (var cr0 = 0; cr0 < 9; cr0++) {
@@ -2408,7 +2540,7 @@ if (typeof document !== "undefined") {
           }
         }
       }
-      var cr = crumble(board);
+      cr = crumble(board);
       board = cr.board;
       seen = {}; /* a new, smaller board: old positions can't recur */
       crumbleNote = "Edge crumbled" + (cr.fallen.length
@@ -2423,6 +2555,7 @@ if (typeof document !== "undefined") {
         /* Both fell together: the player who just moved had the last
            chance to save theirs, so they lose. */
         gameOver = true;
+        recordFalls(moverPiece, move, moveFallen, false, cr.fallen); countGame(opponent(turn));
         playSound(move, true, true, true, moverType);
         render(colorName(opponent(turn)) + " wins",
           "Both Empresses fell with the edge; " + colorName(turn) +
@@ -2443,7 +2576,10 @@ if (typeof document !== "undefined") {
       }
       cueSound("burn");
     }
+    var burnedOne = moveFallen && fx.falls.some(function (f) { return f.burn && f.p === moveFallen; });
+    recordFalls(moverPiece, move, moveFallen, burnedOne, cr ? cr.fallen : null);
     var winner = winnerOf(board);
+    if (winner) { countGame(winner); }
     var nextTurn = opponent(turn), nextKey = boardKey(board, nextTurn);
     var seenNext = Object.assign({}, seen);
     seenNext[nextKey] = (seenNext[nextKey] || 0) + 1;
@@ -2478,12 +2614,12 @@ if (typeof document !== "undefined") {
       gameOver = true;
       var burned = fx.falls.some(function (f) { return f.burn && f.p && f.p.type === "queen"; });
       if (burned) {
-        render("Empress burned!", colorName(winner) + " wins. " + colorName(opponent(winner)) +
-          "'s Empress burned on the pyre. Tap restart to play again.");
+        render("Empress burned!", colorName(winner) + " wins. " + pName(moveFallen || { type: "queen", color: opponent(winner) }) +
+          " burned on the pyre." + (moverPiece && move.kind !== "sacrifice" ? " " + pName(moverPiece) + " threw her in." : "") + " Tap restart to play again.");
       } else {
         render(colorName(winner) + " wins",
-          colorName(opponent(winner)) + " Empress fell" +
-          (crumbleNote ? " with the edge" : "") + ". Tap restart to play again.");
+          (crumbleNote ? pName({ type: "queen", color: opponent(winner), id: queenId() }) + " fell with the edge." :
+           fallText(moverPiece, move, moveFallen, false).trim()) + " Tap restart to play again.");
       }
       return;
     }
@@ -2491,13 +2627,12 @@ if (typeof document !== "undefined") {
     var key = boardKey(board, turn);
     seen[key] = (seen[key] || 0) + 1;
     if (!playableMoves(board, turn, seen).length) {
-      gameOver = true;
+      gameOver = true; countGame(null);
       render("Stalemate",
         colorName(turn) + " has no legal moves. Tap restart to play again.");
       return;
     }
-    var fell = crumbleNote ? "" : (result.fallen ? " " + colorName(result.fallen.color) + " " +
-      NAME[result.fallen.type] + " fell." : "");
+    var fell = crumbleNote ? "" : fallText(moverPiece, move, moveFallen, burnedOne);
     var left = crumbleLeft(ply);
     if (left > 0 && left <= 6) {
       fell += " Edge falls in " + Math.ceil(left / 2) + ".";
@@ -2551,6 +2686,7 @@ if (typeof document !== "undefined") {
       ply = snap.ply; RING = snap.ring; moveLog.length = snap.log;
       lastMove = snap.lastMove;
       seen = Object.assign({}, snap.seen);
+      armyRestore(snap.army);
     } while (vsComputer && snap.turn !== "w" && undoStack.length);
     selected = null;
     selectedMoves = [];
@@ -2661,7 +2797,9 @@ if (typeof document !== "undefined") {
        could do on its next turn. Tap it again to hide. */
     var peekTarget = tp && tp.type !== "queen" &&
       (tp.color === other || inputLocked());
+    var foeQueen = tp && tp.type === "queen" && (tp.color === other || inputLocked());
     if (inputLocked()) {
+      if (foeQueen) { render(statusEl.textContent, pieceLabel(tp)); return; }
       if (peekTarget && !(hadPeek && hadPeek.r === r && hadPeek.c === c)) { showPeek(r, c); }
       else { render(statusEl.textContent, hintEl.textContent); }
       return;
@@ -2699,7 +2837,7 @@ if (typeof document !== "undefined") {
         pendingChoice = { r: r, c: c, opts: options };
         render(colorName(turn) + " to move",
           (matches.some(function (m) { return m.kind === "sacrifice"; })
-            ? "Dive: he goes down with it, over the edge or into the fire. "
+            ? "Sacrifice: he goes down with it, over the edge or into the fire. "
             : "Pick one. ") + "Tap elsewhere to cancel.");
         return;
       }
@@ -2714,6 +2852,7 @@ if (typeof document !== "undefined") {
     }
     whyTap = null;
     if (canSelect) { select(r, c); return; }
+    if (foeQueen && !selected) { render(statusEl.textContent, pieceLabel(tp)); return; }
     if (peekTarget && !selected && !(hadPeek && hadPeek.r === r && hadPeek.c === c)) {
       showPeek(r, c); return;
     }
@@ -2729,7 +2868,7 @@ if (typeof document !== "undefined") {
     peekMoves = playableMoves(board, pc.color, seen).filter(function (m) {
       return m.fromR === r && m.fromC === c;
     });
-    render(statusEl.textContent, hintEl.textContent);
+    render(statusEl.textContent, pieceLabel(pc));
   }
   function whyNot(fr, fc, r, c) {
     var p = board[fr][fc], t = board[r][c];
@@ -3081,6 +3220,7 @@ if (typeof document !== "undefined") {
   function forfeitGame(who) {
     gameOver = true; moveSeq++; goLive();
     var winner = opponent(who);
+    countGame(winner);
     render(colorName(winner) + " wins", colorName(who) + " forfeited.");
   }
   restartBtn.addEventListener("click", function () {
@@ -3383,12 +3523,14 @@ if (typeof document !== "undefined") {
       /* The guest repeats hello until it hears back, so answer every time,
          but only start the game once. */
       if (!online.names) { online.names = { w: online.name, b: String(m.name || "Guest").slice(0, 16) }; }
-      onlineSend({ t: "start", formation: FORMATION_ID, names: online.names });
+      if (m.army && typeof m.army === "object") { online.oppArmy = cleanArmy(m.army); }
+      onlineSend({ t: "start", formation: FORMATION_ID, names: online.names, army: myArmyNames() });
       if (!online.ready) { beginOnlineGame(online.names); }
     } else if (m.t === "start" && online.role === "guest") {
       if (online.ready) { return; }
       if (online.helloTimer) { clearInterval(online.helloTimer); online.helloTimer = null; }
       setFormation(m.formation);
+      if (m.army && typeof m.army === "object") { online.oppArmy = cleanArmy(m.army); }
       beginOnlineGame(m.names);
     } else if (m.t === "move" && online.ready) {
       var list = playableMoves(board, turn, seen);
@@ -3412,12 +3554,12 @@ if (typeof document !== "undefined") {
             setOnStatus("Connected. Starting...");
             /* Say hello now and keep repeating until the host answers: the
                first message can get lost while the link is still settling. */
-            onlineSend({ t: "hello", name: me.name });
+            onlineSend({ t: "hello", name: me.name, army: myArmyNames() });
             var tries = 0;
             me.helloTimer = setInterval(function () {
               if (online !== me || me.ready) { clearInterval(me.helloTimer); return; }
               if (++tries > 20) { clearInterval(me.helloTimer); setOnStatus("No one answered in room " + code + ". Check the code, and make sure your friend's screen is still on the room code."); return; }
-              onlineSend({ t: "hello", name: me.name });
+              onlineSend({ t: "hello", name: me.name, army: myArmyNames() });
             }, 700);
           }
           else { setOnStatus("Opponent joined. Starting..."); }
@@ -3778,6 +3920,40 @@ if (typeof document !== "undefined") {
   document.getElementById("howto").addEventListener("click", function () {
     howtoEl.hidden = false; howtoEl.scrollTop = 0;
   });
+  var armyEl = document.getElementById("armyPanel"), empressIn = document.getElementById("empressName");
+  function drawArmy() {
+    var names = myArmyNames();
+    document.getElementById("armyRec").textContent = army.games
+      ? army.games + (army.games === 1 ? " game" : " games") + " \u00b7 " + army.wins + (army.wins === 1 ? " win" : " wins")
+      : "Every piece keeps its own record: kills, sacrifices and falls.";
+    document.getElementById("armyList").innerHTML = armySlots().filter(function (sl) { return sl.type !== "queen"; })
+      .sort(function (a, b) { var sa = army.stats[a.id] || { k: 0 }, sb = army.stats[b.id] || { k: 0 }; return sb.k - sa.k; })
+      .map(function (sl) {
+        var st = army.stats[sl.id] || { k: 0, f: 0, s: 0 };
+        var nm = names[sl.id], t = NAME[sl.type];
+        return '<li><span class="ico">' + miniPiece(sl.type, "w") + '</span><span><b>' + escHtml(nm) +
+          (nm.indexOf(t) >= 0 ? "" : " <small>the " + t + "</small>") + "</b><small>" + statLine(st) + "</small></span></li>";
+      }).join("");
+  }
+  function escHtml(t) { return String(t).replace(/[&<>"]/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]; }); }
+  function openArmy(first) {
+    document.getElementById("armyTitle").textContent = first ? "Name your Empress" : "Your army";
+    empressIn.value = army.empress || "";
+    empressIn.placeholder = NAME_POOL.queen[Math.floor(Math.random() * NAME_POOL.queen.length)];
+    drawArmy(); armyEl.hidden = false; armyEl.scrollTop = 0;
+    if (first) { setTimeout(function () { empressIn.focus(); }, 50); }
+  }
+  function closeArmy() {
+    var v = empressIn.value.trim().replace(/\s+/g, " ").slice(0, 16);
+    if (!v && !army.empress) { v = empressIn.placeholder; }
+    if (v) { army.empress = v; saveArmy(); }
+    armyEl.hidden = true; barCache.w = barCache.b = null;
+    render(statusEl.textContent, hintEl.textContent);
+  }
+  document.getElementById("armyBtn").addEventListener("click", function () { closeMenu(); openArmy(false); });
+  document.getElementById("armyClose").addEventListener("click", closeArmy);
+  empressIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { closeArmy(); } });
+  if (!army.empress && !/[?&]room=/.test(location.search)) { setTimeout(function () { openArmy(true); }, 400); }
   document.getElementById("howtoClose").addEventListener("click", function () {
     howtoEl.hidden = true;
   });
@@ -3793,7 +3969,7 @@ if (typeof document !== "undefined") {
   /* Each diagram is a 5x5 corner of the board: the piece in White, a
      few example pieces, and the same markers the game shows. Keys are
      "row,col": [marker, piece type, piece color]. */
-  var GUIDE = [["queen", [["Never moves on her own.", {"2,2": ["", "queen", "w"]}], ["When the enemy could throw her off next turn, her square turns red: you're cornered. Save her with your other pieces.", {"2,2": ["", "queen", "w", "red"], "2,1": ["", "spear", "b"], "3,2": ["", "highguard", "w"]}], ["Your pieces can push, pull or swap her, but never off the edge.", {"2,2": ["ring swap", "queen", "w"], "3,2": ["", "highguard", "w"]}]]], ["highguard", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "highguard", "w"]}], ["Pushes a row of up to 2 pieces, any direction. He can push your Wall on its own, but never a row with a Wall in it. Your own pieces never fall.", {"2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["", "spear", "b"]}], ["Swaps places with any of his own pieces beside him, even the Wall or the Empress.", {"2,2": ["", "highguard", "w"], "3,2": ["ring swap", "queen", "w"], "2,1": ["ring swap", "wall", "w"], "1,3": ["ring swap", "spear", "w"]}]]], ["spear", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "spear", "w"]}], ["Charges 2 squares in any direction, over an empty square.", {"2,2": ["", "spear", "w"], "0,0": ["dot"], "0,2": ["dot"], "0,4": ["dot"], "2,0": ["dot"], "2,4": ["dot"], "4,0": ["dot"], "4,2": ["dot"], "4,4": ["dot"]}], ["Charging into a piece pushes it 1 square on, and he takes its square.", {"3,2": ["", "spear", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Pushes 1 piece beside him, friend or enemy, any direction.", {"2,2": ["", "spear", "w"], "1,3": ["ring", "infantry", "b"], "2,1": ["ring", "archer", "w"]}]]], ["archer", [["Steps 1 square, any direction.", {"4,2": ["", "archer", "w"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Shoots straight or diagonal, over your own pieces. The arrow stops at the first enemy it reaches.", {"4,2": ["", "archer", "w"], "3,2": ["", "infantry", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["", "gargoyle", "b"], "2,0": ["ring shoot", "infantry", "b"]}], ["The enemy hit is pushed 1 square and pinned: it can't move on its next turn.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["xmark"]}], ["If something is right behind it, it isn't pushed, just pinned.", {"4,2": ["", "archer", "w"], "3,1": ["ring shoot", "spear", "b"], "2,0": ["", "infantry", "b"]}], ["Walls can't be shot: they stop arrows.", {"4,2": ["", "archer", "w"], "2,0": ["xmark", "wall", "b"]}]]], ["gargoyle", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "gargoyle", "w"]}], ["Jumps over 1 piece, or the pyre, to the empty square behind it.", {"2,2": ["", "gargoyle", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"], "2,3": ["", "spear", "w"], "2,4": ["dot"]}], ["Pulls a piece: he steps back and it takes his square.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "3,2": ["dot"]}], ["Dive: with an edge or the pyre right behind him, he goes down and drags an enemy with him.", {"0,0": ["", "", "", "gap"], "0,1": ["", "", "", "gap"], "0,2": ["", "", "", "gap"], "0,3": ["", "", "", "gap"], "0,4": ["", "", "", "gap"], "1,2": ["", "gargoyle", "w"], "2,2": ["ring pull", "queen", "b"]}]]], ["wall", [["Steps 1 square, any direction. It never pushes.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "wall", "w"]}], ["Your own pieces can push or pull it too. Enemies can never move it.", {"2,2": ["ring", "wall", "w"], "3,2": ["", "infantry", "w"], "1,2": ["dot"], "2,3": ["", "spear", "b"]}], ["Arrows can't hit it: it stops them.", {"4,2": ["", "archer", "b"], "2,2": ["xmark", "wall", "w"], "1,2": ["", "queen", "w"]}]]], ["wraith", [["Steps 1 square, or leaps in an L over anything.", {"2,2": ["", "wraith", "w"], "0,1": ["dot"], "0,3": ["dot"], "1,0": ["dot"], "1,4": ["dot"], "3,0": ["dot"], "3,4": ["dot"], "4,1": ["dot"], "4,3": ["dot"], "1,2": ["dot"], "3,2": ["dot"]}], ["Enemies straight beside it (not diagonal) are petrified: turned to stone, they can't move or act. Wraiths and Walls can't be petrified.", {"2,2": ["", "wraith", "w"], "1,2": ["xmark", "spear", "b"], "2,3": ["xmark", "archer", "b"], "1,1": ["", "infantry", "b"]}], ["Hit it with an arrow and it's pinned: a pinned Wraith can't petrify, so everything it held is free for a turn.", {"2,2": ["ring", "wraith", "b"], "4,2": ["", "archer", "w"], "1,2": ["", "spear", "w"]}], ["It never pushes, pulls or shoots, and can be pushed, pulled and shot like anything.", {"2,2": ["ring", "wraith", "w"], "1,1": ["", "infantry", "b"]}]]], ["infantry", [["Steps 1 square, forward only.", {"2,2": ["", "infantry", "w"], "1,2": ["dot"]}], ["Pushes any piece beside him, friend or enemy, any direction.", {"2,2": ["", "infantry", "w"], "1,3": ["ring", "spear", "b"], "2,1": ["ring", "archer", "b"], "3,2": ["ring", "gargoyle", "w"]}]]]];
+  var GUIDE = [["queen", [["Never moves on her own.", {"2,2": ["", "queen", "w"]}], ["When the enemy could throw her off next turn, her square turns red: you're cornered. Save her with your other pieces.", {"2,2": ["", "queen", "w", "red"], "2,1": ["", "spear", "b"], "3,2": ["", "highguard", "w"]}], ["Your pieces can push, pull or swap her, but never off the edge.", {"2,2": ["ring swap", "queen", "w"], "3,2": ["", "highguard", "w"]}]]], ["highguard", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "highguard", "w"]}], ["Swaps places with any of his own pieces beside him, even the Wall or the Empress.", {"2,2": ["", "highguard", "w"], "3,2": ["ring swap", "queen", "w"], "2,1": ["ring swap", "wall", "w"], "1,3": ["ring swap", "spear", "w"]}], ["He never pushes or pulls.", {"2,2": ["", "highguard", "w"]}]]], ["archer", [["Steps 1 square, any direction.", {"4,2": ["", "archer", "w"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Shoots straight or diagonal, over your own pieces. The arrow stops at the first enemy it reaches.", {"4,2": ["", "archer", "w"], "3,2": ["", "infantry", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["", "gargoyle", "b"], "2,0": ["ring shoot", "infantry", "b"]}], ["The enemy hit is pushed 1 square and pinned: it can't move on its next turn.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["xmark"]}], ["If something is right behind it, it isn't pushed, just pinned.", {"4,2": ["", "archer", "w"], "3,1": ["ring shoot", "spear", "b"], "2,0": ["", "infantry", "b"]}], ["Walls can't be shot: they stop arrows.", {"4,2": ["", "archer", "w"], "2,0": ["xmark", "wall", "b"]}]]], ["gargoyle", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "gargoyle", "w"]}], ["Jumps over 1 piece, or the pyre, to the empty square behind it.", {"2,2": ["", "gargoyle", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"], "2,3": ["", "spear", "w"], "2,4": ["dot"]}], ["Pulls a piece: he steps back and it takes his square.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "3,2": ["dot"]}], ["Sacrifice: with an edge or the pyre right behind him, he goes down and drags an enemy with him.", {"0,0": ["", "", "", "gap"], "0,1": ["", "", "", "gap"], "0,2": ["", "", "", "gap"], "0,3": ["", "", "", "gap"], "0,4": ["", "", "", "gap"], "1,2": ["", "gargoyle", "w"], "2,2": ["ring pull", "queen", "b"]}]]], ["wall", [["Steps 1 square, any direction. It never pushes.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "wall", "w"]}], ["Your own pieces can push or pull it too. Enemies can never move it.", {"2,2": ["ring", "wall", "w"], "3,2": ["", "infantry", "w"], "1,2": ["dot"], "2,3": ["", "spear", "b"]}], ["Arrows can't hit it: it stops them.", {"4,2": ["", "archer", "b"], "2,2": ["xmark", "wall", "w"], "1,2": ["", "queen", "w"]}]]], ["wraith", [["Steps 1 square, or leaps in an L over anything.", {"2,2": ["", "wraith", "w"], "0,1": ["dot"], "0,3": ["dot"], "1,0": ["dot"], "1,4": ["dot"], "3,0": ["dot"], "3,4": ["dot"], "4,1": ["dot"], "4,3": ["dot"], "1,2": ["dot"], "3,2": ["dot"]}], ["Enemies straight beside it (not diagonal) are petrified: turned to stone, they can't move or act. Wraiths and Walls can't be petrified.", {"2,2": ["", "wraith", "w"], "1,2": ["xmark", "spear", "b"], "2,3": ["xmark", "archer", "b"], "1,1": ["", "infantry", "b"]}], ["Hit it with an arrow and it's pinned: a pinned Wraith can't petrify, so everything it held is free for a turn.", {"2,2": ["ring", "wraith", "b"], "4,2": ["", "archer", "w"], "1,2": ["", "spear", "w"]}], ["It never pushes, pulls or shoots, and can be pushed, pulled and shot like anything.", {"2,2": ["ring", "wraith", "w"], "1,1": ["", "infantry", "b"]}]]], ["infantry", [["Moves 1 or 2 squares in a straight line, any direction. A 2-square move needs the square between to be empty.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "infantry", "w"]}], ["Charging 2 squares into a piece shoves it 1 square on, and he takes its square.", {"3,2": ["", "infantry", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Moving 1 square into a piece shoves it 1 square on, any direction. Never an enemy Wall.", {"2,2": ["", "infantry", "w"], "1,3": ["ring", "infantry", "b"], "2,1": ["ring", "archer", "w"]}]]]];
   function guideMini(m) {
     var cells = "";
     for (var r = 0; r < 5; r++) {
