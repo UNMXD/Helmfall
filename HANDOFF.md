@@ -56,3 +56,5 @@ Archer push 2 + pyre moved to move 30 (separate from the move 20 collapse; both 
 
 **Pinning shot (Dec 14):** arrows push 1 and pin the piece hit: it can't act on its side's next turn (other pieces can still push/pull/swap it). Shown as a red outline around the piece, appearing when the arrow lands (no badge). Engine: applyMove wrapper sets/clears `pinned`; baseMoves skips pinned pieces. Sim 200: W52/B47, avg 66 moves, Archer Empress kills 27 -> 55.
 Arrows now also pin a piece that has something right behind it (it isn't pushed, just pinned in place). Archers still can't hit Archers; enemy Walls/Templars still block. Sim 200: W53/B46, avg 72 moves, Archer Empress kills 62 (Templar 64, Spear 35).
+
+**Dialogue (Dec 14):** narrator lines + computer taunts (vs computer, prefixed with the bot's name) at big moments: start, falls, burns, pins, Spear charge, 3-piece shoves, Gargoyle jump/cliff pull, swaps, cornered (yours/theirs), collapse warning + collapse, pyre warning + lit, leaps, win/lose. 4–10 lines per moment, no recent repeats, minor moments rate-limited. Shown as a fading banner over the top of the board. Menu → Dialogue on/off (remembered).

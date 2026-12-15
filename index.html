@@ -414,6 +414,13 @@
   .piece.pinned svg { animation: pinIn 0.2s ease-out both; animation-delay: var(--pin-delay, 0ms);
     filter: drop-shadow(1.5px 0 0 #d62b2b) drop-shadow(-1.5px 0 0 #d62b2b) drop-shadow(0 1.5px 0 #d62b2b) drop-shadow(0 -1.5px 0 #d62b2b); }
   @keyframes pinIn { from { filter: none; } to { filter: drop-shadow(1.5px 0 0 #d62b2b) drop-shadow(-1.5px 0 0 #d62b2b) drop-shadow(0 1.5px 0 #d62b2b) drop-shadow(0 -1.5px 0 #d62b2b); } }
+  #saga { position: absolute; z-index: 25; pointer-events: none; text-align: center; padding: 10px 14px;
+    background: rgba(20, 18, 16, 0.86); color: #ebecd0; border: 2px solid #ebecd0; border-radius: 4px;
+    font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 16px; line-height: 1.35;
+    opacity: 0; transform: translateY(-6px); transition: opacity 0.35s ease, transform 0.35s ease; }
+  #saga b { font-style: normal; color: #f07818; font-family: inherit; }
+  #saga.show { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { #saga { transition: none; } }
 </style>
 </head>
 <body>
@@ -491,6 +498,7 @@
   <button type="button" id="music">Music: off</button>
   <button type="button" id="sound">Sound: on</button>
   <button type="button" id="setup">Setup editor: off</button>
+  <button type="button" id="dialogueBtn">Dialogue: on</button>
   <button type="button" id="sim">Balance sim</button>
   <button type="button" id="brainBtn">Brain: built-in</button>
   <input type="file" id="brainFile" accept=".json,application/json" hidden>
@@ -1953,17 +1961,23 @@ if (typeof document !== "undefined") {
     }
     var tt = viewIndex === null ? findTeeter() : null;
     var ck = tt ? turn + ply : null;
-    if (ck && ck !== lastCueCorner && !gameOver) { cueSound("cornered"); }
+    if (ck && ck !== lastCueCorner && !gameOver) {
+      cueSound("cornered");
+      var mine = !vsComputer || turn === "w";
+      setTimeout(function () { say(mine ? "cornered_you" : "cornered_them", true); }, 50);
+    }
     lastCueCorner = ck;
     /* Every move of the last 5 before the collapse: a deep rumble that
        grows louder as it gets closer. */
     var cl = crumbleLeft(ply);
     if (!setupMode && viewIndex === null && !gameOver && RING < MAX_RING && cl <= 10 && lastCueWarn !== ply) {
       lastCueWarn = ply; cueSound("warn", 1 - (cl - 1) / 10);
+      if (cl === 10) { setTimeout(function () { say("collapse_warn", true); }, 50); }
     }
     var pl = PYRE_AT - ply;
     if (!setupMode && viewIndex === null && !gameOver && !PYRE_LIT && pl > 0 && pl <= 10 && lastCueWarn !== ply) {
       lastCueWarn = ply; cueSound("warn", 1 - (pl - 1) / 10);
+      if (pl === 10) { setTimeout(function () { say("pyre_warn", true); }, 50); }
     }
     if (tt && status && status.indexOf("to move") >= 0 && status.indexOf("cornered") < 0) {
       status = (!vsComputer || turn === "w") ? "You're cornered!" : "Empress cornered!";
@@ -2082,6 +2096,7 @@ if (typeof document !== "undefined") {
     gameOver = true;
     if (soundOn) { var S = sfxCtx(); if (S) { if (!pyre) { fall(S, S.ctx.currentTime + 0.05); } gong(S, S.ctx.currentTime + (pyre ? 2 : 1.3)); } }
     var winner = opponent(turn);
+    setTimeout(function () { say(pyre ? "leap_fire" : "leap_death", true); }, 300);
     render(pyre ? "You've chosen fire" : "You've chosen death",
       colorName(winner) + " wins. " + colorName(turn) + "'s Empress " + (pyre ? "walked into the pyre." : "leapt from the tower.") +
       " Tap restart to play again.");
@@ -2189,6 +2204,31 @@ if (typeof document !== "undefined") {
     var nextTurn = opponent(turn), nextKey = boardKey(board, nextTurn);
     var seenNext = Object.assign({}, seen);
     seenNext[nextKey] = (seenNext[nextKey] || 0) + 1;
+    (function () {
+      var human = vsComputer ? "w" : null, bot = vsComputer ? botName : null;
+      var burnedAny = fx.falls.some(function (f) { return f.burn; });
+      if (winner) {
+        var youWon = !vsComputer || winner === "w";
+        if (vsComputer) { say(youWon ? "bot_lose" : "bot_win", true, bot); }
+        else { say("win", true); }
+        return;
+      }
+      if (pyreNote) { say("pyre_lit", true); return; }
+      if (crumbleNote) { say("collapse", true); return; }
+      if (move.kind === "sacrifice") { say("cliff", true); return; }
+      if (burnedAny) { say("burn", true); return; }
+      if (result.fallen) {
+        var lost = result.fallen.color;
+        if (vsComputer && Math.random() < 0.6) { say(lost === human ? "bot_gloat" : "bot_hurt", true, bot); }
+        else { say("fall", true); }
+        return;
+      }
+      if (move.kind === "shoot") { say("pin"); }
+      else if (move.charge) { say("charge"); }
+      else if (move.kind === "swap") { say("swap"); }
+      else if (move.jump) { say("jump"); }
+      else if (move.kind === "push" && move.line && move.line.length >= 2) { say("shove"); }
+    })();
     playSound(move, result.fallen, !!winner ||
       !playableMoves(board, nextTurn, seenNext).length, !!crumbleNote, moverType);
     if (winner) {
@@ -2766,6 +2806,7 @@ if (typeof document !== "undefined") {
   });
   document.getElementById("titleHelm").innerHTML = pieceSvg("infantry");
   function startFromTitle(cpu) {
+    setTimeout(function () { say("start", true); }, 600);
     vsComputer = cpu;
     modeEl.textContent = vsComputer ? "Mode: vs computer" : "Mode: 2 players";
     document.getElementById("titleScreen").hidden = true;
@@ -3355,6 +3396,93 @@ if (typeof document !== "undefined") {
      notes from D dorian ringing into a long reverb, like wind on a ruined
      tower. Off by default; the button starts it (browsers only allow
      sound after a tap). */
+  /* ---- dialogue: a narrator, and the computer's taunts, at big moments ---- */
+  var SAGA = {
+    start: ["The tower wakes. Two armies, one fall.", "Somewhere below, the stones are listening.", "The wind on the battlements smells of ash.",
+      "Every empire ends on a ledge. Let's find out whose.", "Banners raised. Helms on. The tower holds its breath.",
+      "Old stones, new blood.", "The spire has seen a thousand duels. It has never seen mercy.", "Begin. The tower is patient. You are not."],
+    fall: ["Over the edge. The tower keeps no names.", "Gone. The wind took them.", "A long way down.", "One less helm on the battlements.",
+      "The stones below collect another.", "No scream. Just the wind.", "Pushed into the dark.", "The fall is quiet. The landing isn't.",
+      "That one won't be climbing back.", "Another soldier joins the rubble."],
+    burn: ["Ashes to ashes.", "The fire is never full.", "Smoke rises. Nothing else does.", "The pyre takes its tithe.",
+      "Into the flames, and out of the story.", "The fire remembers every name.", "Crackle. Silence.", "Kindling.",
+      "The pyre glows a little brighter.", "Burned to the bone."],
+    pin: ["Stay where you are.", "Pinned like a moth.", "An arrow says: not this turn.", "Hold still. It helps the aim.",
+      "Nailed to the stone.", "Feathers in the armor. Feet in the floor.", "Frozen by a single shaft.", "Going nowhere."],
+    charge: ["A spear doesn't knock.", "Lowered tip, full speed.", "The charge lands like thunder.", "Two strides and a shove.",
+      "Steel first, questions later.", "Out of the way, or off the tower."],
+    shove: ["The shield wall moves as one.", "Templars don't ask. They push.", "Three in a row, all going the same way.",
+      "A wall of iron, walking forward.", "Faith and a very heavy shield."],
+    jump: ["Stone wings, short flight.", "The gargoyle leaps the line.", "Over their heads, into their backs.", "Hop. Perch. Glare.",
+      "Gargoyles don't use doors."],
+    swap: ["The Templar takes her place. Loyal to the end.", "Shield in, Empress out.", "A guard's whole job, in one step.",
+      "Swapped. The Empress breathes again."],
+    cliff: ["If I fall, you fall with me.", "The gargoyle drags them both into the dark.", "A stone embrace, all the way down.",
+      "A sacrifice. The cliff takes two.", "Grip. Lean. Fall.", "Nothing holds tighter than a gargoyle."],
+    cornered_you: ["She's on the brink.", "One more push and it's over.", "The edge is right there. Move her.", "Your Empress feels the wind.",
+      "Cornered. Choose wisely.", "This is the moment. Don't waste it.", "Her crown is slipping.", "Step, block, or strike. Now."],
+    cornered_them: ["Their Empress is on the brink.", "You can see the fear from here.", "One more push...", "She's cornered. Finish it.",
+      "The edge calls her name.", "Close. So close."],
+    collapse_warn: ["The stones are cracking.", "The tower groans. The edge won't last.", "Dust falls from the outer walls.",
+      "Hear that? The tower is tired.", "Get off the edge while you can.", "The rim trembles. Five moves."],
+    collapse: ["The edge gives way.", "The tower sheds its skin.", "Stone tumbles into the dark.", "The outer ring is gone. The world shrinks.",
+      "A roar of rock, then silence.", "Fewer places to stand. Fewer places to hide.", "The tower bites down."],
+    pyre_warn: ["The center smolders.", "Something below the floor is burning.", "Heat rises from the heart of the tower.",
+      "The pyre is waking.", "Clear the center. The fire is coming.", "Smoke between the stones."],
+    pyre_lit: ["The pyre is lit.", "Fire at the heart of the tower.", "The flames are hungry.", "Now the tower has a mouth.",
+      "The center burns. Mind your step.", "The fire rises. So do the stakes."],
+    leap_fire: ["She walked into the flames with her head high.", "No one pushed her. She chose the fire.",
+      "A queen's last decree: burn.", "She would not be thrown. She stepped."],
+    leap_death: ["She leapt before they could push.", "The wind caught her crown on the way down.",
+      "Her last move was her own.", "Better the fall than the shove."],
+    win: ["The tower remembers its fallen.", "Long live the survivor.", "The crown stays on the tower.", "Victory, and a long way down for the rest.",
+      "Your banner flies over the spire.", "The stones will sing of this."],
+    lose: ["The tower keeps the fallen.", "Your Empress fell. The tower doesn't care.", "Defeat. Climb back up and try again.",
+      "Some games end on a ledge. This one did.", "The crown is someone else's now."],
+    bot_gloat: ["Did you need that piece?", "One down.", "Watch your edges.", "I'll take that.", "Careful. The tower is slippery.",
+      "You left the door open.", "Mine now. Well, the rubble's.", "Was that part of the plan?"],
+    bot_hurt: ["Lucky shot.", "I meant to do that.", "That one was expendable.", "Fine. Keep your trophy.", "Hm. Noted.",
+      "You'll pay for that.", "A scratch.", "I have more."],
+    bot_win: ["Good game. The fall was yours.", "The tower favors me today.", "Better luck on the way back up.",
+      "Your Empress flies. Badly.", "Again? I'll be here."],
+    bot_lose: ["Well played. This time.", "I'll remember this.", "Enjoy the view from up there.", "Rematch. Now.",
+      "The tower betrayed me."]
+  };
+  var dialogueOn = true, sagaLast = {}, sagaPly = -99;
+  try { dialogueOn = localStorage.getItem("spyreDialogue") !== "off"; } catch (e) {}
+  var sagaEl = document.createElement("div");
+  sagaEl.id = "saga";
+  document.body.appendChild(sagaEl);
+  var sagaTimer = null;
+  function say(key, major, speaker) {
+    if (!dialogueOn || setupMode || viewIndex !== null) { return; }
+    if (!major && ply - sagaPly < 3) { return; }
+    var list = SAGA[key];
+    if (!list) { return; }
+    var pick, tries = 0;
+    do { pick = list[Math.floor(Math.random() * list.length)]; tries++; }
+    while (sagaLast[key] && sagaLast[key].indexOf(pick) >= 0 && tries < 12);
+    sagaLast[key] = (sagaLast[key] || []).concat([pick]).slice(-Math.min(4, list.length - 1));
+    sagaPly = ply;
+    var r = boardEl.getBoundingClientRect();
+    sagaEl.style.left = (r.left + 10) + "px";
+    sagaEl.style.width = (r.width - 20) + "px";
+    sagaEl.style.top = (r.top + window.scrollY + 10) + "px";
+    sagaEl.innerHTML = "";
+    if (speaker) { var b = document.createElement("b"); b.textContent = speaker + ": "; sagaEl.appendChild(b); }
+    sagaEl.appendChild(document.createTextNode(pick));
+    sagaEl.classList.remove("show"); void sagaEl.offsetWidth; sagaEl.classList.add("show");
+    clearTimeout(sagaTimer);
+    sagaTimer = setTimeout(function () { sagaEl.classList.remove("show"); }, 3400);
+  }
+  var dialogueBtn = document.getElementById("dialogueBtn");
+  dialogueBtn.textContent = "Dialogue: " + (dialogueOn ? "on" : "off");
+  dialogueBtn.addEventListener("click", function () {
+    dialogueOn = !dialogueOn;
+    dialogueBtn.textContent = "Dialogue: " + (dialogueOn ? "on" : "off");
+    try { localStorage.setItem("spyreDialogue", dialogueOn ? "on" : "off"); } catch (e) {}
+    if (!dialogueOn) { sagaEl.classList.remove("show"); }
+  });
   var musicEl = document.getElementById("music");
   var audio = null;
   function startAudio() {
