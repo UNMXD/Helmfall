@@ -3203,7 +3203,16 @@ if (typeof document !== "undefined") {
      Fill in the app name (the part before .metered.live) and the API key
      from the Metered dashboard. Left empty, games connect directly only. */
   var METERED_APP = "", METERED_KEY = "";
+  /* Spyre's Metered TURN credential (playtesting; rotate before launch). */
+  var STATIC_ICE = [
+    { urls: "stun:stun.relay.metered.ca:80" },
+    { urls: "turn:global.relay.metered.ca:80", username: "3ec849ebecf1f6e8a124dc6c", credential: "XtJ2v3LB0NOrcMKG" },
+    { urls: "turn:global.relay.metered.ca:80?transport=tcp", username: "3ec849ebecf1f6e8a124dc6c", credential: "XtJ2v3LB0NOrcMKG" },
+    { urls: "turn:global.relay.metered.ca:443", username: "3ec849ebecf1f6e8a124dc6c", credential: "XtJ2v3LB0NOrcMKG" },
+    { urls: "turns:global.relay.metered.ca:443?transport=tcp", username: "3ec849ebecf1f6e8a124dc6c", credential: "XtJ2v3LB0NOrcMKG" }
+  ];
   function getIceServers(cb) {
+    if (STATIC_ICE && STATIC_ICE.length) { cb(STATIC_ICE); return; }
     if (!METERED_APP || !METERED_KEY) { cb(null); return; }
     var done = false;
     var t = setTimeout(function () { if (!done) { done = true; cb(null); } }, 4000);
