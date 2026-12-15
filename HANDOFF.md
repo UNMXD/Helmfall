@@ -78,3 +78,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Vanguard promotion on the current far edge, to any piece but the Empress.
 - Gargoyle: jumps the pyre; dives into the pyre dragging an adjacent enemy (sacrifice).
 - 200 sims: White 52.5% / Black 47.5%, ~62 moves each.
+- Formations picker on the title screen: Iron Crown (classic), Ember Gate (12 pieces), Wolf Pack (4 Spears), Falling Star (trial Comet), Haunted Keep (trial Wraith that freezes enemies straight beside it). Saved in localStorage "spyreFormation".
