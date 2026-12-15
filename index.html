@@ -149,6 +149,28 @@
   .sq.corner { background: #000; cursor: default; }
   .piece.anim { animation: none !important; z-index: 3; }
   .fxGhost { position: absolute; z-index: 6; pointer-events: none; }
+  /* Points: "+5" floats up from where a piece fell. */
+  .pbar { position: relative; }
+  .barPts { position: absolute; right: 8px; top: 50%; pointer-events: none; z-index: 8; font-weight: 900;
+    font-size: 20px; color: #ffd84a; white-space: nowrap; text-shadow: 0 0 8px #ff9a1f, 0 2px 0 #000;
+    animation: barPtsUp 1.6s ease-out forwards; }
+  .barPts small { font-size: 12px; font-weight: 700; color: #f3e3b0; margin-left: 5px; letter-spacing: 0.04em; }
+  .barPts.big { font-size: 30px; color: #ff5a3a; text-shadow: 0 0 12px #ff2a2a, 0 2px 0 #000; }
+  @keyframes barPtsUp { 0% { opacity: 0; transform: translate(0, -50%) scale(0.5); } 14% { opacity: 1; transform: translate(0, -50%) scale(1.25); }
+    26% { transform: translate(0, -50%) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(0, -130%) scale(1); } }
+  .fxPts { position: absolute; z-index: 9; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+  #board.flipped .fxPts { transform: rotate(180deg); }
+  .fxPts span { font-weight: 900; font-size: min(22px, 5.2vw); color: #ffd84a; white-space: nowrap;
+    text-shadow: 0 0 6px #ff9a1f, 0 2px 0 #000, 0 0 2px #000; animation: ptsUp 1.3s ease-out forwards; }
+  .fxPts span.burn { color: #ffb347; }
+  @keyframes ptsUp { 0% { opacity: 0; transform: translateY(10%) scale(0.6); } 15% { opacity: 1; transform: translateY(-10%) scale(1.25); }
+    30% { transform: translateY(-25%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-120%) scale(1); } }
+  /* Arrow trail: each square it crosses flashes bright. */
+  .fxLit { position: absolute; z-index: 4; pointer-events: none; background: #fffbe6;
+    box-shadow: inset 0 0 0 2px #fff; animation: litFade 650ms ease-out forwards; }
+  @keyframes litFade { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+  .ptsTag { color: #ffd84a; font-weight: 700; margin-left: 6px; }
+  #overPts { margin: -2px 0 12px; font-weight: 700; color: #b8860b; }
   .fxGhost .piece { position: absolute; inset: 1%; animation: none; }
   .fxArrow { position: absolute; left: 0; top: 0; z-index: 7; pointer-events: none; transform-origin: 50% 50%; }
   /* Dotted arcs previewing where a selected Archer can shoot. */
@@ -618,6 +640,7 @@
   <div id="overCard">
     <p id="overTitle"></p>
     <p id="overText"></p>
+    <p id="overPts"></p>
     <button type="button" id="overAgain">Play again</button>
     <button type="button" id="overReview">Review the game</button>
   </div>
@@ -1678,6 +1701,7 @@ if (typeof document !== "undefined") {
       document.getElementById("overTitle").textContent = statusEl.textContent;
       document.getElementById("overText").textContent =
         hintEl.textContent.replace(/\s*Tap restart to play again\.?/, "");
+      document.getElementById("overPts").textContent = "Points: " + colorName("w") + " " + score.w + " \u00b7 " + colorName("b") + " " + score.b;
     }
     if (el.hidden === show) { el.hidden = !show; }
   }
@@ -1703,6 +1727,7 @@ if (typeof document !== "undefined") {
       }
       var name = vsComputer ? (col === "w" ? PLAYER_NAME : botName) : passNames[col];
       if (online && online.ready && col === online.myColor) { name += " (you)"; }
+      if (score[col]) { name += " \u00b7 " + score[col] + " pts"; }
       var clk = clockMins && !setupMode ? fmtClock(clocks[col]) : "";
       var active = !setupMode && !gameOver && turn === col;
       var key = fallenHtml + "|" + name + "|" + clk + "|" + active;
@@ -1866,7 +1891,7 @@ if (typeof document !== "undefined") {
     if (typeof BOT_NAMES !== "undefined") {
       botName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
     }
-    RING = 0; ply = 0; moveLog = []; gameCounted = false;
+    RING = 0; ply = 0; moveLog = []; gameCounted = false; score = { w: 0, b: 0 };
     rivalNames = genNames("");
     resetClock();
     board = initialBoard();
@@ -1971,6 +1996,54 @@ if (typeof document !== "undefined") {
     return bits.join(" · ");
   }
 
+  /* ---- Points: throw a piece off and score. Just for show for now. ---- */
+  var PTS = { infantry: 30, archer: 40, brute: 40, wall: 40, gargoyle: 50, highguard: 50, wraith: 60, spear: 30, queen: 500 };
+  var PTS_SAC = 100, PTS_PIN = 10, PTS_STONE = 25;
+  var score = { w: 0, b: 0 };
+  /* Points float up beside the scorer's name, off the board. */
+  function addPts(color, pts, label, delay) {
+    if (!pts) { return; }
+    score[color] += pts;
+    setTimeout(function () {
+      var bar = barEls[color]; if (!bar) { return; }
+      var g = document.createElement("span");
+      g.className = "barPts" + (pts >= 500 ? " big" : "");
+      g.textContent = "+" + pts;
+      if (label) { var sm = document.createElement("small"); sm.textContent = label; g.appendChild(sm); }
+      bar.appendChild(g);
+      barCache[color] = null; renderBars();
+      setTimeout(function () { g.remove(); }, 1700);
+    }, reduceMotion ? 0 : delay || 0);
+  }
+  function scoreMove(move, mover, fallen, burned, stonesBefore, delay) {
+    if (!mover) { return; }
+    var c = mover.color;
+    if (fallen && fallen.color !== c) {
+      var base = (PTS[fallen.type] || 30) * (burned ? 2 : 1);
+      var lab = fallen.type === "queen" ? "REGICIDE" : move.kind === "sacrifice" ? "SACRIFICED" : burned ? "PYRE \u00d72" : "";
+      addPts(c, base + (move.kind === "sacrifice" ? PTS_SAC : 0), lab, delay);
+      return;
+    }
+    var after = stoneSet(board), fresh = 0;
+    Object.keys(after).forEach(function (k) { if (!stonesBefore[k] && after[k].color !== c) { fresh++; } });
+    if (fresh) { addPts(c, PTS_STONE * fresh, fresh > 1 ? "PETRIFIED \u00d7" + fresh : "PETRIFIED", delay); return; }
+    if (move.kind === "shoot" && move.dist !== undefined) {
+      for (var r = 0; r < 9; r++) { for (var cc = 0; cc < 9; cc++) {
+        var p = board[r][cc]; if (p && p.pinned && p.color !== c) { addPts(c, PTS_PIN, "PINNED", delay); return; }
+      } }
+    }
+  }
+  function ptsPop(r, c, text, burn) {
+    var S = boardEl.clientWidth / 9;
+    var g = document.createElement("div");
+    g.className = "fxPts";
+    g.style.left = (c * S - S * 0.5) + "px"; g.style.top = (r * S) + "px";
+    g.style.width = (S * 2) + "px"; g.style.height = S + "px";
+    g.innerHTML = '<span class="' + (burn ? "burn" : "") + '"></span>';
+    g.firstChild.textContent = text;
+    boardEl.appendChild(g);
+    setTimeout(function () { g.remove(); }, 1400);
+  }
   /* ---- Callouts ---- */
   var CO_COLOR = { pin: "#ff6a3d", stone: "#8fe3c9", fall: "#b98cff", burn: "#ff9a1f", sac: "#d35cff",
     queen: "#ff2a2a", crumble: "#c9a86a" };
@@ -2093,6 +2166,7 @@ if (typeof document !== "undefined") {
     var mine = myColor();
     if (gameCounted || !keepsRecord() || !mine) { return; }
     gameCounted = true; army.games++; if (winner === mine) { army.wins++; }
+    army.points = (army.points || 0) + score[mine];
     saveArmy();
   }
   function cleanArmy(a) {
@@ -2101,10 +2175,10 @@ if (typeof document !== "undefined") {
     return o;
   }
   function queenId() { var q = armySlots().filter(function (sl) { return sl.type === "queen"; })[0]; return q ? q.id : ""; }
-  function armySnap() { return JSON.stringify({ stats: army.stats, games: army.games, wins: army.wins, counted: gameCounted }); }
+  function armySnap() { return JSON.stringify({ stats: army.stats, games: army.games, wins: army.wins, points: army.points || 0, counted: gameCounted }); }
   function armyRestore(js) {
     if (!js) { return; }
-    var o = JSON.parse(js); army.stats = o.stats; army.games = o.games; army.wins = o.wins; gameCounted = o.counted; saveArmy();
+    var o = JSON.parse(js); army.stats = o.stats; army.games = o.games; army.wins = o.wins; army.points = o.points || 0; gameCounted = o.counted; saveArmy();
   }
 
   /* ---- setup editor ---- */
@@ -2669,7 +2743,7 @@ if (typeof document !== "undefined") {
     setTimeout(function () { playFx(fx); }, 0);
     undoStack.push({ board: cloneBoard(board), turn: turn, ply: ply, ring: RING,
                    log: moveLog.length,
-                   lastMove: lastMove, seen: Object.assign({}, seen), army: armySnap() });
+                   lastMove: lastMove, seen: Object.assign({}, seen), army: armySnap(), score: { w: score.w, b: score.b } });
     moveSeq++;
     var result = applyMove(board, move);
     var moveFallen = result.fallen;
@@ -2732,6 +2806,7 @@ if (typeof document !== "undefined") {
     }
     var burnedOne = moveFallen && fx.falls.some(function (f) { return f.burn && f.p === moveFallen; });
     recordFalls(moverPiece, move, moveFallen, burnedOne, cr ? cr.fallen : null);
+    scoreMove(move, moverPiece, moveFallen, burnedOne, stonesBefore, fxDelay(fx));
     coDelayNext = fxDelay(fx);
     moveCallout(move, moverPiece, moveFallen, burnedOne, stonesBefore, cr ? cr.fallen : null);
     coDelayNext = 0;
@@ -2846,7 +2921,7 @@ if (typeof document !== "undefined") {
     moveSeq++;
     board = cloneBoard(snap.board); turn = snap.turn; ply = snap.ply; RING = snap.ring;
     moveLog.length = snap.log; lastMove = snap.lastMove; seen = Object.assign({}, snap.seen);
-    armyRestore(snap.army);
+    armyRestore(snap.army); if (snap.score) { score = { w: snap.score.w, b: snap.score.b }; }
     selected = null; selectedMoves = []; pendingChoice = null;
     gameOver = false; clockOver = false; clockLast = Date.now(); overDismissed = false;
     render(colorName(turn) + " to move", remoteTurnNow() ? "Waiting for " + passNames[turn] + "..." : "Tap a " + colorName(turn) + " piece.");
@@ -2892,7 +2967,7 @@ if (typeof document !== "undefined") {
       ply = snap.ply; RING = snap.ring; moveLog.length = snap.log;
       lastMove = snap.lastMove;
       seen = Object.assign({}, snap.seen);
-      armyRestore(snap.army);
+      armyRestore(snap.army); if (snap.score) { score = { w: snap.score.w, b: snap.score.b }; }
     } while (vsComputer && snap.turn !== "w" && undoStack.length);
     selected = null;
     selectedMoves = [];
@@ -3238,6 +3313,23 @@ if (typeof document !== "undefined") {
     if (fx.arrow) {
       /* The arrow flies straight along the shot line. */
       var A = fx.arrow, dur = arrowTime(A);
+      /* Light up each square it crosses, as it crosses it. */
+      (function () {
+        var sr = Math.sign(A.r2 - A.r1), sc = Math.sign(A.c2 - A.c1);
+        var n = Math.max(Math.abs(A.r2 - A.r1), Math.abs(A.c2 - A.c1));
+        for (var k = 1; k <= n; k++) {
+          (function (k) {
+            setTimeout(function () {
+              var d = document.createElement("div");
+              d.className = "fxLit";
+              d.style.left = ((A.c1 + sc * k) * S) + "px"; d.style.top = ((A.r1 + sr * k) * S) + "px";
+              d.style.width = d.style.height = S + "px";
+              boardEl.appendChild(d);
+              setTimeout(function () { d.remove(); }, 700);
+            }, dur * (k - 0.5) / n);
+          })(k);
+        }
+      })();
       var p0 = { x: (A.c1 + 0.5) * S, y: (A.r1 + 0.5) * S };
       var p2 = { x: (A.c2 + 0.5) * S, y: (A.r2 + 0.5) * S };
       var p1 = arcControl(p0, p2);
@@ -4152,7 +4244,7 @@ if (typeof document !== "undefined") {
   function drawArmy() {
     var names = myArmyNames();
     document.getElementById("armyRec").textContent = army.games
-      ? army.games + (army.games === 1 ? " game" : " games") + " \u00b7 " + army.wins + (army.wins === 1 ? " win" : " wins")
+      ? army.games + (army.games === 1 ? " game" : " games") + " \u00b7 " + army.wins + (army.wins === 1 ? " win" : " wins") + " \u00b7 " + (army.points || 0) + " points"
       : "Every piece keeps its own record: kills, sacrifices and falls.";
     document.getElementById("armyList").innerHTML = armySlots().filter(function (sl) { return sl.type !== "queen"; })
       .sort(function (a, b) { var sa = army.stats[a.id] || { k: 0 }, sb = army.stats[b.id] || { k: 0 }; return sb.k - sa.k; })
