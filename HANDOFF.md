@@ -98,3 +98,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Choice popup shows words (Push/Pull/Swap/Shoot/Sacrifice) in a small bar just off the board edge. Undo online sends a take-back request (undoReq/undoOk/undoNo); opponent gets Allow/No in chat; both boards roll back to before the requester's last move.
 - Arcade callouts (#callout) over the status lines, never on the board: Pinned!, Petrified!, Into the abyss!, Consumed by the pyre!, The Gargoyle is sacrificed!, The Empress chose death!, The Empress has fallen!, The tower crumbles!
 - Callouts wait for the animation (arrow landing, piece falling). Tried and dropped at Bobby's request: Templar swapping with petrified enemies.
+- Callout titles are one word: Pinned!, Petrified!, Fallen!/Lost!/Gone!, Devoured!/Burned!, Sacrificed!, Cornered!, Death!, Regicide!, Immolated!, Collapse!, Ruin!. Callouts queue instead of cutting each other off.

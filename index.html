@@ -1991,10 +1991,12 @@ if (typeof document !== "undefined") {
     fx.falls.forEach(function (f) { d = Math.max(d, f.delay + (f.burn ? 550 : 450)); });
     return d;
   }
+  var coBusyUntil = 0;
   function callout(kind, title, sub) {
-    var wait = coDelayNext;
-    clearTimeout(coShowTimer);
-    if (wait > 0) { coShowTimer = setTimeout(function () { showCallout(kind, title, sub); }, wait); }
+    /* Never cut one off early: a second callout waits its turn. */
+    var now = Date.now(), wait = Math.max(coDelayNext, coBusyUntil - now);
+    coBusyUntil = now + wait + 1100;
+    if (wait > 0) { setTimeout(function () { showCallout(kind, title, sub); }, wait); }
     else { showCallout(kind, title, sub); }
   }
   function showCallout(kind, title, sub) {
@@ -2018,25 +2020,25 @@ if (typeof document !== "undefined") {
   }
   function queenCallout(q, how) {
     var nm = pName(q);
-    if (how === "burn") { callout("queen", "The Empress burns!", nm + " is devoured by the pyre."); }
-    else if (how === "leap") { callout("queen", "The Empress chose death!", nm + " gives herself to the abyss."); }
-    else if (how === "crumble") { callout("queen", "The Empress has fallen!", nm + " goes down with the tower."); }
-    else { callout("queen", "The Empress has fallen!", nm + " is lost to the dark below."); }
+    if (how === "burn") { callout("queen", "Immolated!", nm + " is devoured by the pyre."); }
+    else if (how === "leap") { callout("queen", "Death!", nm + " gives herself to the abyss."); }
+    else if (how === "crumble") { callout("queen", "Regicide!", nm + " goes down with the tower."); }
+    else { callout("queen", "Regicide!", nm + " is lost to the dark below."); }
   }
   function moveCallout(move, mover, fallen, burned, stonesBefore, crumbled) {
     if (fallen && fallen.type === "queen") { queenCallout(fallen, burned ? "burn" : "fall"); return; }
     var cq = (crumbled || []).filter(function (f) { return f.type === "queen"; })[0];
     if (cq) { queenCallout(cq, "crumble"); return; }
-    if (crumbled) { callout("crumble", "The tower crumbles!", crumbled.length ? crumbled.length + (crumbled.length === 1 ? " piece falls" : " pieces fall") + " into the void." : "The edge falls into the void."); return; }
+    if (crumbled) { callout("crumble", "Collapse!", crumbled.length ? crumbled.length + (crumbled.length === 1 ? " piece falls" : " pieces fall") + " into the void." : "The edge falls into the void."); return; }
     if (move.kind === "sacrifice" && fallen) {
-      callout("sac", "The Gargoyle is sacrificed!", "...and drags " + whose(fallen).replace(/^Your/, "your").replace(/^Their/, "their") + " into the dark."); return;
+      callout("sac", "Sacrificed!", "The Gargoyle drags " + whose(fallen).replace(/^Your/, "your").replace(/^Their/, "their") + " into the dark."); return;
     }
-    if (fallen && burned) { callout("burn", pick(["Consumed by the pyre!", "The fire feeds!"]), whose(fallen) + " burns. The flames are hungry."); return; }
-    if (fallen) { callout("fall", pick(["Into the abyss!", "Swallowed by the dark!", "Gone to the deep!"]), whose(fallen) + " falls from the tower."); return; }
+    if (fallen && burned) { callout("burn", pick(["Devoured!", "Burned!"]), whose(fallen) + " burns. The flames are hungry."); return; }
+    if (fallen) { callout("fall", pick(["Fallen!", "Lost!", "Gone!"]), whose(fallen) + " falls from the tower."); return; }
     var after = stoneSet(board), fresh = [];
     Object.keys(after).forEach(function (k) { if (!stonesBefore[k]) { fresh.push(after[k]); } });
     if (fresh.length) {
-      callout("stone", fresh.length > 1 ? "Petrified ×" + fresh.length + "!" : "Petrified!",
+      callout("stone", "Petrified!",
         fresh.length > 1 ? "The Wraith's gaze turns " + fresh.length + " pieces to cold stone." : whose(fresh[0]) + " turns to cold stone.");
       return;
     }
@@ -2461,6 +2463,8 @@ if (typeof document !== "undefined") {
     var ck = tt ? turn + ply : null;
     if (ck && ck !== lastCueCorner && !gameOver) {
       cueSound("cornered");
+      var tq = queenPos(board, turn), mineQ = myColor() ? turn === myColor() : true;
+      callout("queen", "Cornered!", (mineQ ? "Your" : "Their") + " Empress is one push from death.");
       var mine = !vsComputer || turn === "w";
       setTimeout(function () { say(mine ? "cornered_you" : "cornered_them", true); }, 50);
     }
@@ -2705,7 +2709,7 @@ if (typeof document !== "undefined") {
         gameOver = true;
         recordFalls(moverPiece, move, moveFallen, false, cr.fallen); countGame(opponent(turn));
         coDelayNext = fxDelay(fx); setTimeout(function () { coDelayNext = 0; }, 0);
-        callout("queen", "Both Empresses fall!", "The tower takes them both. The one who moved last loses.");
+        callout("queen", "Ruin!", "The tower takes them both. The one who moved last loses.");
         playSound(move, true, true, true, moverType);
         render(colorName(opponent(turn)) + " wins",
           "Both Empresses fell with the edge; " + colorName(turn) +
@@ -2784,7 +2788,7 @@ if (typeof document !== "undefined") {
       gameOver = true; countGame(opponent(turn));
       var qp = queenPos(board, turn), qPiece = qp ? board[qp.r][qp.c] : { type: "queen", color: turn };
       setTimeout(function () { say("leap_death", true); }, 300);
-      callout("queen", "The Empress chose death!", pName(qPiece) + " is trapped, and leaps from the tower.");
+      callout("queen", "Death!", pName(qPiece) + " is trapped, and leaps from the tower.");
       render(colorName(opponent(turn)) + " wins",
         pName(qPiece) + " was trapped with no move left, and leapt from the tower. Tap restart to play again.");
       return;
