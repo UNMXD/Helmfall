@@ -70,3 +70,11 @@ Templar swaps with any of his own adjacent pieces (Wall and Empress included, ne
 Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop (>=1000px wide): two-column layout, big board on the left. Sim 200: W51/B48, avg 79 moves.
 
 **No collapse, permanent pyre (Dec 15):** MAX_RING=0, PYRE_LIT always true: the center pyre burns from move 1, no countdowns. Gargoyle jump restored (step, jump, pull, cliff pull). Wall can only be pushed with nothing behind it. Arrow trail red->orange->clear. Dialogue rewritten in an eldritch tone. Sim 200 (before jump restore): W97/B102/D1, avg 65 moves; kills Spear 81, Templar 79, Gargoyle 18, Vanguard 17, Archer 4.
+
+## Dec 15 update
+- New piece: **Wraith** (2 per side, c2/g2): steps 1 any direction or leaps in an L over anything; never pushes/pulls/shoots; can be pushed, pulled, shot.
+- Formation: back b–h Gargoyle, Wraith, Templar, Empress, Templar, Wraith, Gargoyle; front Spear, Archer, Vanguard, Wall, Vanguard, Archer, Spear.
+- Collapse is back: one ring, right after White's 20th move (CRUMBLE_EVERY = 39). Pyre lit from move 1.
+- Vanguard promotion on the current far edge, to any piece but the Empress.
+- Gargoyle: jumps the pyre; dives into the pyre dragging an adjacent enemy (sacrifice).
+- 200 sims: White 52.5% / Black 47.5%, ~62 moves each.
