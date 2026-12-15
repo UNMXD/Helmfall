@@ -668,7 +668,7 @@ var FORMATIONS = [
     back: [null, "gargoyle", "wraith", "highguard", "queen", "highguard", "wraith", "gargoyle", null],
     front: [null, "spear", "archer", "infantry", "wall", "infantry", "archer", "spear", null] }
 ];
-var FORMATION_ID = "crown";
+var FORMATION_ID = "haunt";
 function setFormation(id) {
   for (var fi = 0; fi < FORMATIONS.length; fi++) {
     if (FORMATIONS[fi].id === id) {
@@ -677,6 +677,7 @@ function setFormation(id) {
   }
 }
 /* Haunted: a piece straight beside (not diagonal) an enemy Wraith is frozen. */
+setFormation(FORMATION_ID); /* Haunted Keep is the default */
 function haunted(board, r, c, color) {
   for (var hi = 0; hi < 4; hi++) {
     var hr = r + [1, -1, 0, 0][hi], hc = c + [0, 0, 1, -1][hi];
