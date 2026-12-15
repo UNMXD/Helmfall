@@ -79,3 +79,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Gargoyle: jumps the pyre; dives into the pyre dragging an adjacent enemy (sacrifice).
 - 200 sims: White 52.5% / Black 47.5%, ~62 moves each.
 - Formations picker on the title screen: Iron Crown (classic), Ember Gate (12 pieces), Wolf Pack (4 Spears), Falling Star (trial Comet), Haunted Keep (trial Wraith that freezes enemies straight beside it). Saved in localStorage "spyreFormation".
+- Online play (room codes): PeerJS 1.5.4 from jsDelivr, peer id "spyre-room-CODE"; host = White and picks the formation. Moves sent as index into playableMoves(board, turn, seen). Invite link ?room=CODE. Test without internet: two tabs with ?localnet (BroadcastChannel).

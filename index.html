@@ -369,7 +369,7 @@
     padding: 16px; border: 0; border-radius: 8px; cursor: pointer; }
   #titleCpu { background: #81b64c; color: #fff; box-shadow: 0 4px 0 #45753c; }
   #titleWatch { background: none; color: #bababa; font-size: 15px; padding: 10px; box-shadow: none; }
-  #titlePass { background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #262421; }
+  #titleOnline, #titlePass { background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #262421; }
   .sq.teeter, .sq.dk.teeter { background: radial-gradient(circle, #ff4d4d 0%, #e02828 45%, #a51d1d 90%); }
   #howtoPanel .ht { font-size: 16px; margin: 18px 0 4px; }
   #howtoPanel p, #howtoPanel li { line-height: 1.5; }
@@ -383,6 +383,23 @@
   #board.flipped .piece.b.archer svg { transform: none; }
   #board.flipped .coord { transform: rotate(180deg); }
   @media (prefers-reduced-motion: reduce) { #board { transition: none; } }
+  #onlineScreen { position: fixed; inset: 0; z-index: 55; background: #302e2b; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; }
+  #onlineScreen[hidden], #onlineScreen [hidden] { display: none; }
+  #onlineScreen h2 { color: #ebecd0; margin: 0 0 6px; font-size: 26px; }
+  #onlineScreen label { width: 100%; max-width: 300px; color: #bababa; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+  #onlineScreen input { font: inherit; font-size: 18px; padding: 12px; border-radius: 8px; border: 2px solid #3c3a37; background: #262421; color: #fff; }
+  #onlineScreen input:focus { outline: none; border-color: #81b64c; }
+  #onCode { text-transform: uppercase; letter-spacing: 0.3em; }
+  #onPick, #onWait { width: 100%; max-width: 300px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #onlineScreen button { width: 100%; max-width: 300px; font: inherit; font-size: 18px; font-weight: 700; padding: 14px;
+    border: 0; border-radius: 8px; cursor: pointer; background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #262421; }
+  #onCreate { background: #81b64c !important; box-shadow: 0 4px 0 #45753c !important; }
+  #onBack { background: none !important; box-shadow: none !important; color: #bababa !important; text-decoration: underline; font-weight: 400 !important; }
+  .onOr { color: #8b8987; margin: 6px 0 0; font-size: 14px; }
+  #onShowCode { font-size: 44px; font-weight: 700; letter-spacing: 0.3em; color: #ebecd0; }
+  #onStatus { color: #bababa; min-height: 1.4em; text-align: center; max-width: 300px; margin: 0; }
+  #titleOnline { background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #262421; }
   #nameScreen { position: fixed; inset: 0; z-index: 55; background: #302e2b; display: flex;
     flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; }
   #nameScreen[hidden] { display: none; }
@@ -524,9 +541,27 @@
     <p id="formDesc"></p></div>
   <button type="button" id="titleCpu">Play vs computer</button>
   <button type="button" id="titlePass">Pass and play</button>
+  <button type="button" id="titleOnline">Play online</button>
   <button type="button" id="titleWatch">Watch computer vs computer</button>
   <button type="button" id="titleHow">How to play</button>
 </div>
+<form id="onlineScreen" hidden aria-label="Play online">
+  <h2>Play online</h2>
+  <label>Your name <input id="onName" maxlength="16" autocomplete="off" placeholder="Your name"></label>
+  <div id="onPick">
+    <button type="button" id="onCreate">Create a room</button>
+    <p class="onOr">or join a friend's room</p>
+    <label>Room code <input id="onCode" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABCD"></label>
+    <button type="button" id="onJoin">Join room</button>
+  </div>
+  <div id="onWait" hidden>
+    <p class="onOr">Your room code</p>
+    <div id="onShowCode">----</div>
+    <button type="button" id="onShare">Copy invite link</button>
+  </div>
+  <p id="onStatus" aria-live="polite"></p>
+  <button type="button" id="onBack">Back</button>
+</form>
 <form id="nameScreen" hidden aria-label="Player names">
   <h2>Pass and play</h2>
   <label><span class="nsw"></span>White <input id="nameInW" maxlength="16" autocomplete="off" placeholder="Player 1"></label>
@@ -1662,6 +1697,7 @@ if (typeof document !== "undefined") {
         });
       }
       var name = vsComputer ? (col === "w" ? PLAYER_NAME : botName) : passNames[col];
+      if (online && online.ready && col === online.myColor) { name += " (you)"; }
       var clk = clockMins && !setupMode ? fmtClock(clocks[col]) : "";
       var active = !setupMode && !gameOver && turn === col;
       var key = fallenHtml + "|" + name + "|" + clk + "|" + active;
@@ -1810,6 +1846,10 @@ if (typeof document !== "undefined") {
   /* Watch mode: the computer plays both sides. */
   var watchMode = false;
   function botTurnNow() { return watchMode || (vsComputer && turn === "b"); }
+  /* Online: it's the other player's turn, so the board is theirs. */
+  var online = null;
+  function remoteTurnNow() { return !!(online && online.ready && turn !== online.myColor); }
+  function inputLocked() { return botTurnNow() || remoteTurnNow() || !!(online && !online.ready); }
   var setupMode = false;
   var toolColor = "w", toolType = null; /* null type = erase tool */
 
@@ -2186,7 +2226,7 @@ if (typeof document !== "undefined") {
     pyreFx.hidden = !PYRE_LIT;
     drawPlans();
     document.getElementById("pyreEm").hidden = !PYRE_LIT;
-    var flip = !vsComputer && !setupMode && turn === "b";
+    var flip = online && online.ready ? online.myColor === "b" : !vsComputer && !setupMode && turn === "b";
     if (boardEl.classList.contains("flipped") !== flip) {
       boardEl.classList.toggle("flipped", flip);
       /* The moving player's bar sits below the board. */
@@ -2390,6 +2430,10 @@ if (typeof document !== "undefined") {
     goLive();
     tickClock();
     if (gameOver) { return; }
+    if (online && online.ready && !online.applyingRemote) {
+      if (turn !== online.myColor) { return; }
+      onlineSend({ t: "move", i: moveIndex(move), ply: ply });
+    }
     var moverType = board[move.fromR][move.fromC].type;
     var fx = planFx(move, board);
     setTimeout(function () { playFx(fx); }, 0);
@@ -2512,7 +2556,7 @@ if (typeof document !== "undefined") {
       fell += " Edge falls in " + Math.ceil(left / 2) + ".";
     }
     render(colorName(turn) + " to move", crumbleNote +
-      (botTurnNow() ? "Computer is thinking." :
+      (botTurnNow() ? "Computer is thinking." : remoteTurnNow() ? "Waiting for " + passNames[turn] + "..." :
         "Tap a " + colorName(turn) + " piece.") + fell);
     clockLast = Date.now();
     scheduleBot();
@@ -2549,6 +2593,7 @@ if (typeof document !== "undefined") {
      restore fallen pieces, turn, repetition counts, and win state. */
   function undo() {
     goLive();
+    if (online && online.ready) { return; } /* no take-backs online */
     if (!undoStack.length) { return; }
     moveSeq++;
     var snap;
@@ -2668,8 +2713,8 @@ if (typeof document !== "undefined") {
     /* Tap an opponent piece (like chess.com): faded preview of what it
        could do on its next turn. Tap it again to hide. */
     var peekTarget = tp && tp.type !== "queen" &&
-      (tp.color === other || botTurnNow());
-    if (botTurnNow()) {
+      (tp.color === other || inputLocked());
+    if (inputLocked()) {
       if (peekTarget && !(hadPeek && hadPeek.r === r && hadPeek.c === c)) { showPeek(r, c); }
       else { render(statusEl.textContent, hintEl.textContent); }
       return;
@@ -3006,7 +3051,7 @@ if (typeof document !== "undefined") {
   boardEl.addEventListener("pointerdown", function (e) {
     if (e.button !== 0) { return; } /* right button draws plans */
     if (setupMode || viewIndex !== null || gameOver || pendingChoice) { return; }
-    if (botTurnNow()) { return; }
+    if (inputLocked()) { return; }
     var at = squareAt(e.clientX, e.clientY);
     if (!at) { return; }
     var p = board[at.r][at.c];
@@ -3066,8 +3111,12 @@ if (typeof document !== "undefined") {
     if (opt.select) { select(opt.select.r, opt.select.c); return; }
   });
 
-  document.getElementById("restart").addEventListener("click", reset);
-  document.getElementById("overAgain").addEventListener("click", function () { reset(); });
+  function newGameButton() {
+    if (online && online.ready) { onlineSend({ t: "reset" }); }
+    reset();
+  }
+  document.getElementById("restart").addEventListener("click", newGameButton);
+  document.getElementById("overAgain").addEventListener("click", newGameButton);
   document.getElementById("overReview").addEventListener("click", function () {
     overDismissed = true; render();
   });
@@ -3171,7 +3220,178 @@ if (typeof document !== "undefined") {
     setFormation(formSel.value); showFormDesc();
     try { localStorage.setItem("spyreFormation", formSel.value); } catch (e) {}
   });
+  /* ---- Online play with a room code ----
+     Peer to peer over WebRTC (PeerJS's free public broker only introduces
+     the two phones; moves then go directly between them). The room creator
+     plays White and picks the formation. Each move is sent as its index in
+     the shared, ordered list of legal moves, so both boards stay identical. */
+  var PEERJS_URL = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
+  var onlineScreen = document.getElementById("onlineScreen");
+  var onStatus = document.getElementById("onStatus"), onName = document.getElementById("onName");
+  var onCode = document.getElementById("onCode");
+  try { onName.value = localStorage.getItem("spyreOnlineName") || ""; } catch (e) {}
+  function setOnStatus(t) { onStatus.textContent = t; }
+  function sameMove(a, b) {
+    return a.fromR === b.fromR && a.fromC === b.fromC && a.toR === b.toR && a.toC === b.toC && a.kind === b.kind &&
+      a.targetR === b.targetR && a.targetC === b.targetC && a.promote === b.promote && a.dirR === b.dirR && a.dirC === b.dirC;
+  }
+  function moveIndex(move) {
+    var list = playableMoves(board, turn, seen);
+    for (var i = 0; i < list.length; i++) { if (sameMove(list[i], move)) { return i; } }
+    return -1;
+  }
+  function onlineSend(msg) {
+    if (online && online.send) { try { online.send(JSON.stringify(msg)); } catch (e) {} }
+  }
+  function onlineLeave() {
+    var o = online; online = null;
+    if (o) { try { o.close(); } catch (e) {} }
+    passNames.w = "Player 1"; passNames.b = "Player 2"; barCache.w = barCache.b = null;
+  }
+  function loadPeer(cb) {
+    if (window.Peer || /[?&]localnet/.test(location.search)) { cb(); return; }
+    var sc = document.createElement("script");
+    sc.src = PEERJS_URL; sc.onload = cb;
+    sc.onerror = function () { setOnStatus("Couldn't load online play. Check your connection."); };
+    document.head.appendChild(sc);
+  }
+  function randomCode() {
+    var A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", c = "";
+    for (var i = 0; i < 4; i++) { c += A[Math.floor(Math.random() * A.length)]; }
+    return c;
+  }
+  /* Transport: PeerJS normally; ?localnet uses a BroadcastChannel between
+     two tabs of the same browser (for testing without the internet). */
+  function openTransport(role, code, handlers) {
+    if (/[?&]localnet/.test(location.search)) {
+      var bc = new BroadcastChannel("spyre-" + code), me = role;
+      var t = { send: function (d) { bc.postMessage({ from: me, d: d }); }, close: function () { bc.postMessage({ from: me, bye: 1 }); bc.close(); } };
+      bc.onmessage = function (ev) {
+        if (ev.data.from === me) { return; }
+        if (ev.data.bye) { handlers.close(); return; }
+        if (ev.data.hi && role === "host") { handlers.open(t); bc.postMessage({ from: me, hi: 1 }); return; }
+        if (ev.data.hi && role === "guest") { handlers.open(t); return; }
+        handlers.data(ev.data.d);
+      };
+      if (role === "guest") { bc.postMessage({ from: me, hi: 1 }); }
+      handlers.ready && handlers.ready();
+      return t;
+    }
+    var peer, conn = null;
+    var api = { send: function (d) { if (conn) { conn.send(d); } }, close: function () { try { peer.destroy(); } catch (e) {} } };
+    function wire(c) {
+      conn = c;
+      c.on("open", function () { handlers.open(api); });
+      c.on("data", function (d) { handlers.data(d); });
+      c.on("close", function () { handlers.close(); });
+    }
+    if (role === "host") {
+      peer = new Peer("spyre-room-" + code);
+      peer.on("open", function () { handlers.ready && handlers.ready(); });
+      peer.on("connection", function (c) { if (conn) { c.close(); return; } wire(c); });
+    } else {
+      peer = new Peer();
+      peer.on("open", function () { wire(peer.connect("spyre-room-" + code, { reliable: true })); });
+    }
+    peer.on("error", function (err) { handlers.error(err && err.type); });
+    return api;
+  }
+  function myOnlineName() {
+    var n = onName.value.trim().slice(0, 16) || PLAYER_NAME;
+    try { localStorage.setItem("spyreOnlineName", onName.value.trim()); } catch (e) {}
+    return n;
+  }
+  function beginOnlineGame(names) {
+    passNames.w = names.w; passNames.b = names.b;
+    if (passNames.w === passNames.b) { passNames.b += " 2"; }
+    online.ready = true;
+    onlineScreen.hidden = true;
+    document.getElementById("titleScreen").hidden = true;
+    vsComputer = false; watchMode = false;
+    modeEl.textContent = "Mode: online";
+    countStart(); barCache.w = barCache.b = null;
+    reset();
+    setTimeout(function () { say("start", true); }, 600);
+  }
+  function onlineData(raw) {
+    var m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!online) { return; }
+    if (m.t === "hello" && online.role === "host") {
+      var names = { w: online.name, b: String(m.name || "Guest").slice(0, 16) };
+      onlineSend({ t: "start", formation: FORMATION_ID, names: names });
+      beginOnlineGame(names);
+    } else if (m.t === "start" && online.role === "guest") {
+      setFormation(m.formation);
+      beginOnlineGame(m.names);
+    } else if (m.t === "move" && online.ready) {
+      var list = playableMoves(board, turn, seen);
+      if (m.ply !== ply || !list[m.i]) { render("Out of sync", "The boards don't match. Start a new game."); return; }
+      online.applyingRemote = true;
+      try { doMove(list[m.i]); } finally { online.applyingRemote = false; }
+    } else if (m.t === "reset" && online.ready) {
+      reset();
+    }
+  }
+  function onlineStart(role, code) {
+    loadPeer(function () {
+      online = { role: role, code: code, myColor: role === "host" ? "w" : "b", ready: false, name: myOnlineName() };
+      var me = online;
+      var t = openTransport(role, code, {
+        ready: function () { if (role === "host") { setOnStatus("Waiting for your opponent to join..."); } },
+        open: function (tr) {
+          if (online !== me) { return; }
+          me.send = tr.send; me.close = tr.close;
+          if (role === "guest") { setOnStatus("Connected. Starting..."); onlineSend({ t: "hello", name: me.name }); }
+          else { setOnStatus("Opponent joined. Starting..."); }
+        },
+        data: onlineData,
+        close: function () {
+          if (online !== me) { return; }
+          me.ready = false; me.send = null;
+          render("Opponent left", "The connection closed. Menu > Main menu to start another game.");
+        },
+        error: function (type) {
+          if (online !== me) { return; }
+          if (type === "unavailable-id") { setOnStatus("That room code is taken. Try again."); }
+          else if (type === "peer-unavailable") { setOnStatus("No room with that code. Check it and try again."); }
+          else { setOnStatus("Connection problem (" + (type || "unknown") + "). Try again."); }
+          online = null; document.getElementById("onPick").hidden = false; document.getElementById("onWait").hidden = true;
+        }
+      });
+      me.send = me.send || null; me.close = t.close;
+    });
+  }
+  document.getElementById("titleOnline").addEventListener("click", function () {
+    onlineScreen.hidden = false; setOnStatus("");
+    document.getElementById("onPick").hidden = false; document.getElementById("onWait").hidden = true;
+  });
+  document.getElementById("onCreate").addEventListener("click", function () {
+    var code = randomCode();
+    document.getElementById("onShowCode").textContent = code;
+    document.getElementById("onPick").hidden = true; document.getElementById("onWait").hidden = false;
+    setOnStatus("Opening the room...");
+    setFormation(formSel.value);
+    onlineStart("host", code);
+  });
+  document.getElementById("onJoin").addEventListener("click", function () {
+    var code = onCode.value.trim().toUpperCase();
+    if (code.length < 4) { setOnStatus("Type the 4-letter room code."); return; }
+    setOnStatus("Joining room " + code + "...");
+    onlineStart("guest", code);
+  });
+  document.getElementById("onShare").addEventListener("click", function () {
+    var url = location.href.split("#")[0].split("?")[0] + "?room=" + document.getElementById("onShowCode").textContent;
+    try { navigator.clipboard.writeText(url); setOnStatus("Invite link copied. Send it to your friend."); }
+    catch (e) { setOnStatus(url); }
+  });
+  document.getElementById("onBack").addEventListener("click", function () { onlineLeave(); onlineScreen.hidden = true; });
+  /* An invite link (?room=ABCD) opens straight to Join with the code filled in. */
+  (function () {
+    var m = /[?&]room=([A-Za-z0-9]{4,6})/.exec(location.search);
+    if (m) { onlineScreen.hidden = false; onCode.value = m[1].toUpperCase(); setOnStatus("Enter your name and tap Join room."); }
+  })();
   function startFromTitle(cpu, watch) {
+    if (online) { onlineLeave(); }
     setFormation(formSel.value); countStart(); barCache.w = barCache.b = null;
     setTimeout(function () { say("start", true); }, 600);
     watchMode = !!watch;
@@ -3461,6 +3681,7 @@ if (typeof document !== "undefined") {
   /* Back to the title screen to pick a mode and formation. */
   function toMainMenu() {
     closeMenu(); watchMode = false; moveSeq++;
+    if (online) { onlineLeave(); }
     document.getElementById("overShade").hidden = true;
     var fs = document.getElementById("formSel"); if (fs) { fs.value = FORMATION_ID; fs.dispatchEvent(new Event("change")); }
     document.getElementById("titleScreen").hidden = false;
