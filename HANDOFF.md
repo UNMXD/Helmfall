@@ -1,0 +1,52 @@
+# Spyre — handoff (Dec 14, 2026)
+
+Paste this into a new chat to pick up where we left off.
+
+## What it is
+Abstract strategy board game (formerly Helmfall / Matriarch / Zukut). Single-file HTML, mobile-first, chess.com look.
+- Play: https://unmxd.github.io/Helmfall/ (repo UNMXD/Helmfall; index.html = the game)
+- Private copy: claude.ai artifact "Spyre"
+- Designer: Bobby (plays as UNMXD)
+
+## Ground rules from Bobby
+- Don't add new piece types or exceptions without asking. Elegance first.
+- One build at a time, no diverging versions.
+- Make small targeted edits, never rewrite the whole game. Keep a backup before each change.
+- Upload to GitHub after each change.
+
+## Board and setup
+- 9×9 board with no corner squares (they show the page background and act as drops).
+- White (bottom) back rank b–h: Archer, Gargoyle, Templar, Empress, Templar, Gargoyle, Archer.
+- Front rank b–h: Vanguard, Spear, Vanguard, Wall, Vanguard, Spear, Vanguard. Black mirrors. 14 pieces each.
+
+## Core rules
+- Win: throw the enemy Empress off the edge, into a corner gap, or into the pyre. No captures.
+- Pushed pieces move 1 square. Your own pieces never fall. Enemy Walls can never be moved.
+- **Cornered:** if the enemy could throw your Empress off next turn, her square turns red, a horn sounds, the status says "You're cornered!" (vs computer, for the computer's Empress: "Empress cornered!"). Only then may she step 1 square, any direction. She may also choose to leap off the edge / into a gap / into the pyre (skull marker, tap twice); this ends the game with "You've chosen death" or "You've chosen fire".
+- **Collapse after move 20:** outer ring, b2/b8/h2/h8 and the center fall away. Striped with a growing rumble for the last 5 moves. The center becomes a black-and-white pixel **pyre** on a light square. Pieces pushed in burn, then a pixel skull rises and fades. Empress burned = "Empress burned!". Both Empresses lost in the collapse: last mover loses.
+- No position may repeat a 3rd time. Only draw is stalemate.
+
+## Pieces
+- **Empress:** can't move unless cornered (then steps 1). Own pieces can push, pull, swap her, never off the edge.
+- **Templar:** steps 1 any direction; pushes a row of up to 3 any direction; swaps with own adjacent Empress; can't be shot, blocks enemy arrows (own arrows fly over).
+- **Spear:** steps 1 any direction; charges 2 in any direction over an empty square; charging into a piece pushes it 1 and he takes its square; pushes 1 adjacent piece any direction.
+- **Archer:** steps 1; shoots any distance straight/diagonal, pushes the enemy hit 1 square; flies over pieces incl. own Walls/Templars; blocked by enemy Walls/Templars; can't hit Archers or a piece with something right behind it. Preview: solid red line = works, faded line + X = does nothing.
+- **Gargoyle:** steps 1; jumps over 1 adjacent piece; pulls (steps back, piece takes his square); pushes only own pieces; on an edge with no room, drags an enemy over the cliff with him.
+- **Wall:** steps 1; enemies can never move it; own pieces push it, Gargoyle can pull it; blocks enemy arrows; can't push.
+- **Vanguard:** steps 1 forward only; pushes any adjacent piece any of 8 directions (never an enemy Wall).
+
+## UI
+Title screen (SPYRE, glowing Y), Play vs computer / Pass and play (asks both names) / How to play (bullets + one diagram per move). Board flips for Black in pass and play. Tap enemy pieces for a faded preview. Sounds: one each for move, push, pull, arrow, fall; plus collapse countdown, collapse, cornered horn, burning, gong. Music off by default. Menu → Brain loads a brain JSON.
+
+## Computer
+Search depth 3 with learned scoring (22 features, EVAL_W). Built-in brain = round 3 (9,000 self-play games). Brain files in /brains. Not retrained since: Templar arrow immunity, own-blocker shots, Spear charge changes, pyre.
+
+## Latest balance (200 sims, current rules)
+White 57% / Black 42% / draw 2%, avg 51 moves. Empress kills: Templar 67, Spear 53, Vanguard 28, Archer 24, Gargoyle 16.
+
+## Open ideas
+- Simplify Archer: arrow stops at the first enemy in line.
+- Gargoyle is the weakest piece: options are pull from 2 away, or forward push.
+- White first-move edge.
+- Retrain the brain for current rules.
+- Pixel-art character sprites (Final Fantasy style mockups exist, not in game).
