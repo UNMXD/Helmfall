@@ -91,3 +91,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Later Dec 15: added the **Brute** (type "brute"): steps 1 any direction, shoves 1 piece or a row of 2 (old Templar push). Front row now Vanguard, Archer, Brute, Wall, Brute, Archer, Vanguard. Vanguard keeps moves 1-2 and shoves whatever it runs into. Sim 100 games: 50/46/4, 42 moves each, kills Brute 35, Vanguard 29, Gargoyle 18, Archer 13. Charge-only Vanguard tested and rejected (1 kill in 100 games).
 - Names: only the Empress is named now. Other pieces show type + starting square (e.g. "Vanguard b3") with their records.
 - Templar shoves 1 again (plus swap). Sim 100: 52/46/2, 47.5 moves each; kills Brute 39, Vanguard 22, Archer 17, Gargoyle 14, Templar 6.
+- No draws by stalemate: a side with no legal move loses (its Empress leaps). The computer's search scores no-moves as a loss.

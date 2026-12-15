@@ -651,9 +651,9 @@
       <li>If both Empresses fall together, whoever moved last loses.</li>
       <li>Burn the enemy Empress, or push her off an edge, to win.</li>
     </ul>
-    <h3 class="ht">Draws</h3>
+    <h3 class="ht">Trapped</h3>
     <ul class="htips">
-      <li>The only draw is stalemate: no legal move.</li>
+      <li>If you have no legal move, your Empress leaps from the tower and you lose. Trap the enemy and you win.</li>
     </ul>
     <h3 class="ht">Tips</h3>
     <ul class="htips">
@@ -1366,7 +1366,7 @@ function simSearch(board, color, depth, alpha, beta, ply) {
   if (win) { return win === color ? 100000 - ply : -100000 + ply; }
   if (depth === 0) { return simEvalFor(board, color); }
   var moves = simOrder(board, legalMoves(board, color), color);
-  if (!moves.length) { return 0; } /* no legal moves is a draw */
+  if (!moves.length) { return -100000 + ply; } /* no legal move: her Empress leaps, she loses */
   var best = -Infinity;
   for (var i = 0; i < moves.length; i++) {
     var s = -simSearch(applyMove(board, moves[i]).board,
@@ -2644,9 +2644,12 @@ if (typeof document !== "undefined") {
     var key = boardKey(board, turn);
     seen[key] = (seen[key] || 0) + 1;
     if (!playableMoves(board, turn, seen).length) {
-      gameOver = true; countGame(null);
-      render("Stalemate",
-        colorName(turn) + " has no legal moves. Tap restart to play again.");
+      /* Trapped: with no move left, her Empress leaps from the tower. */
+      gameOver = true; countGame(opponent(turn));
+      var qp = queenPos(board, turn), qPiece = qp ? board[qp.r][qp.c] : { type: "queen", color: turn };
+      setTimeout(function () { say("leap_death", true); }, 300);
+      render(colorName(opponent(turn)) + " wins",
+        pName(qPiece) + " was trapped with no move left, and leapt from the tower. Tap restart to play again.");
       return;
     }
     var fell = crumbleNote ? "" : fallText(moverPiece, move, moveFallen, burnedOne);
