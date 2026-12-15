@@ -1981,7 +1981,23 @@ if (typeof document !== "undefined") {
     if (mine) { return (p.color === mine ? "Your " : "Their ") + NAME[p.type]; }
     return colorName(p.color) + "'s " + NAME[p.type];
   }
+  /* Callouts wait for the animation: the arrow lands, the piece drops. */
+  var coDelayNext = 0, coShowTimer = null;
+  function fxDelay(fx) {
+    if (!fx || reduceMotion) { return 0; }
+    var d = 0;
+    if (fx.arrow) { d = Math.max(d, arrowTime(fx.arrow) + 60); }
+    fx.slides.forEach(function (sl) { d = Math.max(d, sl.delay + 200); });
+    fx.falls.forEach(function (f) { d = Math.max(d, f.delay + (f.burn ? 550 : 450)); });
+    return d;
+  }
   function callout(kind, title, sub) {
+    var wait = coDelayNext;
+    clearTimeout(coShowTimer);
+    if (wait > 0) { coShowTimer = setTimeout(function () { showCallout(kind, title, sub); }, wait); }
+    else { showCallout(kind, title, sub); }
+  }
+  function showCallout(kind, title, sub) {
     var el = document.getElementById("callout");
     if (!el || viewIndex !== null) { return; }
     el.innerHTML = '<div class="co-in" style="--c:' + CO_COLOR[kind] + '"><div class="co-t"></div><div class="co-s"></div></div>';
@@ -2595,7 +2611,7 @@ if (typeof document !== "undefined") {
     if (soundOn) { var S = sfxCtx(); if (S) { if (!pyre) { fall(S, S.ctx.currentTime + 0.05); } gong(S, S.ctx.currentTime + (pyre ? 2 : 1.3)); } }
     var winner = opponent(turn);
     setTimeout(function () { say(pyre ? "leap_fire" : "leap_death", true); }, 300);
-    queenCallout(queen, "leap");
+    coDelayNext = reduceMotion ? 0 : 450; queenCallout(queen, "leap"); coDelayNext = 0;
     render(pyre ? "You've chosen fire" : "You've chosen death",
       colorName(winner) + " wins. " + colorName(turn) + "'s Empress " + (pyre ? "walked into the pyre." : "leapt from the tower.") +
       " Tap restart to play again.");
@@ -2688,6 +2704,7 @@ if (typeof document !== "undefined") {
            chance to save theirs, so they lose. */
         gameOver = true;
         recordFalls(moverPiece, move, moveFallen, false, cr.fallen); countGame(opponent(turn));
+        coDelayNext = fxDelay(fx); setTimeout(function () { coDelayNext = 0; }, 0);
         callout("queen", "Both Empresses fall!", "The tower takes them both. The one who moved last loses.");
         playSound(move, true, true, true, moverType);
         render(colorName(opponent(turn)) + " wins",
@@ -2711,7 +2728,9 @@ if (typeof document !== "undefined") {
     }
     var burnedOne = moveFallen && fx.falls.some(function (f) { return f.burn && f.p === moveFallen; });
     recordFalls(moverPiece, move, moveFallen, burnedOne, cr ? cr.fallen : null);
+    coDelayNext = fxDelay(fx);
     moveCallout(move, moverPiece, moveFallen, burnedOne, stonesBefore, cr ? cr.fallen : null);
+    coDelayNext = 0;
     var winner = winnerOf(board);
     if (winner) { countGame(winner); }
     var nextTurn = opponent(turn), nextKey = boardKey(board, nextTurn);
