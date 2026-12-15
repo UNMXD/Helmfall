@@ -4,7 +4,7 @@ Paste this into a new chat to pick up where we left off.
 
 ## What it is
 Abstract strategy board game (formerly Helmfall / Matriarch / Zukut). Single-file HTML, mobile-first, chess.com look.
-- Play: https://unmxd.github.io/Helmfall/ (repo UNMXD/Helmfall; index.html = the game)
+- Play: https://unmxd.github.io/spyre/ (repo UNMXD/Spyre; index.html = the game)
 - Private copy: claude.ai artifact "Spyre"
 - Designer: Bobby (plays as UNMXD)
 
@@ -65,3 +65,5 @@ Templar swaps with any of his own adjacent pieces (Wall and Empress included, ne
 **Simplification pass (Dec 15):** Gargoyle = step, pull, cliff pull (jump and own-push removed). Archers can hit Archers (reverted the same day: first-move Archer shots). Wall immunity stated once as a general rule (removed from piece cards). Sim 200: W59/B41, avg 64 moves; Empress kills Templar 100, Spear 52, Vanguard 19, Archer 18, Gargoyle 11. Templar now dominant; Gargoyle and Archer weak.
 
 **Brain + openings (Dec 15):** 3 new features (pinned pieces, enemies touching an Empress, middle 3x3 control; FEAT_N=25). A new training round didn't beat round 4 (190-208), so round 4 weights stay (new features at 0). Opening explorer (openings.js, 6 games per move, noisy) -> brains/openings.json; computer (Black) now replies from a small opening book to White's 3 best-tested first moves.
+
+**Archer simplified (Dec 15):** the arrow stops at the first piece in its line. Enemy hit: pushed 1 (or pinned in place if blocked) and pinned. Walls and Templars can't be shot. Archers CAN hit Archers (the front rank blocks opening shots). Fading arrow trail. Sim 200: W53/B47, avg 72 moves.
