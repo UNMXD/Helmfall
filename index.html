@@ -1941,6 +1941,23 @@ if (typeof document !== "undefined") {
     bits.push(st.f ? "fallen " + st.f + "×" : "never fallen");
     return bits.join(" · ");
   }
+  /* At the start of your turn: which of your pieces can't move. */
+  function stuckNote(color) {
+    if (botTurnNow() || remoteTurnNow()) { return ""; }
+    var pin = [], stone = [];
+    for (var r = 0; r < 9; r++) {
+      for (var c = 0; c < 9; c++) {
+        var p = board[r][c];
+        if (!p || p.color !== color || p.type === "queen") { continue; }
+        if (p.pinned) { pin.push(NAME[p.type]); }
+        else if (haunted(board, r, c, color)) { stone.push(NAME[p.type]); }
+      }
+    }
+    var out = "";
+    if (stone.length) { out += "Petrified: your " + stone.join(", ") + ". "; }
+    if (pin.length) { out += "Pinned: your " + pin.join(", ") + ". "; }
+    return out;
+  }
   function pieceLabel(p) {
     var st = pStats(p);
     if (p.type === "queen") { return pName(p); }
@@ -2518,7 +2535,9 @@ if (typeof document !== "undefined") {
     });
     if (dualSame) { notes.push("double ring = two options"); }
     render(colorName(turn) + " to move",
-      pieceLabel(p) + (p.pinned ? ": pinned by an arrow, can't move this turn" : selectedMoves.length ? "" : ": no moves") +
+      (p.pinned ? "Pinned! Your " + NAME[p.type] + " was hit by an arrow and can't move this turn." :
+       haunted(board, r, c, p.color) ? "Petrified! Your " + NAME[p.type] + " is turned to stone by the enemy Wraith beside it. It's free when the Wraith leaves or gets shot." :
+       pieceLabel(p) + (selectedMoves.length ? "" : ": no moves")) +
       (extraHint ? " " + extraHint : ""));
   }
 
@@ -2658,7 +2677,7 @@ if (typeof document !== "undefined") {
     if (left > 0 && left <= 6) {
       fell += " Edge falls in " + Math.ceil(left / 2) + ".";
     }
-    render(colorName(turn) + " to move", crumbleNote +
+    render(colorName(turn) + " to move", stuckNote(turn) + crumbleNote +
       (botTurnNow() ? "Computer is thinking." : remoteTurnNow() ? "Waiting for " + passNames[turn] + "..." :
         "Tap a " + colorName(turn) + " piece.") + fell);
     clockLast = Date.now();
