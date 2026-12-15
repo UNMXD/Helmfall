@@ -612,7 +612,7 @@
 <div id="armyPanel" hidden role="dialog" aria-label="Your army">
   <div class="howto-in">
     <p class="howto-top"><b id="armyTitle">Your army</b> <button type="button" id="armyClose">done</button></p>
-    <label for="empressName">Your Empress's name</label>
+    <label for="empressName" id="empressLabel">Your Empress's name</label>
     <div class="army-q"><input id="empressName" maxlength="16" autocomplete="off" spellcheck="false"></div>
     <p class="army-rec" id="armyRec"></p>
     <ul class="army-list" id="armyList"></ul>
@@ -3956,7 +3956,8 @@ if (typeof document !== "undefined") {
   }
   function escHtml(t) { return String(t).replace(/[&<>"]/g, function (ch) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]; }); }
   function openArmy(first) {
-    document.getElementById("armyTitle").textContent = first ? "Name your Empress" : "Your army";
+    document.getElementById("armyTitle").textContent = first ? "What's the name of your Empress?" : "Your army";
+    ["empressLabel", "armyRec", "armyList"].forEach(function (id) { document.getElementById(id).hidden = !!first; });
     empressIn.value = army.empress || "";
     empressIn.placeholder = NAME_POOL.queen[Math.floor(Math.random() * NAME_POOL.queen.length)];
     drawArmy(); armyEl.hidden = false; armyEl.scrollTop = 0;
