@@ -23,14 +23,14 @@ Abstract strategy board game (formerly Helmfall / Matriarch / Zukut). Single-fil
 - Win: throw the enemy Empress off the edge, into a corner gap, or into the pyre. No captures.
 - Pushed pieces move 1 square. Your own pieces never fall. Enemy Walls can never be moved.
 - **Cornered:** if the enemy could throw your Empress off next turn, her square turns red, a horn sounds, the status says "You're cornered!" (vs computer, for the computer's Empress: "Empress cornered!"). Only then may she step 1 square, any direction. She may also choose to leap off the edge / into a gap / into the pyre (skull marker, tap twice); this ends the game with "You've chosen death" or "You've chosen fire".
-- **Collapse after move 20:** outer ring, b2/b8/h2/h8 and the center fall away. Striped with a growing rumble for the last 5 moves. The center becomes a black-and-white pixel **pyre** on a light square. Pieces pushed in burn, then a pixel skull rises and fades. Empress burned = "Empress burned!". Both Empresses lost in the collapse: last mover loses.
+- **Collapse after move 20:** outer ring and b2/b8/h2/h8 fall away. **After move 30** the center becomes a black-and-white pixel **pyre** on a light square. Pieces pushed in burn, then a pixel skull rises and fades. Empress burned = "Empress burned!". Both Empresses lost in the collapse: last mover loses.
 - No position may repeat a 3rd time. Only draw is stalemate.
 
 ## Pieces
 - **Empress:** can't move unless cornered (then steps 1). Own pieces can push, pull, swap her, never off the edge.
 - **Templar:** steps 1 any direction; pushes a row of up to 3 any direction; swaps with own adjacent Empress; can't be shot, blocks enemy arrows (own arrows fly over).
 - **Spear:** steps 1 any direction; charges 2 in any direction over an empty square; charging into a piece pushes it 1 and he takes its square; pushes 1 adjacent piece any direction.
-- **Archer:** steps 1; shoots any distance straight/diagonal, pushes the enemy hit 1 square; flies over pieces incl. own Walls/Templars; blocked by enemy Walls/Templars; can't hit Archers or a piece with something right behind it. Preview: solid red line = works, faded line + X = does nothing.
+- **Archer:** steps 1; shoots any distance straight/diagonal, pushes the enemy hit 2 squares (1 if the second is taken); flies over pieces incl. own Walls/Templars; blocked by enemy Walls/Templars; can't hit Archers or a piece with something right behind it. Preview: solid red line = works, faded line + X = does nothing.
 - **Gargoyle:** steps 1; jumps over 1 adjacent piece; pulls (steps back, piece takes his square); pushes only own pieces; on an edge with no room, drags an enemy over the cliff with him.
 - **Wall:** steps 1; enemies can never move it; own pieces push it, Gargoyle can pull it; blocks enemy arrows; can't push.
 - **Vanguard:** steps 1 forward only; pushes any adjacent piece any of 8 directions (never an enemy Wall).
@@ -50,3 +50,6 @@ White 57% / Black 42% / draw 2%, avg 51 moves. Empress kills: Templar 67, Spear 
 - White first-move edge.
 - Retrain the brain for current rules.
 - Pixel-art character sprites (Final Fantasy style mockups exist, not in game).
+
+## Dec 14 late
+Archer push 2 + pyre moved to move 30 (separate from the move 20 collapse; both striped with a rumble 5 moves before). Sims (200, with search ply fixed in sims): W51/B48, avg 70 moves; Empress kills Templar 80, Spear 47, Archer 43, Gargoyle 16, Vanguard 11. Brain round 4 was trained before these two changes.
