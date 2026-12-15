@@ -1091,10 +1091,10 @@ function simEmpressThreat(board, q, qcolor) {
 /* Learned scoring: the position is turned into a list of features
    (Black minus White) and scored with weights tuned from thousands of
    self-play games. EVAL_W[i] is the weight of feature i. */
-var FEAT_N = 25;
+var FEAT_N = 26;
 var ARCHER_HITS_ARCHER = true;
 var OPENING_BOOK = {"6,6,5,5": [["2,6,4,6", "move"], ["2,4,3,5", "move"], ["1,3,2,3", "swap"]], "7,1,8,1": [["1,7,6,2", "shoot"], ["1,3,2,2", "swap"], ["1,5,2,6", "swap"]], "7,3,8,2": [["2,7,3,7", "move"], ["1,3,1,4", "swap"], ["1,5,2,6", "push"]]};
-var EVAL_W = [180.75, 48.86, 408.75, 139.96, -150.06, 49.95, -2.59, 6.05, 171.35, 52.26, -238.36, -530.8, 32.74, 24.66, 127.25, 118.98, 34.51, 42.53, 0.31, 3.0, 5.94, 34.63, 0, 0, 0]; /* built-in brain: round 4, 12,000 self-play games, current rules (Dec 14) */
+var EVAL_W = [180.75, 48.86, 408.75, 139.96, -150.06, 49.95, -2.59, 6.05, 171.35, 52.26, -238.36, -530.8, 32.74, 24.66, 127.25, 118.98, 34.51, 42.53, 0.31, 3.0, 5.94, 34.63, 0, 0, 0, -90]; /* built-in brain: round 4, 12,000 self-play games, current rules (Dec 14) */
 var FEAT_TYPES = ["archer", "gargoyle", "highguard", "spear", "wall", "infantry"];
 function simFeatures(board) {
   var f = new Array(FEAT_N).fill(0), wq = null, bq = null, pieces = [];
@@ -1119,7 +1119,14 @@ function simFeatures(board) {
       }
       pieces.push({ r: r, c: c, type: p.type, color: p.color });
       /* New: pinned pieces, and control of the middle 3x3. */
-      if (p.pinned) { f[22] += sg; }
+      if (p.pinned) {
+        f[22] += sg;
+        /* Pinned next to a drop (edge, gap or pyre): it can't step away,
+           so one push knocks it off. A danger, not a must-move. */
+        for (var pd = 0; pd < ALL_DIRS.length; pd++) {
+          if (drop(r + ALL_DIRS[pd][0], c + ALL_DIRS[pd][1])) { f[25] += sg; break; }
+        }
+      }
       if (r >= 3 && r <= 5 && c >= 3 && c <= 5) { f[24] += sg; }
       var ti = FEAT_TYPES.indexOf(p.type);
       var keep = onRing && dm ? 1 - 0.9 * dm : 1;
