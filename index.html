@@ -536,7 +536,7 @@
     <h1 id="titleWord"><span>S</span><span>P</span><span class="ember">Y</span><span>R</span><span>E</span></h1>
     <p id="titleTag">Throw the Empress off the tower, or into the fire.</p>
   </div>
-  <div id="formPick"><label for="formSel">Formation</label>
+  <div id="formPick" hidden><label for="formSel">Formation</label>
     <select id="formSel"></select>
     <p id="formDesc"></p></div>
   <button type="button" id="titleCpu">Play vs computer</button>
@@ -579,7 +579,7 @@
 </div>
 <div id="menuShade" hidden></div>
 <div id="menuSheet" hidden role="dialog" aria-label="Menu">
-  <button type="button" id="mainMenuBtn">Main menu (mode and formation)</button>
+  <button type="button" id="mainMenuBtn">Main menu</button>
   <button type="button" id="restart">New game</button>
   <button type="button" id="howto">How to play</button>
   <button type="button" id="movesBtn">Move list</button>
@@ -611,7 +611,7 @@
     <ul class="htips">
       <li>A pushed piece moves 1 square. Off the edge or into a gap, it falls.</li>
       <li>A piece hit by an arrow is <b>pinned</b>: it can't move on its next turn.</li>
-      <li>Your own pieces never fall. Enemy Walls can never be moved.</li>
+      <li>Your own pieces never fall.</li>
     </ul>
     <h3 class="ht">You're cornered!</h3>
     <ul class="htips">
@@ -626,13 +626,8 @@
       <li>If both Empresses fall together, whoever moved last loses.</li>
       <li>Burn the enemy Empress, or push her off an edge, to win.</li>
     </ul>
-    <h3 class="ht">Promotion</h3>
-    <ul class="htips">
-      <li>A Vanguard that reaches the <b>far edge</b> (after the collapse, the new far edge) becomes any piece you choose, even a Wall. Never an Empress.</li>
-    </ul>
     <h3 class="ht">Draws</h3>
     <ul class="htips">
-      <li>You can't repeat a position a 3rd time.</li>
       <li>The only draw is stalemate: no legal move.</li>
     </ul>
     <h3 class="ht">Tips</h3>
@@ -729,7 +724,7 @@ var FORMATIONS = [
   { id: "comet", name: "Falling Star", desc: "Trial piece: Comets on the wings. They slide until they hit something and slam it 1 square.",
     back: [null, "gargoyle", "archer", "highguard", "queen", "highguard", "archer", "gargoyle", null],
     front: [null, "comet", "spear", "infantry", "wall", "infantry", "spear", "comet", null] },
-  { id: "haunt", name: "Haunted Keep", desc: "Wraiths: enemies straight beside a Wraith are petrified (turned to stone). Your own Wraith wards them.",
+  { id: "haunt", name: "Haunted Keep", desc: "The standard formation.",
     back: [null, "gargoyle", "wraith", "highguard", "queen", "highguard", "wraith", "gargoyle", null],
     front: [null, "spear", "archer", "infantry", "wall", "infantry", "archer", "spear", null] }
 ];
@@ -741,9 +736,10 @@ function setFormation(id) {
     }
   }
 }
+setFormation(FORMATION_ID); /* the standard formation */
 /* Petrified: a piece straight beside (not diagonal) an enemy Wraith can't
    move or act. Wraiths can't be petrified, and a piece straight beside one
-   of its own Wraiths is warded and can't be petrified either. */
+   of its own Wraiths used to be warded (cut to keep it simple). */
 function haunted(board, r, c, color) {
   var p0 = board[r][c];
   if (p0 && p0.type === "wraith") { return false; }
@@ -751,8 +747,7 @@ function haunted(board, r, c, color) {
   for (var hi = 0; hi < 4; hi++) {
     var hr = r + [1, -1, 0, 0][hi], hc = c + [0, 0, 1, -1][hi];
     if (inside(hr, hc) && board[hr][hc] && board[hr][hc].type === "wraith") {
-      if (board[hr][hc].color === color) { return false; } /* warded */
-      if (!board[hr][hc].pinned) { enemyWraith = true; } /* a pinned Wraith can't petrify */
+      if (board[hr][hc].color !== color && !board[hr][hc].pinned) { enemyWraith = true; } /* a pinned Wraith can't petrify */
     }
   }
   return enemyWraith;
@@ -770,6 +765,7 @@ function initialBoard() {
 }
 function cloneBoard(board) { return board.map(function (row) { return row.slice(); }); }
 
+var PROMOTION = false; /* cut to keep the game lean; flip to true to bring it back */
 var PROMOTE_TO = ["highguard", "spear", "archer", "gargoyle", "wall", "infantry"]; /* plus trial pieces in their formations */
 function baseMoves(board, color) {
   var moves = [];
@@ -808,17 +804,7 @@ function baseMoves(board, color) {
           target = board[tr][tc];
           if (!target) { continue; }
           if (target.color === color) {
-            if (target.type === "wall") {
-              var iwr = tr + dr, iwc = tc + dc;
-              if (inside(iwr, iwc) && !isCorner(iwr, iwc) &&
-                  !board[iwr][iwc]) {
-                moves.push({ fromR: r, fromC: c, toR: tr, toC: tc,
-                             kind: "push", dirR: dr, dirC: dc,
-                             line: [{ r: tr, c: tc, type: "wall",
-                                      color: color }],
-                             falls: false });
-              }
-            } else if (target.type !== "wall") {
+            {
               /* Own pieces too, like every pusher: 1 square directly
                  away, never off the board. */
               var ofr = tr + dr, ofc = tc + dc;
@@ -832,7 +818,6 @@ function baseMoves(board, color) {
             }
             continue;
           }
-          if (target.type === "wall") { continue; }
           var ier = tr + dr, iec = tc + dc;
           if (drop(ier, iec) || !board[ier][iec]) {
             moves.push({ fromR: r, fromC: c, toR: tr, toC: tc,
@@ -864,7 +849,7 @@ function baseMoves(board, color) {
           if (sr === r && sc === c) { continue; }
           var hr = sr + dr, hc = sc + dc, hit = !drop(hr, hc) ? board[hr][hc] : null;
           var shove = false, shoveFalls = false;
-          if (hit && !(hit.type === "wall" && hit.color !== color)) {
+          if (hit) {
             var br = hr + dr, bc = hc + dc;
             if (drop(br, bc)) { shove = hit.color !== color; shoveFalls = shove; }
             else if (!board[br][bc]) { shove = true; }
@@ -895,7 +880,7 @@ function baseMoves(board, color) {
           var cR = r + dr * 2, cC = c + dc * 2;
           if (inside(cR, cC) && !isCorner(cR, cC) && board[cR][cC]) {
             var ct = board[cR][cC];
-            if (!(ct.type === "wall" && ct.color !== color)) {
+            {
               var c2R = cR + dr, c2C = cC + dc, cIn = !drop(c2R, c2C);
               if ((cIn && !board[c2R][c2C]) || (!cIn && ct.color !== color)) {
                 moves.push({ fromR: r, fromC: c, toR: cR, toC: cC, kind: "push", dirR: dr, dirC: dc, falls: !cIn, charge: true,
@@ -918,16 +903,17 @@ function baseMoves(board, color) {
           tr = r + dr; tc = c + dc;
           /* The arrow stops at the first enemy it reaches. An enemy is
              pushed 1 square (or pinned in place if something is right
-             behind it) and pinned. Walls and Templars can't be shot. */
+             behind it) and pinned. Walls can't be shot. */
           for (; inside(tr, tc); tr += dr, tc += dc) {
             target = board[tr][tc];
             /* Arrows fly over your own pieces. */
             if (!target || target.color === color) { continue; }
-            if (target.color !== color && target.type !== "wall" && target.type !== "highguard" &&
+            if (target.color !== color && target.type !== "wall" &&
                 (ARCHER_HITS_ARCHER || target.type !== "archer")) {
               var beyondR = tr + dr, beyondC = tc + dc;
-              var shotFalls = drop(beyondR, beyondC);
-              var shotDist = !shotFalls && board[beyondR][beyondC] ? 0 : 1;
+              /* Arrows only pin now: the target stays where it is. */
+              var shotFalls = false;
+              var shotDist = 0;
               moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "shoot",
                            targetR: tr, targetC: tc, dirR: dr, dirC: dc, dist: shotDist,
                            line: [{ r: tr, c: tc, type: target.type, color: target.color }],
@@ -966,20 +952,6 @@ function baseMoves(board, color) {
            its other pushes; a Wall can push another friendly Wall.
            An enemy Wall can never be pushed. A Gargoyle may also pull
            the Wall instead, so it falls through to the pull below. */
-        if (target.type === "wall" && target.color === color) {
-          {
-            var wallBeyondR = tr + dr, wallBeyondC = tc + dc;
-            if (inside(wallBeyondR, wallBeyondC) &&
-                !isCorner(wallBeyondR, wallBeyondC) &&
-                !board[wallBeyondR][wallBeyondC]) {
-              moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "push",
-                           dirR: dr, dirC: dc,
-                           line: [{ r: tr, c: tc, type: "wall", color: color }],
-                           falls: false });
-            }
-          }
-          if (p.type !== "gargoyle") { continue; }
-        }
         if (p.type === "wall") { continue; }
         if (p.type === "gargoyle") {
           /* Jump: he leaps over any one adjacent piece, friend or enemy,
@@ -990,7 +962,6 @@ function baseMoves(board, color) {
           }
           /* Enemies can never move a Wall: no pull on an enemy Wall
              (and no sacrifice onto one, below). */
-          if (target.type === "wall" && target.color !== color) { continue; }
           /* Pull: Gargoyle steps directly away, pulled piece takes its square.
              Works on any piece, Wall and Empress included, never off edge.
              If the retreat square is open, pull is the only offer for that
@@ -1001,8 +972,9 @@ function baseMoves(board, color) {
           if (canPull) {
             moves.push({ fromR: r, fromC: c, toR: retreatR, toC: retreatC,
                          kind: "pull", targetR: tr, targetC: tc });
-          } else if ((edgeDist(r, c) === 0 || (PYRE_LIT && retreatR === 4 && retreatC === 4)) &&
-              target.color !== color && target.type !== "wall") {
+          } else if (drop(retreatR, retreatC) && target.color !== color) {
+            /* Dive: with an edge, a gap or the pyre right behind him, he
+               goes down and drags the enemy with him. */
             /* ...or with the pyre right behind him: he dives into the fire
                and drags the enemy in with him. */
             /* Sacrifice: only on an edge and only when there is no room
@@ -1026,19 +998,16 @@ function baseMoves(board, color) {
         while (inside(er, ec) && board[er][ec]) {
           /* An enemy Wall anywhere in the line blocks it; your own
              Wall can ride along in a Templar's 2-piece push. */
-          if (board[er][ec].type === "wall" &&
-              board[er][ec].color !== color) { blocked = true; }
+          if (board[er][ec].type === "wall" && p.type === "highguard") { blocked = true; } /* Templars can't push a row with a Wall in it */
           line.push({ r: er, c: ec, type: board[er][ec].type, color: board[er][ec].color });
           er += dr; ec += dc;
         }
         if (blocked) { continue; }
         /* A Wall can only be pushed if nothing is behind it: it never
            shoves other pieces along. */
-        var wallMid = false;
-        for (var wi = 0; wi < line.length - 1; wi++) { if (line[wi].type === "wall") { wallMid = true; } }
-        if (wallMid) { continue; }
+
         /* The line cannot be pushed into a blocked corner square. */
-        if (line.length > (p.type === "highguard" ? 3 : 1)) { continue; }
+        if (line.length > (p.type === "highguard" ? 2 : 1)) { continue; }
         var falls = drop(er, ec);
         var last = line[line.length - 1];
         /* A friendly piece can never be pushed off. */
@@ -1055,7 +1024,8 @@ function baseMoves(board, color) {
     var mv = moves[pm];
     if ((mv.kind === "move" || mv.kind === "push") && mv.toR === farRow &&
         board[mv.fromR][mv.fromC] && board[mv.fromR][mv.fromC].type === "infantry") {
-      var ptList = PROMOTE_TO.concat(BACK_ROW.concat(GUARD_ROW).filter(function (t) { return t === "comet" || t === "wraith"; }).slice(0, 1));
+      var ptList = !PROMOTION ? [] : PROMOTE_TO.concat(BACK_ROW.concat(GUARD_ROW).filter(function (t) { return t === "comet" || t === "wraith"; }).slice(0, 1));
+      if (!ptList.length) { promoted.push(mv); }
       for (var pt = 0; pt < ptList.length; pt++) {
         var cp = Object.assign({}, mv); cp.promote = ptList[pt]; promoted.push(cp);
       }
@@ -1634,7 +1604,7 @@ if (typeof document !== "undefined") {
           var bp = board[br][bc];
           if (!bp || bp.color === ap.color) { continue; }
           /* First enemy in the line: a Wall or Templar shows the X. */
-          if ((bp.type === "wall" || bp.type === "highguard") && bp.color !== ap.color) { blocked.push({ r: br, c: bc }); }
+          if (bp.type === "wall" && bp.color !== ap.color) { blocked.push({ r: br, c: bc }); }
           break;
         }
       }
@@ -2752,7 +2722,7 @@ if (typeof document !== "undefined") {
         pendingChoice = { r: r, c: c, opts: options };
         render(colorName(turn) + " to move",
           (matches.some(function (m) { return m.kind === "sacrifice"; })
-            ? "He goes down with it, over the cliff or into the fire. "
+            ? "Dive: he goes down with it, over the edge or into the fire. "
             : "Pick one. ") + "Tap elsewhere to cancel.");
         return;
       }
@@ -2800,7 +2770,7 @@ if (typeof document !== "undefined") {
           if (board[qr][qc] && board[qr][qc].color !== p.color) { return "The arrow stops at the first enemy in its path."; }
           qr += ur; qc += uc;
         }
-        if (t.type === "wall" || t.type === "highguard") { return "Walls and Templars can't be shot."; }
+        if (t.type === "wall") { return "Walls can't be shot."; }
         return null;
       }
     }
@@ -2808,7 +2778,6 @@ if (typeof document !== "undefined") {
     var mine = t.color === p.color;
     var br = r + dr, bc = c + dc;
     var beyondBlocked = !drop(br, bc) && !!board[br][bc];
-    if (!mine && t.type === "wall") { return "Enemies can never move a Wall."; }
     if (p.type === "gargoyle") {
       var rr = fr - dr, rc = fc - dc;
       var pushWhy = beyondBlocked ? " Can't push: the square behind it is taken." :
@@ -2825,9 +2794,8 @@ if (typeof document !== "undefined") {
         if (board[lr][lc].type === "wall" && board[lr][lc].color !== p.color) { enemyWall = true; }
         n++; lr += dr; lc += dc;
       }
-      if (enemyWall) { return "Can't push: an enemy Wall is in that line."; }
-      if (n > 3) { return "The Templar pushes at most 3 pieces; that line has " + n + "."; }
-      if (wallMidW) { return "A Wall can only be pushed if nothing is behind it."; }
+      if (wallSeen) { return "A Templar can't push a row with a Wall in it."; }
+      if (n > 2) { return "The Templar pushes at most 2 pieces; that line has " + n + "."; }
       if (drop(lr, lc) && board[lr - dr][lc - dc].color === p.color) { return "Your own pieces never fall."; }
     }
     if (p.type === "wall") { return mine ? null : "The Wall can't push."; }
@@ -3209,7 +3177,7 @@ if (typeof document !== "undefined") {
   /* Formation picker on the title screen (remembered on this device). */
   var formSel = document.getElementById("formSel"), formDesc = document.getElementById("formDesc");
   formSel.innerHTML = FORMATIONS.map(function (f) { return '<option value="' + f.id + '">' + f.name + "</option>"; }).join("");
-  try { var savedForm = localStorage.getItem("spyreFormation"); if (savedForm) { setFormation(savedForm); } } catch (e) {}
+  /* One standard formation now (was "Haunted Keep"); the picker is hidden. */
   formSel.value = FORMATION_ID;
   function showFormDesc() {
     var f = FORMATIONS.filter(function (x) { return x.id === formSel.value; })[0];
@@ -3728,7 +3696,7 @@ if (typeof document !== "undefined") {
   /* Each diagram is a 5x5 corner of the board: the piece in White, a
      few example pieces, and the same markers the game shows. Keys are
      "row,col": [marker, piece type, piece color]. */
-  var GUIDE = [["queen", [["Never moves on her own.", {"2,2": ["", "queen", "w"]}], ["When the enemy could throw her off next turn, her square turns red: you're cornered. Save her with your other pieces.", {"2,2": ["", "queen", "w", "red"], "2,1": ["", "spear", "b"], "3,2": ["", "highguard", "w"]}], ["Your pieces can push, pull or swap her, but never off the edge.", {"2,2": ["ring swap", "queen", "w"], "3,2": ["", "highguard", "w"]}]]], ["highguard", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "highguard", "w"]}], ["Pushes a row of up to 3 pieces, any direction. Your own pieces never fall.", {"2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["", "spear", "b"]}], ["Swaps places with any of his own pieces beside him, even the Wall or the Empress.", {"2,2": ["", "highguard", "w"], "3,2": ["ring swap", "queen", "w"], "2,1": ["ring swap", "wall", "w"], "1,3": ["ring swap", "spear", "w"]}], ["Can't be shot, so he stops arrows.", {"0,2": ["", "archer", "b"], "2,2": ["xmark", "highguard", "w"], "3,2": ["", "queen", "w"]}]]], ["spear", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "spear", "w"]}], ["Charges 2 squares in any direction, over an empty square.", {"2,2": ["", "spear", "w"], "0,0": ["dot"], "0,2": ["dot"], "0,4": ["dot"], "2,0": ["dot"], "2,4": ["dot"], "4,0": ["dot"], "4,2": ["dot"], "4,4": ["dot"]}], ["Charging into a piece pushes it 1 square on, and he takes its square.", {"3,2": ["", "spear", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Pushes 1 piece beside him, friend or enemy, any direction.", {"2,2": ["", "spear", "w"], "1,3": ["ring", "infantry", "b"], "2,1": ["ring", "archer", "w"]}]]], ["archer", [["Steps 1 square, any direction.", {"4,2": ["", "archer", "w"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Shoots straight or diagonal, over your own pieces. The arrow stops at the first enemy it reaches.", {"4,2": ["", "archer", "w"], "3,2": ["", "infantry", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["", "gargoyle", "b"], "2,0": ["ring shoot", "infantry", "b"]}], ["The enemy hit is pushed 1 square and pinned: it can't move on its next turn.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["xmark"]}], ["If something is right behind it, it isn't pushed, just pinned.", {"4,2": ["", "archer", "w"], "3,1": ["ring shoot", "spear", "b"], "2,0": ["", "infantry", "b"]}], ["Walls and Templars can't be shot.", {"4,2": ["", "archer", "w"], "2,2": ["xmark", "highguard", "b"], "2,0": ["xmark", "wall", "b"]}]]], ["gargoyle", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "gargoyle", "w"]}], ["Jumps over 1 piece, or the pyre, to the empty square behind it.", {"2,2": ["", "gargoyle", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"], "2,3": ["", "spear", "w"], "2,4": ["dot"]}], ["Pulls a piece: he steps back and it takes his square.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "3,2": ["dot"]}], ["With the edge or the pyre right behind him, he drags an enemy over the cliff or into the fire with him.", {"0,0": ["", "", "", "gap"], "0,1": ["", "", "", "gap"], "0,2": ["", "", "", "gap"], "0,3": ["", "", "", "gap"], "0,4": ["", "", "", "gap"], "1,2": ["", "gargoyle", "w"], "2,2": ["ring pull", "queen", "b"]}]]], ["wall", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "wall", "w"]}], ["Enemies can never move it.", {"2,2": ["xmark", "wall", "w"], "1,2": ["", "spear", "b"]}], ["Your pieces can push it, but only if nothing is behind it. A Gargoyle can pull it.", {"2,2": ["ring", "wall", "w"], "3,2": ["", "infantry", "w"], "1,2": ["dot"]}]]], ["comet", [["Trial piece (Falling Star). Slides in a straight line, any direction, until the next square is a piece, an edge or the pyre. Never falls.", {"2,0": ["", "comet", "w"], "2,1": ["dot"], "2,2": ["dot"], "2,3": ["dot"], "2,4": ["", "infantry", "b"]}], ["If it slams into a piece and the square behind is open, that piece is shoved 1 square, off the edge if it's an enemy.", {"2,1": ["", "comet", "w"], "2,2": ["ring", "spear", "b"], "2,3": ["dot"]}]]], ["wraith", [["Haunted Keep. Steps 1 square, or leaps in an L over anything.", {"2,2": ["", "wraith", "w"], "0,1": ["dot"], "0,3": ["dot"], "1,0": ["dot"], "1,4": ["dot"], "3,0": ["dot"], "3,4": ["dot"], "4,1": ["dot"], "4,3": ["dot"], "1,2": ["dot"], "3,2": ["dot"]}], ["Enemies straight beside it (not diagonal) are petrified: turned to stone, they can't move or act. Wraiths can't be petrified.", {"2,2": ["", "wraith", "w"], "1,2": ["xmark", "spear", "b"], "2,3": ["xmark", "archer", "b"], "1,1": ["", "infantry", "b"]}], ["Hit it with an arrow and it's pinned: a pinned Wraith can't petrify, so everything it held is free for a turn.", {"2,2": ["ring", "wraith", "b"], "4,2": ["", "archer", "w"], "1,2": ["", "spear", "w"]}], ["Your own Wraith wards: a piece straight beside it can't be petrified.", {"2,2": ["", "wraith", "w"], "2,3": ["", "spear", "w"], "2,4": ["", "wraith", "b"]}], ["It never pushes, pulls or shoots, and can be pushed, pulled and shot like anything.", {"2,2": ["ring", "wraith", "w"], "1,1": ["", "infantry", "b"]}]]], ["infantry", [["Steps 1 square, forward only.", {"2,2": ["", "infantry", "w"], "1,2": ["dot"]}], ["Reaching the far edge, he becomes any piece but the Empress.", {"0,2": ["ring", "highguard", "w"], "1,2": ["", "infantry", "w"]}], ["Pushes any piece beside him, friend or enemy, any direction.", {"2,2": ["", "infantry", "w"], "1,3": ["ring", "spear", "b"], "2,1": ["ring", "archer", "b"], "3,2": ["ring", "gargoyle", "w"]}]]]];
+  var GUIDE = [["queen", [["Never moves on her own.", {"2,2": ["", "queen", "w"]}], ["When the enemy could throw her off next turn, her square turns red: you're cornered. Save her with your other pieces.", {"2,2": ["", "queen", "w", "red"], "2,1": ["", "spear", "b"], "3,2": ["", "highguard", "w"]}], ["Your pieces can push, pull or swap her, but never off the edge.", {"2,2": ["ring swap", "queen", "w"], "3,2": ["", "highguard", "w"]}]]], ["highguard", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "highguard", "w"]}], ["Pushes a row of up to 2 pieces, any direction, but never a row with a Wall in it. Your own pieces never fall.", {"2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["", "spear", "b"]}], ["Swaps places with any of his own pieces beside him, even the Wall or the Empress.", {"2,2": ["", "highguard", "w"], "3,2": ["ring swap", "queen", "w"], "2,1": ["ring swap", "wall", "w"], "1,3": ["ring swap", "spear", "w"]}]]], ["spear", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "spear", "w"]}], ["Charges 2 squares in any direction, over an empty square.", {"2,2": ["", "spear", "w"], "0,0": ["dot"], "0,2": ["dot"], "0,4": ["dot"], "2,0": ["dot"], "2,4": ["dot"], "4,0": ["dot"], "4,2": ["dot"], "4,4": ["dot"]}], ["Charging into a piece pushes it 1 square on, and he takes its square.", {"3,2": ["", "spear", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Pushes 1 piece beside him, friend or enemy, any direction.", {"2,2": ["", "spear", "w"], "1,3": ["ring", "infantry", "b"], "2,1": ["ring", "archer", "w"]}]]], ["archer", [["Steps 1 square, any direction.", {"4,2": ["", "archer", "w"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Shoots straight or diagonal, over your own pieces. The arrow stops at the first enemy it reaches.", {"4,2": ["", "archer", "w"], "3,2": ["", "infantry", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["", "gargoyle", "b"], "2,0": ["ring shoot", "infantry", "b"]}], ["The enemy hit is pinned: it can't move or act on its next turn. Arrows never push.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"]}], ["Walls can't be shot: they stop arrows.", {"4,2": ["", "archer", "w"], "2,0": ["xmark", "wall", "b"]}]]], ["gargoyle", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "gargoyle", "w"]}], ["Jumps over 1 piece, or the pyre, to the empty square behind it.", {"2,2": ["", "gargoyle", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"], "2,3": ["", "spear", "w"], "2,4": ["dot"]}], ["Pulls a piece: he steps back and it takes his square.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "3,2": ["dot"]}], ["Dive: with an edge or the pyre right behind him, he goes down and drags an enemy with him.", {"0,0": ["", "", "", "gap"], "0,1": ["", "", "", "gap"], "0,2": ["", "", "", "gap"], "0,3": ["", "", "", "gap"], "0,4": ["", "", "", "gap"], "1,2": ["", "gargoyle", "w"], "2,2": ["ring pull", "queen", "b"]}]]], ["wall", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "wall", "w"]}], ["It never pushes. It can be pushed and pulled like any piece, by either side.", {"2,2": ["ring", "wall", "w"], "1,2": ["", "infantry", "b"], "3,2": ["dot"]}], ["Arrows can't hit it: it stops them.", {"4,2": ["", "archer", "b"], "2,2": ["xmark", "wall", "w"], "1,2": ["", "queen", "w"]}]]], ["comet", [["Trial piece (Falling Star). Slides in a straight line, any direction, until the next square is a piece, an edge or the pyre. Never falls.", {"2,0": ["", "comet", "w"], "2,1": ["dot"], "2,2": ["dot"], "2,3": ["dot"], "2,4": ["", "infantry", "b"]}], ["If it slams into a piece and the square behind is open, that piece is shoved 1 square, off the edge if it's an enemy.", {"2,1": ["", "comet", "w"], "2,2": ["ring", "spear", "b"], "2,3": ["dot"]}]]], ["wraith", [["Steps 1 square, or leaps in an L over anything.", {"2,2": ["", "wraith", "w"], "0,1": ["dot"], "0,3": ["dot"], "1,0": ["dot"], "1,4": ["dot"], "3,0": ["dot"], "3,4": ["dot"], "4,1": ["dot"], "4,3": ["dot"], "1,2": ["dot"], "3,2": ["dot"]}], ["Enemies straight beside it (not diagonal) are petrified: turned to stone, they can't move or act. Wraiths can't be petrified.", {"2,2": ["", "wraith", "w"], "1,2": ["xmark", "spear", "b"], "2,3": ["xmark", "archer", "b"], "1,1": ["", "infantry", "b"]}], ["Hit it with an arrow and it's pinned: a pinned Wraith can't petrify, so everything it held is free for a turn.", {"2,2": ["ring", "wraith", "b"], "4,2": ["", "archer", "w"], "1,2": ["", "spear", "w"]}], ["It never pushes, pulls or shoots, and can be pushed, pulled and shot like anything.", {"2,2": ["ring", "wraith", "w"], "1,1": ["", "infantry", "b"]}]]], ["infantry", [["Steps 1 square, forward only.", {"2,2": ["", "infantry", "w"], "1,2": ["dot"]}], ["Pushes any piece beside him, friend or enemy, any direction.", {"2,2": ["", "infantry", "w"], "1,3": ["ring", "spear", "b"], "2,1": ["ring", "archer", "b"], "3,2": ["ring", "gargoyle", "w"]}]]]];
   function guideMini(m) {
     var cells = "";
     for (var r = 0; r < 5; r++) {
