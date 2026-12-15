@@ -93,3 +93,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Templar shoves 1 again (plus swap). Sim 100: 52/46/2, 47.5 moves each; kills Brute 39, Vanguard 22, Archer 17, Gargoyle 14, Templar 6.
 - No draws by stalemate: a side with no legal move loses (its Empress leaps). The computer's search scores no-moves as a loss.
 - Front row now Archer, Vanguard, Brute, Wall, Brute, Vanguard, Archer. Sim 100: 48/50/2, 49.5 moves each.
+- Gargoyle also shoves 1 (wife's idea). Sim 100: 50/49/1, 45 moves each; kills Brute 36, Vanguard 28, Gargoyle 21, Archer 8, Templar 6.
