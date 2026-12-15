@@ -3291,7 +3291,7 @@ if (typeof document !== "undefined") {
       peer.on("connection", function (c) { if (conn) { c.close(); return; } wire(c); });
     } else {
       peer = new Peer();
-      peer.on("open", function () { wire(peer.connect("spyre-room-" + code, { reliable: true })); });
+      peer.on("open", function () { wire(peer.connect("spyre-room-" + code, { reliable: true, serialization: "json" })); });
     }
     peer.on("error", function (err) { handlers.error(err && err.type); });
     return api;
@@ -3317,10 +3317,14 @@ if (typeof document !== "undefined") {
     var m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (!online) { return; }
     if (m.t === "hello" && online.role === "host") {
-      var names = { w: online.name, b: String(m.name || "Guest").slice(0, 16) };
-      onlineSend({ t: "start", formation: FORMATION_ID, names: names });
-      beginOnlineGame(names);
+      /* The guest repeats hello until it hears back, so answer every time,
+         but only start the game once. */
+      if (!online.names) { online.names = { w: online.name, b: String(m.name || "Guest").slice(0, 16) }; }
+      onlineSend({ t: "start", formation: FORMATION_ID, names: online.names });
+      if (!online.ready) { beginOnlineGame(online.names); }
     } else if (m.t === "start" && online.role === "guest") {
+      if (online.ready) { return; }
+      if (online.helloTimer) { clearInterval(online.helloTimer); online.helloTimer = null; }
       setFormation(m.formation);
       beginOnlineGame(m.names);
     } else if (m.t === "move" && online.ready) {
@@ -3341,7 +3345,18 @@ if (typeof document !== "undefined") {
         open: function (tr) {
           if (online !== me) { return; }
           me.send = tr.send; me.close = tr.close;
-          if (role === "guest") { setOnStatus("Connected. Starting..."); onlineSend({ t: "hello", name: me.name }); }
+          if (role === "guest") {
+            setOnStatus("Connected. Starting...");
+            /* Say hello now and keep repeating until the host answers: the
+               first message can get lost while the link is still settling. */
+            onlineSend({ t: "hello", name: me.name });
+            var tries = 0;
+            me.helloTimer = setInterval(function () {
+              if (online !== me || me.ready) { clearInterval(me.helloTimer); return; }
+              if (++tries > 20) { clearInterval(me.helloTimer); setOnStatus("Connected, but the game didn't start. Go Back and try again."); return; }
+              onlineSend({ t: "hello", name: me.name });
+            }, 700);
+          }
           else { setOnStatus("Opponent joined. Starting..."); }
         },
         data: onlineData,
