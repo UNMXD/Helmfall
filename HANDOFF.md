@@ -286,3 +286,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Fast callouts (2026-12-16)
 - Big moments now work like the countdown: no dark band, slam in, drift up and vanish in ~1.25 s (Recall 1.6 s; the long "Cast the Empress into the Spyre!" keeps 3.4 s).
+
+## Premoves (2026-12-16)
+- During the computer's or online opponent's turn: tap your piece (blue outline + its moves), tap a square (both squares tint blue). Choice buttons work for push/pull etc. Fires ~0.3 s after it becomes your turn if still legal (samePre match), else "Premove dropped". Tap anywhere to cancel. One at a time. Cleared on reset, undo, review, game over. Not in pass-and-play.
