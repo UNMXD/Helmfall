@@ -253,3 +253,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## How to play diagrams match the game (2026-12-16)
 - Example boards draw stone (petrified) and pinned (red pulse) pieces exactly as the game does, via "stone"/"pinned" flags in GUIDE; all X marks removed; Spear pieces replaced with current army pieces.
+
+## Big center countdown (2026-12-16)
+- Last 5 full moves before the collapse: a huge violet number (5..1) slams into the center (~0.15 s), board shakes, rock thud, fades by 1.2 s. Fires when White is to move (PYRE_AT - ply even, <= 10).
+- Corner counter now counts full moves too, so both agree.
