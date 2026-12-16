@@ -4659,29 +4659,29 @@ if (typeof document !== "undefined") {
     });
   }
   function doomHit(S, t) {
-    /* Short and immediate: everything is over in about half a second. */
-    hiss(S, t, 0.05, "bandpass", 2600, 800, 0.8, 1.0, 0.15, 0);
-    tone(S, t, "sine", 96, 38, 0.38, 1.0, 1, 0.1, 0.05);
-    sawCluster(S, t, [65.4, 69.3, 98, 138.6, 146.8], 0.2, 0.42, 3600, 300, 0.08);
-    metal(S, t + 0.01, 55, 0.9, 0.6);
-    tone(S, t + 0.02, "triangle", 1900, 1500, 0.22, 0.04, 0.6, 0.2, 0.05);
+    /* A single stab, about 0.2 s, ringing out into the reverb. */
+    hiss(S, t, 0.04, "bandpass", 2600, 800, 0.8, 1.0, 0.4, 0.5);
+    tone(S, t, "sine", 96, 42, 0.2, 1.0, 1, 0.3, 0.5);
+    sawCluster(S, t, [65.4, 69.3, 98, 138.6, 146.8], 0.22, 0.2, 3600, 400, 0.7);
+    metal(S, t + 0.005, 55, 0.9, 0.3);
+    tone(S, t + 0.01, "triangle", 1900, 1600, 0.12, 0.04, 0.6, 0.4, 0.7);
   }
   function cornerDread(S, t) {
-    /* Heartbeat, bell, and a quick trembling climb: under a second. */
-    [0, 0.16].forEach(function (d, i) { tone(S, t + d, "sine", i ? 64 : 74, 40, 0.16, 0.95, 1, 0.05, 0); });
-    metal(S, t + 0.01, 98, 0.85, 0.7);
-    var tr = S.ctx.createOscillator(), tg = S.ctx.createGain(); tr.frequency.value = 14; tg.gain.value = 0.5;
-    var bus = S.ctx.createGain(); bus.gain.setValueAtTime(0.0001, t + 0.05);
-    bus.gain.linearRampToValueAtTime(0.1, t + 0.4); bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    /* Heartbeat, bell and a quick climb, about 0.4 s, then the reverb. */
+    [0, 0.12].forEach(function (d, i) { tone(S, t + d, "sine", i ? 64 : 74, 40, 0.12, 0.95, 1, 0.3, 0.4); });
+    metal(S, t + 0.005, 98, 0.85, 0.35);
+    var tr = S.ctx.createOscillator(), tg = S.ctx.createGain(); tr.frequency.value = 16; tg.gain.value = 0.5;
+    var bus = S.ctx.createGain(); bus.gain.setValueAtTime(0.0001, t + 0.03);
+    bus.gain.linearRampToValueAtTime(0.11, t + 0.2); bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
     tr.connect(tg); tg.connect(bus.gain);
     var bp = S.ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1400; bp.Q.value = 0.7;
-    bp.connect(bus); send(S, bus, 0.9, 0.25, 0.1);
+    bp.connect(bus); send(S, bus, 0.9, 0.5, 0.8);
     [220, 233.1, 311.1].forEach(function (f) {
       var o = S.ctx.createOscillator(); o.type = "sawtooth";
-      o.frequency.setValueAtTime(f, t + 0.05); o.frequency.exponentialRampToValueAtTime(f * 1.6, t + 0.7);
-      o.connect(bp); o.start(t + 0.05); o.stop(t + 0.85);
+      o.frequency.setValueAtTime(f, t + 0.03); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.4);
+      o.connect(bp); o.start(t + 0.03); o.stop(t + 0.45);
     });
-    tr.start(t + 0.05); tr.stop(t + 0.85);
+    tr.start(t + 0.03); tr.stop(t + 0.45);
   }
   function stinger(kind) {
     if (!soundOn) { return; }
