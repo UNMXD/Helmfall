@@ -134,17 +134,20 @@
     padding: 26px 22px 18px; text-align: center; }
   #overTitle { margin: 0 0 8px; font-size: 28px; font-weight: 700; }
   #overCard { max-height: calc(100vh - 40px); overflow-y: auto; }
-  .endLevel { margin: 12px 0 4px; text-align: center; }
-  .endLevel b { display: block; font-family: "Grenze", Georgia, serif; font-size: 20px; color: #d9a521; }
-  .endLevel span { font-size: 13px; font-weight: 700; }
-  .endLevel small { font-size: 12px; opacity: 0.75; }
-  .xpBar { height: 8px; border: 1px solid #000; margin: 6px 0 3px; background: rgba(0,0,0,0.15); }
+  .endLevel { margin: 16px 0 6px; text-align: center; }
+  .endLevel b { display: block; font-family: "Grenze", Georgia, serif; font-size: 26px; color: #f0bd3a; }
+  .endLevel span { font-size: 17px; font-weight: 700; color: #fff; }
+  .endLevel small { font-size: 15px; color: #e6dccb; }
+  .xpBar { height: 12px; border: 1px solid #f0bd3a; border-radius: 6px; overflow: hidden; margin: 8px 0 5px; background: rgba(255,255,255,0.12); }
   .xpBar i { display: block; height: 100%; background: #d9a521; }
-  .endStats { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; text-align: left; }
-  .endStats th { font-size: 12px; text-align: right; padding: 4px 4px 6px; border-bottom: 2px solid #000; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .endStats td { padding: 5px 4px; border-bottom: 1px solid #ddd; }
-  .endStats td + td { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-  #overText { margin: 0 0 22px; font-size: 14px; line-height: 1.45; color: #444; }
+  .endStats { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 17px; text-align: left; color: #f3ede2; }
+  .endStats th { font-family: "Grenze", Georgia, serif; font-size: 20px; text-align: right; padding: 4px 4px 8px; border-bottom: 2px solid #f0bd3a; color: #f0bd3a; }
+  .endStats th small { display: block; font-family: inherit; font-size: 12px; color: #cfc6b8; max-width: 110px; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .endStats td { padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+  .endStats td + td { text-align: right; font-weight: 700; font-size: 20px; font-variant-numeric: tabular-nums; }
+  #overText { margin: 0 0 22px; font-size: 16px; line-height: 1.45; color: #444; }
+  #overCard #overText { color: #e6dccb; }
+  #overTitle { font-family: "Grenze", Georgia, serif; }
   #overAgain { width: 100%; font: inherit; font-size: 20px; font-weight: 700; padding: 18px;
     background: #000; color: #fff; border: 0; cursor: pointer; }
   #overReview, #overMain { margin-top: 10px; font: inherit; font-size: 14px; background: none; border: 0;
@@ -697,7 +700,7 @@
   <button type="button" id="mode">Mode: vs computer</button>
   <button type="button" id="clockBtn">Clock: off</button>
   <button type="button" id="music">Music: off</button>
-  <button type="button" id="sound">Sound: off</button>
+  <button type="button" id="sound">Sound: on</button>
   <button type="button" id="setup">Setup editor: off</button>
   <button type="button" id="sim">Balance sim</button>
   <button type="button" id="brainBtn">Brain: built-in</button>
@@ -1742,7 +1745,7 @@ if (typeof document !== "undefined") {
     });
     arcLayer.innerHTML = html;
   }
-  var overDismissed = false, overSince = null, OVER_WAIT = 2900;
+  var overDismissed = false, overSince = null, OVER_WAIT = 2900, gameCountedAny = false;
   function renderOver() {
     var el = document.getElementById("overShade");
     var show = gameOver && !setupMode && viewIndex === null && !overDismissed;
@@ -1757,10 +1760,10 @@ if (typeof document !== "undefined") {
           (lastGain.up ? " \u00b7 Ascended!" : "") + "</span>" +
           (nxt ? '<div class="xpBar"><i style="width:' + Math.round(100 * (xp - cur) / (nxt - cur)) + '%"></i></div><small>' +
             (nxt - xp) + " XP to " + LEVELS[lv] + "</small>" : "") + "</div>" : "") + statsHtml();
-      document.getElementById("overTitle").textContent = statusEl.textContent;
+      document.getElementById("overTitle").textContent = gameCountedAny ? sideWins(endWinner) : statusEl.textContent;
       document.getElementById("overText").textContent =
         hintEl.textContent.replace(/\s*Tap restart to play again\.?/, "");
-      document.getElementById("overPts").textContent = "Points: " + colorName("w") + " " + score.w + " \u00b7 " + colorName("b") + " " + score.b;
+      document.getElementById("overPts").textContent = ""; /* points are in the stats table */
     }
     if (el.hidden === show) { el.hidden = !show; }
   }
@@ -1925,7 +1928,7 @@ if (typeof document !== "undefined") {
       if (clocks[turn] <= 0) {
         clocks[turn] = 0; clockOver = true; gameOver = true; moveSeq++;
         goLive();
-        render(colorName(opponent(turn)) + " wins",
+        render(sideWins(opponent(turn)),
           colorName(turn) + " ran out of time. Tap restart to play again.");
       }
     }
@@ -1951,7 +1954,7 @@ if (typeof document !== "undefined") {
     if (typeof BOT_NAMES !== "undefined") {
       botName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
     }
-    RING = 0; ply = 0; moveLog = []; gameCounted = false; score = { w: 0, b: 0 }; gstats = freshStats(); stopEndTheme();
+    RING = 0; ply = 0; moveLog = []; gameCounted = false; score = { w: 0, b: 0 }; gstats = freshStats(); stopEndTheme(); gameCountedAny = false; endWinner = null;
     rivalNames = genNames("");
     resetClock();
     board = initialBoard();
@@ -2107,7 +2110,8 @@ if (typeof document !== "undefined") {
       Object.keys(G[col].by).forEach(function (t) { if (G[col].by[t] > n) { n = G[col].by[t]; best = t; } });
       return best ? NAME[best] + " (" + n + ")" : "\u2014";
     }
-    var h = '<table class="endStats"><tr><th></th><th>' + escHtml(colorName("w")) + "</th><th>" + escHtml(colorName("b")) + "</th></tr>";
+    var h = '<table class="endStats"><tr><th></th><th>Light' + (colorName("w") !== "White" ? "<small>" + escHtml(colorName("w")) + "</small>" : "") +
+      "</th><th>Darkness" + (colorName("b") !== "Black" ? "<small>" + escHtml(colorName("b")) + "</small>" : "") + "</th></tr>";
     rows.forEach(function (rw) { h += "<tr><td>" + rw[0] + "</td><td>" + G.w[rw[1]] + "</td><td>" + G.b[rw[1]] + "</td></tr>"; });
     h += "<tr><td>Points</td><td>" + score.w + "</td><td>" + score.b + "</td></tr>";
     h += "<tr><td>Top killer</td><td>" + top("w") + "</td><td>" + top("b") + "</td></tr></table>";
@@ -2295,8 +2299,12 @@ if (typeof document !== "undefined") {
   function xpFor(n) { return 250 * n * (n - 1); } /* XP needed to reach level n */
   function levelOf(xp) { var n = 1; while (n < LEVELS.length && xp >= xpFor(n + 1)) { n++; } return n; }
   function levelLine() { var n = levelOf(xpTotal()); return "Level " + n + " \u00b7 " + LEVELS[n - 1]; }
-  var lastGain = null;
+  var lastGain = null, endWinner = null;
+  /* White is the Light, Black is the Darkness. */
+  function sideName(c) { return c === "w" ? "The Light" : "The Darkness"; }
+  function sideWins(c) { return c ? sideName(c) + " prevails" : "Neither side prevails"; }
   function countGame(winner) {
+    endWinner = winner || null; gameCountedAny = true;
     var mine = myColor();
     if (gameCounted || !keepsRecord() || !mine) { lastGain = null; return; }
     var before = xpTotal(), lvBefore = levelOf(before);
@@ -2830,7 +2838,7 @@ if (typeof document !== "undefined") {
     setTimeout(function () { say(pyre ? "leap_fire" : "leap_death", true); }, 300);
     coDelayNext = reduceMotion ? 0 : 450; queenCallout(queen, "leap"); coDelayNext = 0;
     render(pyre ? "You've chosen fire" : "You've chosen death",
-      colorName(winner) + " wins. " + colorName(turn) + "'s Empress " + (pyre ? "walked into the pyre." : "leapt from the tower.") +
+      sideWins(winner) + ". " + colorName(turn) + "'s Empress " + (pyre ? "walked into the pyre." : "leapt from the tower.") +
       " Tap restart to play again.");
   }
   function select(r, c, extraHint) {
@@ -2984,10 +2992,10 @@ if (typeof document !== "undefined") {
       gameOver = true;
       var burned = fx.falls.some(function (f) { return f.burn && f.p && f.p.type === "queen"; });
       if (burned) {
-        render("Empress burned!", colorName(winner) + " wins. " + pName(moveFallen || { type: "queen", color: opponent(winner) }) +
+        render("Empress burned!", sideWins(winner) + ". " + pName(moveFallen || { type: "queen", color: opponent(winner) }) +
           " burned on the pyre." + (moverPiece && move.kind !== "sacrifice" ? " " + pName(moverPiece) + " threw her in." : "") + " Tap restart to play again.");
       } else {
-        render(colorName(winner) + " wins",
+        render(sideWins(winner),
           (crumbleNote ? pName({ type: "queen", color: opponent(winner), id: queenId() }) + " fell with the edge." :
            fallText(moverPiece, move, moveFallen, false).trim()) + " Tap restart to play again.");
       }
@@ -3017,7 +3025,7 @@ if (typeof document !== "undefined") {
         if (soundOn) { var S = sfxCtx(); if (S) { if (!pyre) { fall(S, S.ctx.currentTime + 0.05); } endTheme(S, S.ctx.currentTime + 1.1); } }
         coDelayNext = reduceMotion ? 0 : 500; queenCallout(qPiece, "leap"); coDelayNext = 0;
         overSince = Date.now(); setTimeout(renderOver, OVER_WAIT + 30);
-        render(colorName(opponent(loser)) + " wins",
+        render(sideWins(opponent(loser)),
           pName(qPiece) + " was trapped with no move left, and chose the abyss. Tap restart to play again.");
       }, 2000);
       return;
@@ -3692,7 +3700,7 @@ if (typeof document !== "undefined") {
     var winner = opponent(who);
     countGame(winner);
     if (soundOn) { var S = sfxCtx(); if (S) { endTheme(S, S.ctx.currentTime + 0.1); } }
-    render(colorName(winner) + " wins", colorName(who) + " forfeited.");
+    render(sideWins(winner), colorName(who) + " forfeited.");
   }
   restartBtn.addEventListener("click", function () {
     var label = restartBtn.querySelector("span");
@@ -4473,9 +4481,9 @@ if (typeof document !== "undefined") {
      shots add a bowstring snap; a fall is a whoosh into the drop and a
      distant thud far below; game end is a deep gong; the crumbling edge
      is a long rumble of rock. */
-  /* Sound starts off; turning it on is remembered on this device. */
-  var soundOn = false, sfx = null;
-  try { soundOn = localStorage.getItem("spyre_sound") === "on"; } catch (e) {}
+  /* Sound starts on; turning it off is remembered on this device. */
+  var soundOn = true, sfx = null;
+  try { soundOn = localStorage.getItem("spyre_sound") !== "off"; } catch (e) {}
   function sfxCtx() {
     if (!sfx) {
       var Ctx = window.AudioContext || window.webkitAudioContext;
@@ -4803,6 +4811,28 @@ if (typeof document !== "undefined") {
     });
     tone(S, t, "sine", 180, 90, 0.08, 0.35, 1, 0.2, 0.1);
   }
+  /* Ascended: a choir of voices ("aah") swelling into a bright chord,
+     with a rising harp sparkle, all washed in the hall. */
+  function angelic(S, t) {
+    var voice = function (f, at, len, vol) {
+      var bus = S.ctx.createGain(); bus.gain.setValueAtTime(0.0001, at);
+      bus.gain.linearRampToValueAtTime(vol, at + 0.35); bus.gain.setValueAtTime(vol, at + len * 0.6);
+      bus.gain.exponentialRampToValueAtTime(0.0001, at + len);
+      send(S, bus, 0.55, 0.4, 1);
+      [[800, 6, 1], [1150, 8, 0.6], [2900, 10, 0.25]].forEach(function (fm) {
+        var bp = S.ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = fm[0]; bp.Q.value = fm[1];
+        var g = S.ctx.createGain(); g.gain.value = fm[2] * 3; bp.connect(g); g.connect(bus);
+        [-7, 0, 6].forEach(function (cents) {
+          var o = S.ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f * Math.pow(2, cents / 1200);
+          var vib = S.ctx.createOscillator(), vg = S.ctx.createGain(); vib.frequency.value = 5 + Math.random(); vg.gain.value = f * 0.004;
+          vib.connect(vg); vg.connect(o.frequency); o.connect(bp);
+          o.start(at); o.stop(at + len + 0.1); vib.start(at); vib.stop(at + len + 0.1);
+        });
+      });
+    };
+    [261.6, 329.6, 392, 523.3, 659.3].forEach(function (f) { voice(f, t, 2.6, 0.13); });
+    [523.3, 659.3, 784, 1046.5, 1318.5, 1568].forEach(function (f, i) { chimeNote(S, t + 0.15 + i * 0.07, f, 1.6); });
+  }
   function cornerDread(S, t) {
     /* Heartbeat, bell and a quick climb, about 0.4 s, then the reverb. */
     [0, 0.12].forEach(function (d, i) { tone(S, t + d, "sine", i ? 64 : 74, 40, 0.12, 0.95, 1, 0.3, 0.4); });
@@ -4825,7 +4855,7 @@ if (typeof document !== "undefined") {
     var S = sfxCtx(); if (!S) { return; }
     var t = S.ctx.currentTime + 0.02;
     if (kind === "cornered") { cornerDread(S, t); } else if (kind === "hitSmall") { smallHit(S, t); }
-    else if (kind === "level") { [0, 0.09, 0.18, 0.3].forEach(function (d, i) { chimeNote(S, t + d, [392, 523.3, 659.3, 784][i], 1.2); }); metal(S, t + 0.3, 196, 0.5, 1.4); }
+    else if (kind === "level") { angelic(S, t); }
     else { doomHit(S, t); }
   }
   function cueSound(which, level) {
