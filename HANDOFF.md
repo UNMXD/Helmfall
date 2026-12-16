@@ -250,3 +250,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Raven renamed back to Vanguard.
 - How to play: goal first, then big piece cards (current army only, one-liner each, tap for diagrams; old Spear pieces in diagrams swapped for Vanguards), then turn steps, then the action buttons with their icons, then short rule cards.
 - Wording: no kill/death/sacrifice/devour/curse/grave/abyss/void. Sacrifice is now "Last stand" (new arrow icon), Haunted Keep is Stone Keep, skull flash on falls removed, level titles softened.
+
+## How to play diagrams match the game (2026-12-16)
+- Example boards draw stone (petrified) and pinned (red pulse) pieces exactly as the game does, via "stone"/"pinned" flags in GUIDE; all X marks removed; Spear pieces replaced with current army pieces.
