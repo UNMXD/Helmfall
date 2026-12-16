@@ -137,6 +137,14 @@
   #pyreFx.igniting { animation: igniteIn 0.6s cubic-bezier(.2,.9,.3,1.3); }
   @keyframes igniteIn { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(1); } }
   #callout[hidden] { display: none; }
+  /* Big moments, countdown style: no dark band, slam in fast, float up
+     and vanish (~1.2 s). The long "Cast the Empress..." keeps its time. */
+  #callout .co-in { background: none !important; animation: coPop 1.25s cubic-bezier(.2,.9,.25,1) forwards !important; }
+  #callout .co-in.spyre { animation: coIn 3.4s cubic-bezier(.2,.8,.3,1) forwards !important; }
+  #callout .co-in.recall { animation-duration: 1.6s !important; }
+  #callout .co-t { animation: none; filter: drop-shadow(0 4px 0 #140a06) drop-shadow(0 0 14px var(--glow, rgba(0,0,0,0.6))); -webkit-text-stroke: 2.5px #140a06; }
+  @keyframes coPop { 0% { opacity: 0; transform: scale(2.4); } 12% { opacity: 1; transform: scale(0.94); } 20% { transform: scale(1.03); }
+    28% { transform: scale(1) translateY(0); } 60% { opacity: 1; transform: translateY(-6px); } 100% { opacity: 0; transform: translateY(-46px) scale(0.96); } }
   /* Recall teleport: dissolve into a sliver of white light, then
      re-form from one on the other square. Fast, about half a second. */
   .fxGhost.beamOut .piece { animation: beamOut 0.26s ease-in forwards; }
@@ -2799,7 +2807,7 @@ if (typeof document !== "undefined") {
   function callout(kind, title, sub, small) {
     /* Never cut one off early: a second callout waits its turn. */
     var now = Date.now(), wait = Math.max(coDelayNext, coBusyUntil - now);
-    coBusyUntil = now + wait + 1100; /* every big moment gets full time, mine or theirs */
+    coBusyUntil = now + wait + 900; /* fast, but never cut off */
     if (wait > 0) { setTimeout(function () { showCallout(kind, title, sub, small); }, wait); }
     else { showCallout(kind, title, sub, small); }
   }
@@ -2827,7 +2835,7 @@ if (typeof document !== "undefined") {
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
     }
-    clearTimeout(coTimer); coTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; }, kind === "spyre" ? 3600 : 2350);
+    clearTimeout(coTimer); coTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; }, kind === "spyre" ? 3600 : kind === "recall" ? 1650 : 1300);
   }
   function stoneSet(b) {
     var out = {};

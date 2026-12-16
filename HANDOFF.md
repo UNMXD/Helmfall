@@ -283,3 +283,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Recall sound: blade ring (2026-12-16)
 - angelLight is now a fast holy blade-ring: bright noise slice sweeping up, inharmonic steel ring, short bright D-major flash, 2.6 s hall. User picked it over a two-harp-note option.
+
+## Fast callouts (2026-12-16)
+- Big moments now work like the countdown: no dark band, slam in, drift up and vanish in ~1.25 s (Recall 1.6 s; the long "Cast the Empress into the Spyre!" keeps 3.4 s).
