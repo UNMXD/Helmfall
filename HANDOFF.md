@@ -179,3 +179,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Push-back rule (2026-12-16)
 - If A shoves B and B shoves A straight back, A cannot shove B on the very next move (SHOVE_BAN, filtered in legalMoves only for the live board object, so AI search/sims are unaffected beyond the root). Same two pieces only; lifts after one move. Saved in undo snapshots. Protected piece shows a small shield (.sq.shoveSafe). Rules text added.
+
+## Archers pin the Empress (2026-12-16)
+- Arrows now pin the Empress. While pinned (until the shooter's next move is done), legalMoves removes her own side's swaps/Recalls onto her, pulls of her and pushes with her in the line. Enemies can still move her. Callout: "... is pinned. No one can rescue her next turn." Rules + Empress guide updated.
+- Sim 100 games: W 53 / B 45 / D 2, ~54 moves each.
