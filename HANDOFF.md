@@ -200,3 +200,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Recall feedback: tapping a Templar says why Recall is missing (Empress pinned / Recall used). Pinned Empress gets a white glow outside her red pin outline so it shows on a red cornered square; tapping her explains the pin.
 - Main menu: stops the end theme / intro, restarts the Spyre title song from the top (once) and replays the title animation.
 - PLAY sound caveRock(): crack, deep thud, short gravel, short cave echo (~1.7 s audible). Starting any game fades from black (#fadeVeil, 0.35 s hold + 1.5 s fade).
+- Title song now stops instantly when a game actually starts (fadeFromBlack / introTheme); setup screens like Play online keep it playing.

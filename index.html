@@ -4718,6 +4718,7 @@ if (typeof document !== "undefined") {
   })();
   /* Entering a game: black, then the board fades up. */
   function fadeFromBlack() {
+    if (window.fadeTitleSong) { window.fadeTitleSong(); }
     var v = document.getElementById("fadeVeil");
     if (!v) { v = document.createElement("div"); v.id = "fadeVeil"; document.body.appendChild(v); }
     v.classList.remove("out"); v.hidden = false; void v.offsetWidth;
@@ -5052,9 +5053,10 @@ if (typeof document !== "undefined") {
       song.volume = 0.85;
       try { var pr = song.play(); return pr && pr.then ? pr : Promise.resolve(); } catch (e) { return Promise.reject(e); }
     }
+    /* Going into a game cuts the title song off on the spot. */
     window.fadeTitleSong = function () {
       if (song.paused) { return; }
-      var v = song.volume, iv = setInterval(function () { v -= 0.05; if (v <= 0) { clearInterval(iv); song.pause(); song.currentTime = 0; song.volume = 0.85; } else { song.volume = v; } }, 60);
+      song.pause(); song.currentTime = 0; song.volume = 0.85;
     };
     window.resumeTitleSong = function () {
       song.pause(); song.currentTime = 0; song.volume = 0.85; playSong().catch(function () {});
