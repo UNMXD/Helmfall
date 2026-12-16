@@ -229,3 +229,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Title PLAY button: just "Play" (no "vs the computer" line).
 - Online: Timed / Untimed switch on the Play online screen (shares the title setting). The host's choice is sent in the start message (timed) and the guest adopts it; chat notes which clock the room uses.
 - Vanguard icon: helm that rises into a leaf-shaped spearhead (socket collar, T visor, pale eyes).
+- Empress: center ring replaced by a cut diamond gem (.gem, pulses brighter); strong pulsing aura via --qglow: Light = gold (#ffc531 gem), Dark = violet (#d58cff gem).

@@ -758,8 +758,15 @@
   .piece > svg > g { transform-box: fill-box; transform-origin: 50% 100%; }
   .piece.wraith > svg > g { animation: wraithFloat 3.4s ease-in-out infinite; animation-delay: var(--idle, 0s); }
   @keyframes wraithFloat { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-7%); opacity: 0.82; } 72% { opacity: 0.95; } }
-  .piece.queen > svg > g { animation: queenGlow 4s ease-in-out infinite; animation-delay: var(--idle, 0s); }
-  @keyframes queenGlow { 0%, 100% { filter: drop-shadow(0 0 0 rgba(255,205,110,0)); } 50% { filter: drop-shadow(0 0 3px rgba(255,205,110,0.75)); } }
+  .piece.queen > svg > g { animation: queenGlow 2.6s ease-in-out infinite; animation-delay: var(--idle, 0s); }
+  /* The Empress is the brightest thing on the board: a hot pulsing aura,
+     gold-white for the Light, violet for the Darkness, a burning gem. */
+  .piece.w.queen { --gem: #ffc531; --qglow: rgba(255,176,40,1); --qglow2: rgba(255,236,170,1); }
+  .piece.b.queen { --gem: #d58cff; --qglow: rgba(190,90,255,0.95); --qglow2: rgba(230,180,255,0.9); }
+  @keyframes queenGlow { 0%, 100% { filter: drop-shadow(0 0 1px var(--qglow2)) drop-shadow(0 0 4px var(--qglow)) drop-shadow(0 0 9px var(--qglow)); }
+    50% { filter: drop-shadow(0 0 2px var(--qglow2)) drop-shadow(0 0 8px var(--qglow)) drop-shadow(0 0 18px var(--qglow)) drop-shadow(0 0 26px var(--qglow)); } }
+  .piece.queen .gem { animation: gemBurn 2.2s ease-in-out infinite; }
+  @keyframes gemBurn { 0%,100% { filter: brightness(1.1); } 50% { filter: brightness(1.7); } }
   /* The Gargoyle hovers: a slow bob, wings always beating. */
   .piece.gargoyle > svg > g { animation: hover 1.8s ease-in-out infinite; animation-delay: var(--idle, 0s); }
   @keyframes hover { 0%, 100% { transform: translateY(-2%); } 50% { transform: translateY(-9%); } }
@@ -1908,9 +1915,10 @@ if (typeof document !== "undefined") {
       '<circle cx="30" cy="11" r="2.2"/>' +
       '<path d="M10 28 L9.5 13.5 L15.5 18.5 L20 10 L24.5 18.5 L30.5 13.5 L30 28 Z"/>' +
       '<path d="M14 28 h12 v3 H14 Z"/>' +
-      '<circle cx="20" cy="20" r="2.9"' + DETAIL +
-      '<circle cx="20" cy="20" r="1.1" fill="var(--detail)" stroke="none"/>' +
-      '<path d="M10.6 24.6 h18.8"' + DETAIL,
+      /* The heart-gem: a cut diamond that burns gold (Light) or violet (Dark). */
+      '<path d="M20 15.2 L23.8 19.6 L20 24.4 L16.2 19.6 Z" fill="var(--gem, #fff)" stroke="var(--line)" stroke-width="1.1" class="gem"/>' +
+      '<path d="M16.8 19.6 h6.4 M20 15.6 L18.4 19.6 L20 24 L21.6 19.6 Z" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="0.6"/>' +
+      '<path d="M10.6 25.8 h6.6 M22.8 25.8 h6.6"' + DETAIL,
     /* Wraith: a hooded shade with a tattered hem; a dark hollow for a face
        and two cold, glowing eyes. */
     wraith:
