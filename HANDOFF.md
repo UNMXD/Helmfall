@@ -202,3 +202,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - PLAY sound caveRock(): crack, deep thud, short gravel, short cave echo (~1.7 s audible). Starting any game fades from black (#fadeVeil, 0.35 s hold + 1.5 s fade).
 - Title song now stops instantly when a game actually starts (fadeFromBlack / introTheme); setup screens like Play online keep it playing.
 - Title on desktop: art box width follows screen height so the whole picture shows (no side crop), sides melt into a blurred, dimmed copy of the art (#titleScreen::before, art URL in --tsArt). Spyre light pulses (tsShaft, tsBeam bloom, tsSpike glow, 2.4 s), 26 magic motes (violet and ember) drift up across the screen.
+- Falling leaves removed from the title (loop count 0).
