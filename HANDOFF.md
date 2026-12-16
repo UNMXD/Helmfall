@@ -188,3 +188,9 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - After the Spyre ignites: #spyreLight overlay in the board (z 1, under pieces): violet screen-blend glow at the center, radial darkening toward the edges, gentle flicker. Squares get .ld1-.ld4 (distance from center); pieces there are brightened (ld1, violet glow) or dimmed with a pale lavender rim (ld2-ld4).
 
 - App background black (#302e2b -> #000, panels #262421 -> #141414), theme-color black, so the board is the focus.
+
+## Intro + new title screen (2026-12-16)
+- #introVeil: black, UNMXD Studios logo (white PNG, ~150 px) fades in as the Spyre theme (Bobby's Spyre.wav, 12.5 s, MP3 embedded in <audio id="titleSong" loop>) starts, fades out, then the title screen fades/animates in (~5.3 s). Browsers that block sound show "Tap to begin"; tapping during the logo skips. Invite links (?room=) skip the intro.
+- Title screen: Bobby's tower art (cropped above its painted buttons, WebP embedded) with slow zoom, pulsing beam, falling red leaves; gilded hex PLAY button (vs computer) and serif menu with gold dividers (Pass and play, Play online, Watch, How to play). Same button ids.
+- Title song fades out when a game starts (then the reversed intro plays); resumes on Main menu.
+- No more Empress-name question on first launch: a random name is assigned (still editable in Your army).
