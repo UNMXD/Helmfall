@@ -6177,24 +6177,51 @@ if (typeof document !== "undefined") {
 
   /* Ascended: one sound, not a tune. A rising shimmer pulls in, then a
      single bright chord blooms with a bell on top and rings out. */
-  /* Recall: angelic light. A soft swell of a high major chord (C-E-G-C),
-     a shimmer of airy noise and a few bell sparkles rising, all in the hall. */
+  /* Recall: a holy blade-ring. A fast "shhing" like a sword drawn along
+     metal (bright noise sweeping up), a ringing steel strike with bell-like
+     partials, and a short, bright chord of light that rings out in a hall. */
   function angelLight(S, t) {
-    var ctx = S.ctx, notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
-    notes.forEach(function (f, i) {
-      [-4, 4].forEach(function (cents) {
+    var ctx = S.ctx, sr = ctx.sampleRate;
+    if (!S.cathedral) {
+      var n = Math.floor(sr * 2.6), ib = ctx.createBuffer(2, n, sr);
+      for (var ch = 0; ch < 2; ch++) {
+        var d = ib.getChannelData(ch);
+        for (var q = 0; q < n; q++) { d[q] = (Math.random() * 2 - 1) * Math.pow(1 - q / n, 3); }
+      }
+      S.cathedral = ctx.createConvolver(); S.cathedral.buffer = ib;
+      var cg = ctx.createGain(); cg.gain.value = 0.8; S.cathedral.connect(cg); cg.connect(S.out);
+    }
+    var bus = ctx.createGain(); bus.gain.value = 1;
+    var dry = ctx.createGain(); dry.gain.value = 0.9; bus.connect(dry); dry.connect(S.out);
+    var wet = ctx.createGain(); wet.gain.value = 0.55; bus.connect(wet); wet.connect(S.cathedral);
+    /* the slice: bright noise sweeping up fast */
+    var nb = ctx.createBuffer(1, Math.floor(sr * 0.3), sr), nd = nb.getChannelData(0);
+    for (var i = 0; i < nd.length; i++) { nd[i] = Math.random() * 2 - 1; }
+    var ns = ctx.createBufferSource(); ns.buffer = nb;
+    var bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 2.5;
+    bp.frequency.setValueAtTime(2500, t); bp.frequency.exponentialRampToValueAtTime(11000, t + 0.16);
+    var ng = ctx.createGain(); ng.gain.setValueAtTime(0.0001, t); ng.gain.linearRampToValueAtTime(0.55, t + 0.02); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    ns.connect(bp); bp.connect(ng); ng.connect(bus); ns.start(t); ns.stop(t + 0.3);
+    /* the steel ring: inharmonic partials, instant attack, quick shimmering decay */
+    var hit = t + 0.11;
+    [[2217, 0.16, 1.1], [3406, 0.12, 0.9], [4790, 0.09, 0.7], [6233, 0.06, 0.55], [8120, 0.04, 0.4]].forEach(function (pt, k2) {
+      [-6, 6].forEach(function (c) {
         var o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = i < 3 ? "sine" : "triangle";
-        o.frequency.value = f * Math.pow(2, cents / 1200);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(0.05 - i * 0.006, t + 0.35 + i * 0.05);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
-        o.connect(g); send(S, g, 0.6, 0.9, 0.5); o.start(t); o.stop(t + 2.5);
+        o.type = "sine"; o.frequency.value = pt[0] * Math.pow(2, c / 1200);
+        g.gain.setValueAtTime(0.0001, hit);
+        g.gain.linearRampToValueAtTime(pt[1], hit + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, hit + pt[2]);
+        o.connect(g); g.connect(bus); o.start(hit); o.stop(hit + pt[2] + 0.05);
       });
     });
-    hiss(S, t, 1.6, "bandpass", 5200, 8800, 0.9, 0.12, 0.8, 0.4);
-    [1567.98, 2093, 2637, 3135.96].forEach(function (f, i) {
-      tone(S, t + 0.25 + i * 0.11, "sine", f, f, 0.6, 0.07, 0.6, 0.9, 0.3);
+    /* the light: a short, bright major chord that blooms and fades */
+    [587.33, 880, 1174.66, 1479.98, 1760].forEach(function (f, k3) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = k3 < 2 ? "triangle" : "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, hit);
+      g.gain.linearRampToValueAtTime(0.07 - k3 * 0.008, hit + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, hit + 0.9);
+      o.connect(g); g.connect(bus); o.start(hit); o.stop(hit + 1);
     });
   }
   function ascendHit(S, t) {
