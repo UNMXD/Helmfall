@@ -63,6 +63,22 @@
   svg.edgeLine.trail.burst .base { stroke: #fff; stroke-width: 0.2; transition: stroke-width 0.12s; }
   svg.edgeLine.trail.burst { animation: edgeOut 0.5s ease-out forwards; }
   @keyframes edgeOut { 0% { opacity: 1; } 100% { opacity: 0; } }
+  /* The Spyre's pillar of light. */
+  #pillar { position: fixed; z-index: 12; pointer-events: none; mix-blend-mode: screen; transform-origin: 50% 100%; }
+  #pillar[hidden] { display: none; }
+  #pillar i { position: absolute; bottom: 0; top: 0; display: block; }
+  #pillar .pg { left: -60%; right: -60%; background: linear-gradient(to top, rgba(180,80,255,0.8), rgba(150,60,245,0.45) 55%, rgba(120,40,220,0.1) 100%);
+    filter: blur(10px); animation: pillarBreath 2.4s ease-in-out infinite; }
+  #pillar .pc { left: 34%; right: 34%; background: linear-gradient(to top, rgba(255,250,255,1), rgba(235,200,255,0.85) 45%, rgba(200,140,255,0.5) 80%, rgba(170,90,255,0.15) 100%);
+    filter: blur(1.5px); box-shadow: 0 0 12px 3px rgba(190,110,255,0.6); }
+  #pillar .ps { left: 18%; right: 18%; background: repeating-linear-gradient(to top, rgba(230,200,255,0) 0 18px, rgba(230,200,255,0.35) 22px, rgba(230,200,255,0) 30px);
+    background-size: 100% 60px; animation: pillarFlow 0.9s linear infinite;
+    -webkit-mask-image: linear-gradient(to top, #000, rgba(0,0,0,0.5) 50%, transparent); mask-image: linear-gradient(to top, #000, rgba(0,0,0,0.5) 50%, transparent); }
+  @keyframes pillarFlow { to { background-position: 0 -60px; } }
+  @keyframes pillarBreath { 0%,100% { opacity: 0.75; } 50% { opacity: 1; } }
+  #pillar.rise { animation: pillarRise 0.7s cubic-bezier(.2,.9,.3,1) both; }
+  @keyframes pillarRise { 0% { transform: scaleY(0) scaleX(2.2); opacity: 1; } 60% { transform: scaleY(1.02) scaleX(1.3); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #pillar i { animation: none !important; } }
   /* The collapse: edge tiles break off and drop away; the board heaves. */
   .fallTile { position: absolute; z-index: 7; pointer-events: none; animation: tileFall 0.85s cubic-bezier(.55,0,1,.45) both; }
   @keyframes tileFall { 0% { transform: translate(0,0) rotate(0) scale(1); opacity: 1; filter: brightness(0.8); }
@@ -79,7 +95,7 @@
   #fxCanvas[hidden] { display: none; }
   /* The pyre bursts alight: a flash of light, then the pit swells in. */
   #igniteFlash { position: fixed; inset: 0; z-index: 23; pointer-events: none; opacity: 0;
-    background: radial-gradient(circle at 50% 50%, rgba(255,240,200,0.95), rgba(255,160,60,0.55) 35%, rgba(255,120,30,0) 70%); }
+    background: radial-gradient(circle at 50% 50%, rgba(250,235,255,0.95), rgba(180,90,255,0.6) 35%, rgba(120,40,220,0) 70%); }
   #igniteFlash.go { animation: igniteFlash 0.9s ease-out forwards; }
   @keyframes igniteFlash { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
   #pyreFx.igniting { animation: igniteIn 0.6s cubic-bezier(.2,.9,.3,1.3); }
@@ -833,10 +849,11 @@
     <h3 class="ht">The pyre and the crumbling tower</h3>
     <ul class="htips">
       <li>The corner gaps are drops: nothing can step in, but pushed pieces fall in.</li>
-      <li>The <b>center square is a burning pyre</b> from the start. Nothing can step in; anything pushed in burns. Gargoyles can jump over it, or Sacrifice themselves into it and drag an enemy in.</li>
-      <li><b>Right after White's 20th move</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. They're striped, with a growing rumble, for the 5 moves before.</li>
+      <li><b>Right after White's 20th move</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. A glowing line marks them, getting hotter for the moves before. Then the board zooms in and each side has 5 minutes on the clock.</li>
+      <li>At the collapse the <b>Spyre ignites</b>: the center square becomes a pillar of violet fire. Nothing can step in; anything pushed in burns. Gargoyles can jump over it, or Sacrifice themselves into it and drag an enemy in.</li>
+      <li><b>Throwing the enemy Empress into the Spyre is the true victory</b>: 1,500 points, triple an edge kill (500).</li>
       <li>If both Empresses fall together in the collapse, it's a draw.</li>
-      <li>Burn the enemy Empress, or push her off an edge, to win.</li>
+      <li>Burn the enemy Empress in the Spyre, or push her off an edge, to win.</li>
     </ul>
     <h3 class="ht">Trapped</h3>
     <ul class="htips">
@@ -2224,7 +2241,7 @@ if (typeof document !== "undefined") {
     if (!mover) { return; }
     var c = mover.color;
     if (fallen && fallen.color !== c) {
-      var base = (PTS[fallen.type] || 30) * (burned ? 2 : 1);
+      var base = (PTS[fallen.type] || 30) * (burned ? (fallen.type === "queen" ? 3 : 2) : 1);
       var lab = fallen.type === "queen" ? "EMPRESS" : move.kind === "sacrifice" ? "SACRIFICED" : burned ? "PYRE \u00d72" : "";
       addPts(c, base + (move.kind === "sacrifice" ? PTS_SAC : 0), lab, delay);
       return;
@@ -2680,6 +2697,7 @@ if (typeof document !== "undefined") {
       ".sq.pyre .coord { color: #6f6d6a; }" +
       ".piece, .dot, .ring, .xmark { z-index: 2; }" +
       "#pyreFx, #pyreEm { position: absolute; left: 44.444%; top: 44.444%; width: 11.111%; height: 11.111%; z-index: 1; pointer-events: none; }" +
+      "#pyreFx, #pyreEm { filter: hue-rotate(245deg) saturate(1.4) brightness(1.1); }" +
       "#pyreEm { z-index: 5; } #board.flipped #pyreFx, #board.flipped #pyreEm { transform: rotate(180deg); }" +
       "#pyreFx .glow { position: absolute; inset: 22% 22% 16%; border-radius: 50%; background: radial-gradient(circle, rgba(255,160,50,0.55) 0, rgba(255,80,20,0) 70%); mix-blend-mode: screen; animation: lavaGlow 2.6s ease-in-out infinite; }" +
       "#pyreFx { overflow: hidden; } #pyreFx .hole { position: absolute; inset: 0; background: " + volcUri(VOLC[0]) + " center / 100% no-repeat; image-rendering: pixelated;" +
@@ -2691,7 +2709,7 @@ if (typeof document !== "undefined") {
       "#pyreEm .em.s { width: 3px; height: 3px; background: #ff8a1e; }" +
       "@keyframes emberRise { 0% { top: 45%; opacity: 0; transform: translateX(0); } 12% { opacity: 1; }" +
       " 50% { transform: translateX(var(--dx)); } 80% { opacity: 0.8; } 100% { top: -230%; opacity: 0; transform: translateX(calc(var(--dx) * -0.6)); } }" +
-      ".fxFlame { position: absolute; inset: -10% 0 10%; background: " + fireUri(FIRE[0], false) + " center / 100% no-repeat; animation: pyreFlick2 0.18s steps(1) infinite; image-rendering: pixelated; filter: sepia(1) saturate(8) hue-rotate(-18deg) drop-shadow(0 0 4px #ff6a10); }" +
+      ".fxFlame { position: absolute; inset: -10% 0 10%; background: " + fireUri(FIRE[0], false) + " center / 100% no-repeat; animation: pyreFlick2 0.18s steps(1) infinite; image-rendering: pixelated; filter: sepia(1) saturate(8) hue-rotate(230deg) drop-shadow(0 0 4px #b040ff); }" +
       "@keyframes pyreFlick2 { 0% { background-image: " + fireUri(FIRE[0], false) + "; } 50% { background-image: " + fireUri(FIRE[1], false) + "; } }" +
       ".fxGhost.burning .piece { animation: burnPiece 1.6s steps(8) forwards; }" +
       "@keyframes burnPiece { 0% { filter: none; transform: none; opacity: 1; }" +
@@ -2777,6 +2795,7 @@ if (typeof document !== "undefined") {
     renderDoom();
     renderEdgeGlow();
     applyZoom();
+    setTimeout(pillarKick, 0);
     PYRE_LIT = ply >= PYRE_AT;
     /* The volcano: one overlay over the center square that spills onto the
        squares around it, with embers rising out of it. */
@@ -3700,6 +3719,27 @@ if (typeof document !== "undefined") {
     setTimeout(function () { el.classList.add("burst"); }, TRAIL_MS - 120);
     setTimeout(function () { el.remove(); }, TRAIL_MS + 500);
   }
+
+  /* ---- The Spyre: a pillar of violet light rising from the pyre, so
+     everyone can see where the Empress must be thrown. ---- */
+  var pillarEl = null, pillarRun = false;
+  function pillarFollow() {
+    var show = PYRE_LIT && Date.now() >= pyreRevealAt && !setupMode;
+    if (!pillarEl) {
+      pillarEl = document.createElement("div"); pillarEl.id = "pillar"; pillarEl.setAttribute("aria-hidden", "true");
+      pillarEl.innerHTML = "<i class='pg'></i><i class='pc'></i><i class='ps'></i>";
+      document.body.appendChild(pillarEl);
+    }
+    pillarEl.hidden = !show;
+    if (!show) { pillarRun = false; return; }
+    var b = squareEls[4][4].btn.getBoundingClientRect();
+    var w = b.width * 0.9, cx = b.left + b.width / 2, cy = b.top + b.height * 0.55;
+    pillarEl.style.left = (cx - w / 2) + "px"; pillarEl.style.width = w + "px";
+    pillarEl.style.top = "0px"; pillarEl.style.height = Math.max(0, cy) + "px";
+    if (!pillarRun) { pillarRun = true; }
+    requestAnimationFrame(pillarFollow);
+  }
+  function pillarKick() { if (!pillarRun) { pillarFollow(); } }
   /* ---- The collapse and the pyre igniting ---- */
   var pyreRevealAt = 0;
   function tilesNow() {
@@ -3720,7 +3760,7 @@ if (typeof document !== "undefined") {
       if (p.ember) { p.vy += 0.12; p.vx *= 0.98; } else { p.vx *= 0.97; p.vy *= 0.97; }
       if (p.life <= 0) { fxParts.splice(i, 1); continue; }
       g.globalAlpha = p.life * p.a; g.fillStyle = p.col;
-      g.shadowBlur = p.ember ? 8 * devicePixelRatio : 0; g.shadowColor = "rgba(255,140,40,0.9)";
+      g.shadowBlur = p.ember ? 8 * devicePixelRatio : 0; g.shadowColor = "rgba(170,80,255,0.95)";
       g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
     }
     if (fxParts.length) { requestAnimationFrame(fxLoop); }
@@ -3797,6 +3837,7 @@ if (typeof document !== "undefined") {
     var fl = document.getElementById("igniteFlash");
     if (!fl) { fl = document.createElement("div"); fl.id = "igniteFlash"; document.body.appendChild(fl); }
     fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
+    setTimeout(function () { pillarKick(); if (pillarEl) { pillarEl.classList.remove("rise"); void pillarEl.offsetWidth; pillarEl.classList.add("rise"); } }, 0);
     var pf = document.getElementById("pyreFx");
     if (pf) { pf.classList.remove("igniting"); void pf.offsetWidth; pf.classList.add("igniting"); }
     boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
@@ -3806,7 +3847,7 @@ if (typeof document !== "undefined") {
     for (var i = 0; i < 70; i++) {
       var ang = Math.random() * Math.PI * 2, sp = (1.5 + Math.random() * 6) * devicePixelRatio;
       fxParts.push({ wait: 0, x: c.x, y: c.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 2, r: (1.5 + Math.random() * 2.5) * devicePixelRatio,
-        grow: 0, life: 1, fade: 0.012 + Math.random() * 0.02, col: "rgb(255," + Math.round(120 + Math.random() * 110) + ",30)", a: 1, ember: true });
+        grow: 0, life: 1, fade: 0.012 + Math.random() * 0.02, col: "rgb(" + Math.round(190 + Math.random() * 65) + "," + Math.round(110 + Math.random() * 120) + ",255)", a: 1, ember: true });
     }
     if (soundOn) { var Sx = sfxCtx(); if (Sx) { var t0 = Sx.ctx.currentTime + 0.02; tone(Sx, t0, "sine", 120, 40, 0.8, 0.8, 1, 0.3, 0.5); burnSound(Sx, t0); } }
   }

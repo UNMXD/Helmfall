@@ -143,3 +143,8 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - edgeTrail(): at the collapse a white light races around the whole shape (TRAIL_MS = 800), then the tiles shatter (shards wait TRAIL_MS), dust (time-based now), quake.
 - applyZoom(): after the collapse the board zooms (scale 9/7 + clip-path inset) so the new edge fills the width; zoomSlam(): overshoot punch, jolt, shockwave (#zoomWave), boom, vibrate. Zoom resets when RING is 0.
 - Endgame clock: from the collapse each side gets 5:00 (startEndClock, held until the pyre ignites); running out loses. Only when the optional Clock is off; turns off on reset or undo before the collapse.
+
+## The Spyre pillar + Empress-in-the-Spyre is the true win (2026-12-16)
+- Pyre fire, embers, ignite flash and burn flames are violet now (hue-rotate on #pyreFx/#pyreEm/.fxFlame).
+- #pillar: fixed overlay of violet light rising from the center square to the top of the screen (glow, white core, flowing streaks; screen blend so pieces show through). Follows the square every frame (zoom/flip safe); bursts up at ignition (.rise).
+- Scoring: Empress burned in the Spyre = 500 x3 = 1,500 points (edge kill 500; other pieces burned still x2). Rules text updated.
