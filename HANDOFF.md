@@ -123,3 +123,10 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - White = the Light, Black = the Darkness: end titles 'The Light prevails' / 'The Darkness prevails' / 'Neither side prevails'. End stats enlarged (17-20px). Ascended plays an angelic choir (formant-filtered saws + harp sparkle). Sound on by default again (turning it off is remembered).
 - Gargoyle drawn in flight (no base, flapping wings, dangling legs, hover bob). Rule: Gargoyles can't be knocked over the edge (shoves, charges, arrows just pin, Sacrifice can't drag one); pyre and collapse still kill. Sim 100: 55/42/3, ~48.5 moves each; Gargoyle now 29 of 96 kills (was ~21%).
 - Reverted: Gargoyles can be knocked off the edge again (unstoppable perched Gargoyle was too brutal). Flying look kept.
+
+## Collapse countdown, collapse animation, pyre ignites at the collapse (2026-12-16)
+- #doom countdown (top right) for the last 5 moves before the collapse; rumble builds over those 5.
+- collapseFx(): the old ring's tiles break off and fall (.fallTile), dust on #fxCanvas, heavy #board.bigquake, collapse rumble.
+- Rule change: PYRE_AT = 39, PYRE_LIT = false; the pyre lights with the collapse (render sets PYRE_LIT = ply >= PYRE_AT).
+- igniteFx() 1.9 s after the collapse: #igniteFlash, #pyreFx.igniting swell, 70-ember burst, whoomp + burn; the steady rising embers (#pyreEm) show from then on (pyreRevealAt).
+- Sim, 100 games with the late pyre: W 48 / B 51 / D 1, ~50 moves each.
