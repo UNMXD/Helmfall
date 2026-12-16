@@ -244,3 +244,9 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Pinned = red pulse (2026-12-16)
 - Pin outline removed; pinned pieces pulse their body fill to red and back (1.2 s), via @property --fill. Starts at --pin-delay.
+
+## How to play v3, green glow, wording sweep (2026-12-16)
+- White Empress aura now emerald to match her gem.
+- Raven renamed back to Vanguard.
+- How to play: goal first, then big piece cards (current army only, one-liner each, tap for diagrams; old Spear pieces in diagrams swapped for Vanguards), then turn steps, then the action buttons with their icons, then short rule cards.
+- Wording: no kill/death/sacrifice/devour/curse/grave/abyss/void. Sacrifice is now "Last stand" (new arrow icon), Haunted Keep is Stone Keep, skull flash on falls removed, level titles softened.
