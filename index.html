@@ -648,6 +648,10 @@
     text-shadow: 0 0 10px rgba(255,180,60,0.8), 0 0 22px rgba(255,130,30,0.5); }
   #titleScreen .tsPlay small { font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; color: #c9a86a; }
   @keyframes tsGlow { 0%,100% { filter: drop-shadow(0 0 6px rgba(255,170,50,0.45)); } 50% { filter: drop-shadow(0 0 16px rgba(255,170,50,0.9)); } }
+  #titleScreen #tsMode { display: flex; gap: 0; border: 1px solid #8a6a32; border-radius: 999px; overflow: hidden; margin-top: -4px; }
+  #titleScreen #tsMode button { padding: 7px 14px; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #a8916a; }
+  #titleScreen #tsMode button small { font-size: 11px; letter-spacing: 0.08em; opacity: 0.85; margin-left: 4px; }
+  #titleScreen #tsMode button.on { background: rgba(200,150,60,0.22); color: #fff0cc; text-shadow: 0 0 8px rgba(255,180,60,0.6); }
   #titleScreen .tsList { width: 100%; max-width: 300px; display: flex; flex-direction: column; align-items: stretch; }
   #titleScreen .tsList button { text-decoration: none; position: relative; padding: 12px 0; font-size: 19px; letter-spacing: 0.24em; text-transform: uppercase; color: #e8dcc0;
     text-shadow: 0 1px 4px #000; }
@@ -892,6 +896,10 @@
   <select id="formSel" hidden></select><p id="formDesc" hidden></p>
   <div id="tsMenu">
     <button type="button" id="titleCpu" class="tsPlay"><span>Play</span><small>vs the computer</small></button>
+    <div id="tsMode" role="group" aria-label="Clock">
+      <button type="button" data-timed="1">Timed <small>10 | 5+3</small></button>
+      <button type="button" data-timed="0">Untimed</button>
+    </div>
     <div class="tsList">
       <button type="button" id="titlePass">Pass and play</button>
       <button type="button" id="titleOnline">Play online</button>
@@ -994,7 +1002,7 @@
     <ul class="htips">
       <li>The corner gaps are drops: nothing can step in, but pushed pieces fall in.</li>
       <li><b>After each side has made 20 moves</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. A glowing line marks them, getting hotter for the moves before. Then the board zooms in and the clocks reset to 5 minutes each, plus 3 seconds for every move.</li>
-      <li><b>Clock:</b> each side has 10 minutes for the first 20 moves. Run out of time and you lose.</li>
+      <li><b>Clock (Timed mode, 10 | 5+3):</b> each side has 10 minutes for the first 20 moves, then both reset to 5 minutes at the collapse, plus 3 seconds a move. Run out of time and you lose. Pick Untimed on the title screen to play with no clock.</li>
       <li>At the collapse the <b>Spyre ignites</b>: the center square becomes a pillar of violet fire. Nothing can step in; anything pushed in burns. Gargoyles can jump over it, or Sacrifice themselves into it and drag an enemy in.</li>
       <li><b>Throwing the enemy Empress into the Spyre is the true victory</b>: 1,500 points, triple an edge kill (500).</li>
       <li>If both Empresses fall together in the collapse, it's a draw.</li>
@@ -2206,9 +2214,10 @@ if (typeof document !== "undefined") {
   /* After the collapse each side gets 5 minutes, clock or no clock. */
   /* Built-in clock: 10 minutes each for the first 20 moves, then 5 minutes
      each (+3 s a move) from the collapse. */
+  var timedMode = true; try { timedMode = localStorage.getItem("spyre_timed") !== "0"; } catch (e) {}
   var START_CLOCK_MIN = 10, END_CLOCK_MIN = 5, END_CLOCK_INC = 3000, endClock = false, clockHoldUntil = 0;
   function startEndClock(holdMs) {
-    if (clockMins) { return; }
+    if (clockMins || !timedMode) { return; }
     endClock = true;
     clocks = { w: END_CLOCK_MIN * 60000, b: END_CLOCK_MIN * 60000 };
     clockHoldUntil = Date.now() + holdMs; clockLast = Date.now(); clockOver = false;
@@ -2220,7 +2229,7 @@ if (typeof document !== "undefined") {
     return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2);
   }
   function resetClock() {
-    endClock = !clockMins;
+    endClock = !clockMins && timedMode;
     clocks = clockMins ? { w: clockMins * 60000, b: clockMins * 60000 } : { w: START_CLOCK_MIN * 60000, b: START_CLOCK_MIN * 60000 };
     clockHoldUntil = 0;
     clockLast = Date.now(); clockOver = false;
@@ -4106,7 +4115,7 @@ if (typeof document !== "undefined") {
     if (!fl) { fl = document.createElement("div"); fl.id = "igniteFlash"; document.body.appendChild(fl); }
     fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
     if (!winnerOf(board)) {
-      setTimeout(function () { callout("spyre", "Cast the Empress into the Spyre!", "The war begins. 5 minutes each, +3s a move."); }, 700);
+      setTimeout(function () { callout("spyre", "Cast the Empress into the Spyre!", timedMode && !clockMins ? "The war begins. 5 minutes each, +3s a move." : "The war begins."); }, 700);
     }
     setTimeout(function () { pillarKick(); if (pillarEl) { pillarEl.classList.remove("rise"); void pillarEl.offsetWidth; pillarEl.classList.add("rise"); } }, 0);
     var pf = document.getElementById("pyreFx");
@@ -5157,6 +5166,17 @@ if (typeof document !== "undefined") {
     setTimeout(function () { playSong().then(run, function () { tap.hidden = false; }); }, 0);
   })();
   var musicResume = false;
+  (function () {
+    var box = document.getElementById("tsMode");
+    function paint() { box.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", (b.getAttribute("data-timed") === "1") === timedMode); }); }
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) { return; }
+      timedMode = b.getAttribute("data-timed") === "1";
+      try { localStorage.setItem("spyre_timed", timedMode ? "1" : "0"); } catch (err) {}
+      paint();
+    });
+    paint();
+  })();
   function toMainMenu() {
     closeMenu(); watchMode = false; moveSeq++;
     if (online) { onlineLeave(); }
