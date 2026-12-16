@@ -5043,7 +5043,10 @@ if (typeof document !== "undefined") {
       if (song.paused) { return; }
       var v = song.volume, iv = setInterval(function () { v -= 0.05; if (v <= 0) { clearInterval(iv); song.pause(); song.currentTime = 0; song.volume = 0.85; } else { song.volume = v; } }, 60);
     };
-    window.resumeTitleSong = function () { if (song.paused) { playSong().catch(function () {}); } };
+    window.resumeTitleSong = function () {
+      song.pause(); song.currentTime = 0; song.volume = 0.85; playSong().catch(function () {});
+      ts.classList.remove("tsIn"); void ts.offsetWidth; ts.classList.add("tsIn");
+    };
     if (/[?&]room=/.test(location.search)) { veil.hidden = true; return; }
     tap.hidden = true;
     veil.addEventListener("click", function () {
@@ -5059,7 +5062,8 @@ if (typeof document !== "undefined") {
     document.getElementById("overShade").hidden = true;
     var fs = document.getElementById("formSel"); if (fs) { fs.value = FORMATION_ID; fs.dispatchEvent(new Event("change")); }
     document.getElementById("titleScreen").hidden = false;
-    stopIntro();
+    stopEndTheme();
+    if (window.resumeTitleSong) { window.resumeTitleSong(); }
   }
   document.getElementById("mainMenuBtn").addEventListener("click", toMainMenu);
 

@@ -198,3 +198,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Title art is now a flex child that fills from the very top of the screen down to the menu (no top gap on any phone). Title song plays once (no loop, not resumed on Main menu).
 - Home-screen web app: apple-mobile-web-app-capable + status-bar-style black-translucent (page draws under the status bar, so the title art reaches the top), apple-touch-icon (tower crop), app title Spyre. Body/panels pad by env(safe-area-inset-top) so the game stays clear of the clock. Must re-add to the Home Screen to pick up meta changes.
 - Recall feedback: tapping a Templar says why Recall is missing (Empress pinned / Recall used). Pinned Empress gets a white glow outside her red pin outline so it shows on a red cornered square; tapping her explains the pin.
+- Main menu: stops the end theme / intro, restarts the Spyre title song from the top (once) and replays the title animation.
