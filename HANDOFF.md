@@ -212,3 +212,8 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Board: bone #dccbb5 / blood red #8c3a30 (edge stripes #b8a28c/#622d28). High contrast before the collapse.
 - Pieces: light side ivory #f3e8d2 with umber lines; dark side near-black #1a090c with bone details and a pale outer glow (.piece.b > svg > g drop-shadows).
 - After the collapse: shadows are oxblood-tinted and a slow red ember ring (#spyreLight .ember) sits under the violet Spyre glow.
+
+## Lore line, brighter red, new Vanguard icon (2026-12-16)
+- Starting a game: black screen shows one random line of Spyre lore (LORE array, 8 lines) in italic Grenze for ~3 s, then fades to the board. Tap skips.
+- Red squares brightened to #b0493b (stripe #8a3a30).
+- Vanguard icon redrawn as a crested war helm with a T visor (was a rounded helm too close to the Wraith hood).
