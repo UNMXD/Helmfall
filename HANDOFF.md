@@ -101,3 +101,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Callout titles are one word: Pinned!, Petrified!, Fallen!/Lost!/Gone!, Devoured!/Burned!, Sacrificed!, Cornered!, Death!, Regicide!, Immolated!, Collapse!, Ruin!. Callouts queue instead of cutting each other off.
 - Points (for show; banked into army.points for a future store): kills Vanguard 30, Archer/Brute/Wall 40, Gargoyle/Templar 50, Wraith 60, Empress 500; pyre doubles; Sacrifice +100 bonus; pin +10; petrify +25 each. Popups float beside the scorer's name bar, never on the board; totals in bars and on the game-over card. Arrow trail: each square the arrow crosses flashes.
 - Game over: short pipe-organ cadence (Dm, Bb, Am, low Dm, about 3.5 s plus hall tail) after the gong; also on forfeit.
+- Wraith moves only by L-leap (no 1-square step). Sim 100: 49/51/0, 44.5 moves each; kills Brute 39, Gargoyle 27, Vanguard 17, Templar 8, Archer 7.
