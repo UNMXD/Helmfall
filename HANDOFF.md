@@ -276,3 +276,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Recalled! is gold with a radiant pulsing glow over a white-gold halo and slow spinning light rays (no dark band), plus rising gold light-dust.
 - Both squares: pillar of light, gold dust, and a glowing light outline on the square edges (~2.4 s).
 - Teleport: no slide. Each piece flashes white, thins to a sliver of light and vanishes, then re-forms on the other square from a sliver (~0.5 s total).
+
+## Recall polish, readable taken pieces (2026-12-16)
+- Recalled!: no big sun rays (faint slow rays hug the word only, so the light columns show), dark-gold outline plus an outer white outline.
+- Taken pieces in the name bars: dark ones get a crisp white outline, no glow; icons squeeze to fit instead of being cut off.

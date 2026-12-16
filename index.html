@@ -207,11 +207,14 @@
   #callout .co-t.long { font-size: clamp(26px, 8.4vw, 42px); }
   /* Recalled!: heavenly, not grim. A soft white-gold halo instead of the
      dark band, white letters with a gold rim, a radiant glow and slow light rays. */
-  #callout .co-in.recall { background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(255,246,210,0.55) 0%, rgba(255,226,140,0.25) 45%, rgba(255,226,140,0) 100%); }
-  #callout .co-in.recall::before { content: ""; position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px; pointer-events: none;
-    background: repeating-conic-gradient(from 0deg, rgba(255,244,200,0.28) 0deg 6deg, rgba(255,244,200,0) 6deg 18deg);
-    -webkit-mask: radial-gradient(circle, #000 0, rgba(0,0,0,0.6) 30%, transparent 62%); mask: radial-gradient(circle, #000 0, rgba(0,0,0,0.6) 30%, transparent 62%);
-    animation: haloSpin 6s linear infinite; }
+  #callout .co-in.recall { background: radial-gradient(ellipse 48% 30% at 50% 50%, rgba(255,246,210,0.22) 0%, rgba(255,226,140,0) 100%); }
+  /* Soft holy rays turning slowly around the word only, faint enough that
+     the light columns on the board still show through. */
+  #callout .co-in.recall::before { content: ""; position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px 0 0 -150px; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, rgba(255,246,205,0.32) 0deg 4deg, rgba(255,246,205,0) 4deg 15deg);
+    -webkit-mask: radial-gradient(ellipse 50% 32% at 50% 50%, #000 0, rgba(0,0,0,0.5) 55%, transparent 100%);
+    mask: radial-gradient(ellipse 50% 32% at 50% 50%, #000 0, rgba(0,0,0,0.5) 55%, transparent 100%);
+    animation: haloSpin 9s linear infinite; }
   @keyframes haloSpin { to { transform: rotate(360deg); } }
   .goldDust { position: absolute; width: 5px; height: 5px; border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, #fffbe0 0, #ffd24a 45%, rgba(255,190,40,0) 72%); box-shadow: 0 0 6px 2px rgba(255,210,80,0.8);
@@ -222,9 +225,9 @@
   #board.flipped .fxBeam .goldDust { --y: 60px !important; }
   #callout .co-in.recall .co-t { position: relative; -webkit-text-stroke: 2px #6b4405;
     background: linear-gradient(180deg, #fffbe6 6%, #ffe27a 38%, #f0b324 68%, #b5780c 96%); -webkit-background-clip: text; background-clip: text;
-    filter: drop-shadow(0 0 6px #fff7d6) drop-shadow(0 0 16px #ffe28a) drop-shadow(0 0 32px rgba(255,214,110,0.9)); animation: angelGlow 1.4s ease-in-out infinite; }
-  @keyframes angelGlow { 0%, 100% { filter: drop-shadow(0 0 6px #fff7d6) drop-shadow(0 0 16px #ffe28a) drop-shadow(0 0 32px rgba(255,214,110,0.9)); }
-    50% { filter: drop-shadow(0 0 10px #ffffff) drop-shadow(0 0 26px #fff0b0) drop-shadow(0 0 48px rgba(255,220,120,1)); } }
+    filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 6px #fff7d6) drop-shadow(0 0 16px #ffe28a) drop-shadow(0 0 32px rgba(255,214,110,0.9)); animation: angelGlow 1.4s ease-in-out infinite; }
+  @keyframes angelGlow { 0%, 100% { filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 6px #fff7d6) drop-shadow(0 0 16px #ffe28a) drop-shadow(0 0 32px rgba(255,214,110,0.9)); }
+    50% { filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 0 10px #ffffff) drop-shadow(0 0 26px #fff0b0) drop-shadow(0 0 48px rgba(255,220,120,1)); } }
   #callout .co-in.small { background: radial-gradient(ellipse 55% 50% at 50% 50%, rgba(10,6,4,0.8) 0%, rgba(10,6,4,0) 100%);
     animation-duration: 1.6s; }
   #callout .co-in.small .co-t { font-size: clamp(24px, 7.6vw, 36px); animation: none; }
@@ -289,6 +292,12 @@
   .fallen { flex: 1; display: flex; flex-wrap: nowrap; overflow: hidden; height: 22px; }
   .fallen i { position: relative; width: 18px; height: 22px; flex: none; margin-right: -4px; }
   .fallen .piece { inset: 0; }
+  /* Taken pieces in the name bar: a crisp white outline (no glow) so dark
+     pieces read on the black bar, and a little room between them. */
+  .fallen i { width: 21px; min-width: 11px; flex: 0 1 21px; margin-right: 1px; }
+  .fallen .piece { inset: 0 auto 0 0; width: 21px; }
+  .fallen .piece.b > svg > g { filter: drop-shadow(1.1px 0 0 #fff) drop-shadow(-1.1px 0 0 #fff) drop-shadow(0 1.1px 0 #fff) drop-shadow(0 -1.1px 0 #fff) !important; animation: none !important; }
+  .fallen .piece.w > svg > g { filter: none !important; animation: none !important; }
   .clock {
     min-width: 92px; text-align: right; padding: 6px 10px; font-size: 22px;
     font-weight: 700; background: #e6e6e6; color: #555; border: 2px solid #e6e6e6;
