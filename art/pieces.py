@@ -96,6 +96,6 @@ ORDER = ["queen", "highguard", "brute", "infantry", "archer", "gargoyle", "wrait
 NAMES = dict(queen="Empress", highguard="Templar", brute="Brute", infantry="Vanguard", archer="Archer", gargoyle="Gargoyle", wraith="Wraith", wall="Wall")
 PAL = {
  "w": dict(main="#f3e9d2", shade="#cdb48a", trim="#e0a62a", line="#3a2a18", dark="#2a1d12", eye="#ffd27a"),
- "b": dict(main="#1d1719", shade="#0b0809", trim="#c8192b", line="#000000", dark="#000000", eye="#ff3b3b"),
+ "b": dict(main="#3d3438", shade="#211b1e", trim="#d4202f", line="#050304", dark="#0a0708", eye="#ff4b4b"),
 }
 VARS = dict(main="var(--fill)", shade="var(--shade)", trim="var(--trim)", line="var(--line)", dark="var(--dark)", eye="var(--eye)")
