@@ -137,8 +137,21 @@
   #pyreFx.igniting { animation: igniteIn 0.6s cubic-bezier(.2,.9,.3,1.3); }
   @keyframes igniteIn { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(1); } }
   #callout[hidden] { display: none; }
+  /* Recall teleport: dissolve into a sliver of white light, then
+     re-form from one on the other square. Fast, about half a second. */
+  .fxGhost.beamOut .piece { animation: beamOut 0.26s ease-in forwards; }
+  @keyframes beamOut { 0% { filter: none; transform: none; opacity: 1; }
+    45% { filter: brightness(0) invert(1) drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px #ffe7a0); transform: scaleX(0.8) scaleY(1.05); opacity: 1; }
+    100% { filter: brightness(0) invert(1) drop-shadow(0 0 10px #ffe7a0); transform: scaleX(0.04) scaleY(1.35); opacity: 0; } }
+  .piece.beamIn { animation: beamIn 0.3s ease-out 0.2s both; }
+  @keyframes beamIn { 0% { opacity: 0; transform: scaleX(0.04) scaleY(1.35); filter: brightness(0) invert(1) drop-shadow(0 0 10px #ffe7a0); }
+    55% { opacity: 1; transform: scaleX(1.06) scaleY(1); filter: brightness(0) invert(1) drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px #ffe7a0); }
+    100% { opacity: 1; transform: none; filter: none; } }
   /* Recall: a pillar of white-gold light on both squares. */
   .fxBeam { position: absolute; width: 11.111%; height: 11.111%; z-index: 7; pointer-events: none; }
+  .fxBeam::after { content: ""; position: absolute; inset: 0; border: 2px solid rgba(255,250,225,0.95);
+    box-shadow: 0 0 8px 1px rgba(255,226,140,0.9), inset 0 0 8px rgba(255,226,140,0.7); animation: beamEdge 2.4s ease-out forwards; }
+  @keyframes beamEdge { 0% { opacity: 0; } 10% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
   .fxBeam i { position: absolute; left: 8%; right: 8%; bottom: 0; height: 900%; transform-origin: bottom;
     background: linear-gradient(0deg, rgba(255,255,255,0.95) 0%, rgba(255,240,180,0.75) 18%, rgba(255,230,150,0.25) 60%, rgba(255,230,150,0) 100%);
     filter: blur(2px); box-shadow: 0 0 18px rgba(255,236,170,0.8); border-radius: 40% 40% 0 0;
@@ -192,6 +205,26 @@
   /* "Cast the Empress into the Spyre!" gets extra room and holds longer. */
   #callout .co-in.spyre .co-t { font-size: clamp(24px, 7.6vw, 40px); line-height: 1.05; white-space: normal; }
   #callout .co-t.long { font-size: clamp(26px, 8.4vw, 42px); }
+  /* Recalled!: heavenly, not grim. A soft white-gold halo instead of the
+     dark band, white letters with a gold rim, a radiant glow and slow light rays. */
+  #callout .co-in.recall { background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(255,246,210,0.55) 0%, rgba(255,226,140,0.25) 45%, rgba(255,226,140,0) 100%); }
+  #callout .co-in.recall::before { content: ""; position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg, rgba(255,244,200,0.28) 0deg 6deg, rgba(255,244,200,0) 6deg 18deg);
+    -webkit-mask: radial-gradient(circle, #000 0, rgba(0,0,0,0.6) 30%, transparent 62%); mask: radial-gradient(circle, #000 0, rgba(0,0,0,0.6) 30%, transparent 62%);
+    animation: haloSpin 6s linear infinite; }
+  @keyframes haloSpin { to { transform: rotate(360deg); } }
+  .goldDust { position: absolute; width: 5px; height: 5px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, #fffbe0 0, #ffd24a 45%, rgba(255,190,40,0) 72%); box-shadow: 0 0 6px 2px rgba(255,210,80,0.8);
+    animation: dustRise var(--d, 1.8s) ease-out var(--w, 0s) forwards; opacity: 0; }
+  .goldDust.s { width: 3px; height: 3px; }
+  @keyframes dustRise { 0% { opacity: 0; transform: translate(0, 0) scale(0.4); } 15% { opacity: 1; transform: translate(calc(var(--x) * 0.2), -10px) scale(1); }
+    70% { opacity: 0.9; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.3); } }
+  #board.flipped .fxBeam .goldDust { --y: 60px !important; }
+  #callout .co-in.recall .co-t { position: relative; -webkit-text-stroke: 2px #6b4405;
+    background: linear-gradient(180deg, #fffbe6 6%, #ffe27a 38%, #f0b324 68%, #b5780c 96%); -webkit-background-clip: text; background-clip: text;
+    filter: drop-shadow(0 0 6px #fff7d6) drop-shadow(0 0 16px #ffe28a) drop-shadow(0 0 32px rgba(255,214,110,0.9)); animation: angelGlow 1.4s ease-in-out infinite; }
+  @keyframes angelGlow { 0%, 100% { filter: drop-shadow(0 0 6px #fff7d6) drop-shadow(0 0 16px #ffe28a) drop-shadow(0 0 32px rgba(255,214,110,0.9)); }
+    50% { filter: drop-shadow(0 0 10px #ffffff) drop-shadow(0 0 26px #fff0b0) drop-shadow(0 0 48px rgba(255,220,120,1)); } }
   #callout .co-in.small { background: radial-gradient(ellipse 55% 50% at 50% 50%, rgba(10,6,4,0.8) 0%, rgba(10,6,4,0) 100%);
     animation-duration: 1.6s; }
   #callout .co-in.small .co-t { font-size: clamp(24px, 7.6vw, 36px); animation: none; }
@@ -2777,6 +2810,7 @@ if (typeof document !== "undefined") {
     el.style.width = Math.round(Math.min(br.width + 40, window.innerWidth)) + "px";
     el.hidden = false;
     if (kind === "spyre") { el.querySelector(".co-in").classList.add("spyre"); }
+    if (kind === "recall") { var ci = el.querySelector(".co-in"); ci.classList.add("recall"); goldDust(ci, 34, 0.5, 0.5, 0.42, 0.18); }
     /* Same size and same weight whoever it happens to. Only the sound for
        cornering THEIR Empress differs: a strike, not your own dread. */
     stinger(kind === "spyre" ? "spyre" : kind === "recall" ? "recall" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
@@ -2808,6 +2842,22 @@ if (typeof document !== "undefined") {
     var mc = online && online.ready ? online.myColor : (vsComputer && !watchMode ? "w" : null);
     return !mc || (p && p.color === mc);
   }
+  /* Gold light-dust: sparks that drift up and fade. (fx, fy) is the
+     spawn center as a fraction of the box, spread its size. */
+  function goldDust(box, n, fx, fy, spreadX, spreadY) {
+    if (reduceMotion) { return; }
+    for (var i = 0; i < n; i++) {
+      var d = document.createElement("i");
+      d.className = "goldDust" + (Math.random() < 0.45 ? " s" : "");
+      d.style.left = ((fx + (Math.random() - 0.5) * spreadX * 2) * 100) + "%";
+      d.style.top = ((fy + (Math.random() - 0.5) * spreadY * 2) * 100) + "%";
+      d.style.setProperty("--x", ((Math.random() - 0.5) * 40).toFixed(0) + "px");
+      d.style.setProperty("--y", (-30 - Math.random() * 70).toFixed(0) + "px");
+      d.style.setProperty("--d", (1.2 + Math.random() * 1.2).toFixed(2) + "s");
+      d.style.setProperty("--w", (Math.random() * 0.8).toFixed(2) + "s");
+      box.appendChild(d);
+    }
+  }
   /* A column of holy light on a square, as if the piece was beamed there. */
   function lightColumn(r, c) {
     if (reduceMotion) { return; }
@@ -2816,7 +2866,8 @@ if (typeof document !== "undefined") {
     g.style.left = (c * 100 / 9) + "%"; g.style.top = (r * 100 / 9) + "%";
     g.innerHTML = "<i></i><b></b>";
     boardEl.appendChild(g);
-    setTimeout(function () { g.remove(); }, 1700);
+    goldDust(g, 14, 0.5, 0.65, 0.4, 0.2);
+    setTimeout(function () { g.remove(); }, 2600);
   }
   function moveCallout(move, mover, fallen, burned, stonesBefore, crumbled) {
     if (fallen && fallen.type === "queen") { queenCallout(fallen, burned ? "burn" : "fall"); return; }
@@ -4232,6 +4283,10 @@ if (typeof document !== "undefined") {
     } else if (m.kind === "pull") {
       slide(m.fromR, m.fromC, m.toR, m.toC);
       slide(m.targetR, m.targetC, m.fromR, m.fromC);
+    } else if (m.kind === "swap" && m.recall) {
+      /* Recall: no slide. Both dissolve into white light and reappear. */
+      fx.beams = [{ r1: m.fromR, c1: m.fromC, r2: m.toR, c2: m.toC, p: b[m.fromR][m.fromC] },
+                  { r1: m.toR, c1: m.toC, r2: m.fromR, c2: m.fromC, p: b[m.toR][m.toC] }];
     } else if (m.kind === "swap") {
       slide(m.fromR, m.fromC, m.toR, m.toC);
       slide(m.toR, m.toC, m.fromR, m.fromC);
@@ -4549,6 +4604,22 @@ if (typeof document !== "undefined") {
       el.style.transition = "transform 190ms cubic-bezier(.3,.7,.4,1) " + sl.delay + "ms";
       el.style.transform = "";
       setTimeout(function () { el.style.transition = ""; el.classList.remove("anim"); }, 260 + sl.delay);
+    });
+    (fx.beams || []).forEach(function (bm) {
+      if (bm.p) {
+        var g = document.createElement("div");
+        g.className = "fxGhost beamOut";
+        g.style.left = (bm.c1 * S) + "px"; g.style.top = (bm.r1 * S) + "px";
+        g.style.width = g.style.height = S + "px";
+        g.innerHTML = '<span class="piece ' + bm.p.color + " " + bm.p.type + '">' + pieceSvg(bm.p.type) + "</span>";
+        boardEl.appendChild(g);
+        setTimeout(function () { g.remove(); }, 320);
+      }
+      var el = squareEls[bm.r2][bm.c2].piece;
+      if (el && el.firstChild) {
+        el.classList.remove("beamIn"); void el.offsetWidth; el.classList.add("beamIn");
+        setTimeout(function () { el.classList.remove("beamIn"); }, 620);
+      }
     });
     fx.falls.forEach(function (f) {
       if (!f.p) { return; }

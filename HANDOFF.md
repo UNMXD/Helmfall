@@ -271,3 +271,8 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 ## Callouts centered, title only; angelic Recall (2026-12-16)
 - Big-moment text is centered on the board (vertically and horizontally), with no subtitle line.
 - Recall: own white-gold callout, light columns on both squares (fxBeam), and an angelic sound (angelLight: soft major-chord swell, airy shimmer, rising bells) instead of the war horn.
+
+## Holy Recall (2026-12-16)
+- Recalled! is gold with a radiant pulsing glow over a white-gold halo and slow spinning light rays (no dark band), plus rising gold light-dust.
+- Both squares: pillar of light, gold dust, and a glowing light outline on the square edges (~2.4 s).
+- Teleport: no slide. Each piece flashes white, thins to a sliver of light and vanishes, then re-forms on the other square from a sliver (~0.5 s total).
