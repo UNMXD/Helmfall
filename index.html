@@ -612,6 +612,61 @@
   #menuSheet button { color: #fff; }
   #overPlay, #overCard button:first-of-type { background: #81b64c; color: #fff; }
   #overReview, #overMain { color: #bababa; }
+  /* ---- Gamified end card ---- */
+  #overCard { background: linear-gradient(180deg, #1d1416 0%, #120b0c 100%) !important; border: 1px solid #3a2a22 !important; border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7); padding: 22px 20px 16px; }
+  #overCard.res-win { border-color: #b98a2a !important; box-shadow: 0 0 0 1px rgba(240,189,58,0.25), 0 0 40px rgba(240,189,58,0.25), 0 20px 60px rgba(0,0,0,0.7); }
+  #overBanner { margin: 0; font-family: "Grenze", Georgia, serif; font-weight: 900; font-size: 54px; line-height: 1; letter-spacing: 0.02em;
+    color: transparent; -webkit-background-clip: text; background-clip: text; animation: bannerIn 0.5s cubic-bezier(.2,.9,.3,1.3); }
+  #overBanner:empty { display: none; }
+  #overBanner.win { background-image: linear-gradient(180deg, #fff6cf 5%, #ffd24a 50%, #c8860f 95%); filter: drop-shadow(0 0 14px rgba(255,200,60,0.55)); }
+  #overBanner.loss { background-image: linear-gradient(180deg, #f1e6dc 5%, #b9a596 55%, #7d6a5d 95%); }
+  #overBanner.draw { background-image: linear-gradient(180deg, #ffffff 5%, #cbb8ff 55%, #7f5bd6 95%); }
+  @keyframes bannerIn { 0% { transform: scale(1.8); opacity: 0; } 60% { transform: scale(0.95); opacity: 1; } 100% { transform: scale(1); } }
+  #overCard #overTitle { font-size: 20px; margin: 6px 0 4px; color: #f3e6da; }
+  #overCard #overText { margin: 0 0 14px; font-size: 14px; color: #bfae9f; }
+  #overXp { text-align: left; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 12px; margin: 0 0 14px; position: relative; overflow: hidden; }
+  #overXp:empty { display: none; }
+  .xpHead { display: flex; gap: 12px; align-items: center; }
+  .lvBadge { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 35% 30%, #ffe9a0, #d9a521 55%, #8a5a08); box-shadow: 0 0 0 3px #2a1c10, 0 0 0 5px #d9a521, 0 0 18px rgba(255,200,60,0.45); color: #2a1606; }
+  .lvBadge small { font-size: 10px; font-weight: 800; letter-spacing: 0.1em; line-height: 1; }
+  .lvBadge b { font-family: "Grenze", Georgia, serif; font-size: 28px; line-height: 0.9; }
+  .lvName b { display: block; font-family: "Grenze", Georgia, serif; font-size: 22px; color: #ffd24a; }
+  .xpNext { font-size: 12.5px; color: #bfae9f; }
+  .xpBar2 { position: relative; height: 16px; border-radius: 9px; background: #2a1f1a; margin: 12px 0 10px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.6); }
+  .xpBar2 i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: linear-gradient(90deg, #c8860f, #ffd24a, #fff1b0);
+    box-shadow: 0 0 12px rgba(255,200,60,0.6); }
+  .xpBar2 em { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%); background-size: 200% 100%; animation: xpShine 1.8s linear infinite; }
+  @keyframes xpShine { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+  .xpRows { list-style: none; margin: 0; padding: 0; }
+  .xpRows li { display: flex; justify-content: space-between; font-size: 14px; color: #d9c6b8; padding: 3px 0; opacity: 0.35; transition: opacity 0.2s; }
+  .xpRows li.on { opacity: 1; }
+  .xpRows b { color: #ffd24a; font-variant-numeric: tabular-nums; }
+  .xpTotal { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid rgba(255,210,74,0.3); margin-top: 6px; padding-top: 6px; }
+  .xpTotal span { font-weight: 700; color: #f3e6da; }
+  .xpTotal b { font-family: "Grenze", Georgia, serif; font-size: 28px; color: #ffd24a; font-variant-numeric: tabular-nums; }
+  .lvUp { display: block; font-family: "Grenze", Georgia, serif; font-weight: 900; font-size: 20px; color: #fff3c4;
+    text-shadow: 0 0 12px #ffb028, 0 0 24px #ff9a10; animation: lvUpPop 0.6s cubic-bezier(.2,.9,.3,1.4); transform-origin: left center; }
+  .lvUp[hidden] { display: none; }
+  @keyframes lvUpPop { 0% { transform: scale(2) ; opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  #overXp.leveled .lvBadge { animation: badgePop 0.5s cubic-bezier(.2,.9,.3,1.5); }
+  @keyframes badgePop { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
+  #overCard #overAgain { position: relative; overflow: hidden; border: 0; border-radius: 14px; padding: 18px; font-family: "Grenze", Georgia, serif; font-size: 26px; font-weight: 900;
+    letter-spacing: 0.04em; text-transform: uppercase; color: #2a1606; background: linear-gradient(180deg, #ffe58a 0%, #f0bd3a 45%, #c8860f 100%);
+    box-shadow: 0 6px 0 #7a4f08, 0 10px 24px rgba(240,189,58,0.35); animation: againPulse 1.8s ease-in-out infinite; cursor: pointer; }
+  #overCard #overAgain:active { transform: translateY(4px); box-shadow: 0 2px 0 #7a4f08, 0 6px 14px rgba(240,189,58,0.3); }
+  #overCard #overAgain::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,0.65), transparent); animation: againShine 2.6s ease-in-out infinite; }
+  @keyframes againShine { 0%, 55% { left: -60%; } 100% { left: 130%; } }
+  @keyframes againPulse { 0%, 100% { box-shadow: 0 6px 0 #7a4f08, 0 10px 24px rgba(240,189,58,0.3); } 50% { box-shadow: 0 6px 0 #7a4f08, 0 10px 34px rgba(240,189,58,0.6); } }
+  #overStatsBox { margin-top: 12px; text-align: left; }
+  #overStatsBox summary { list-style: none; cursor: pointer; text-align: center; font-size: 13px; color: #bfae9f; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px; }
+  #overStatsBox summary::-webkit-details-marker { display: none; }
+  #overStatsBox summary::after { content: " \25BE"; }
+  #overStatsBox[open] summary::after { content: " \25B4"; }
+  #overStatsBox .endStats { margin-top: 4px; font-size: 15px; }
+  #overStatsBox .endStats td + td { font-size: 17px; }
   .clock { background: #141414; color: #bababa; border-color: #141414; }
   .pbar.active .clock { background: #fff; color: #141414; border-color: #fff; }
   #movesPanel .mv.on { background: #fff; color: #141414; }
@@ -1074,12 +1129,14 @@
 </form>
 <div id="overShade" hidden role="dialog" aria-label="Game over">
   <div id="overCard">
+    <p id="overBanner"></p>
     <p id="overTitle"></p>
     <p id="overText"></p>
     <p id="overPts"></p>
-    <button type="button" id="overAgain">Play again</button>
+    <div id="overXp"></div>
+    <button type="button" id="overAgain"><span>Play again</span></button>
     <button type="button" id="overReview">Review the game</button>
-    <div id="overStats"></div>
+    <details id="overStatsBox"><summary>Battle stats</summary><div id="overStats"></div></details>
   </div>
 </div>
 <div id="menuShade" hidden></div>
@@ -1114,7 +1171,7 @@
     <div class="hx-hero">
       <p class="hx-kick">The goal</p>
       <p class="hx-goal">Throw the enemy Empress <b>off the tower</b>, or into <b class="hx-sp">the Spyre</b>, if you're brave enough.</p>
-      <p class="hx-sub">The Spyre is the glowing heart of the board. It's harder, but it's worth 3&times; the points and the most XP.</p>
+      <p class="hx-sub">The Spyre is the glowing heart of the board. It's harder, but anything you throw in is worth 3&times; the points, and the Empress gives the most XP.</p>
       <p class="hx-guard">&#9813; And keep yours safe. She can't move on her own.</p>
     </div>
     <p class="hx-more">Your army <span>tap one to see how it moves</span></p>
@@ -2014,9 +2071,15 @@ if (typeof document !== "undefined") {
       '<path d="M13 21 h14 v2.8 H13 Z"/>' +
       '<path d="M20 7.5 V18"' + DETAIL,
     /* Wall: wide and squat, four merlons, staggered stonework. */
+    /* Wall: a walking battlement. Two stubby legs and big flat feet,
+       so it reads as a creature that marches where you send it. */
     wall:
-      '<path d="M5 31 V12 h5.1 v3.4 h3.2 V12 h5.1 v3.4 h3.2 V12 h5.1 v3.4 h3.2 V12 h5.1 V31 Z"/>' +
-      '<path d="M5.8 20 h28.4 M5.8 25.6 h28.4 M12.6 15.6 v4.4 M27.4 15.6 v4.4 M20 15.6 v4.4 M10 20 v5.6 M20 20 v5.6 M30 20 v5.6 M15 25.6 v5.2 M25 25.6 v5.2"' +
+      '<path d="M11.4 26 h4.2 v5.4 h-4.2 Z M24.4 26 h4.2 v5.4 h-4.2 Z"/>' +
+      '<path d="M8.4 35.4 C8.4 32.6 10 31 12.4 31 H15.2 C17 31 17.8 32.8 17.8 35.4 Z"/>' +
+      '<path d="M31.6 35.4 C31.6 32.6 30 31 27.6 31 H24.8 C23 31 22.2 32.8 22.2 35.4 Z"/>' +
+      '<path d="M11.4 35.2 v-1.6 M14.2 35.2 v-1.6 M28.6 35.2 v-1.6 M25.8 35.2 v-1.6"' + DETAIL +
+      '<path d="M5 28.4 V8.4 h5.1 v3.4 h3.2 V8.4 h5.1 v3.4 h3.2 V8.4 h5.1 v3.4 h3.2 V8.4 h5.1 V28.4 Z"/>' +
+      '<path d="M5.8 16.4 h28.4 M5.8 22.4 h28.4 M12.6 12 v4.4 M27.4 12 v4.4 M20 12 v4.4 M10 16.4 v6 M20 16.4 v6 M30 16.4 v6 M15 22.4 v5.6 M25 22.4 v5.6"' +
       DETAIL,
     queen:
       '<circle cx="10" cy="11" r="2.2"/><circle cx="20" cy="7.2" r="2.4"/>' +
@@ -2069,7 +2132,7 @@ if (typeof document !== "undefined") {
   function pieceSvg(type) {
     /* Every piece stands on a base except the Archer, which is just
        its bow and arrow. */
-    var base = type === "archer" || type === "gargoyle" ? "" :
+    var base = type === "archer" || type === "gargoyle" || type === "wall" ? "" :
       '<path d="M12.5 30.8 h15 l2.6 4.2 H9.9 Z"/>' +
       '<path d="M11.4 33.1 h17.2"' + DETAIL;
     return '<svg viewBox="1 1 38 38" aria-hidden="true">' +
@@ -2180,18 +2243,72 @@ if (typeof document !== "undefined") {
     else if (overSince === null) { overSince = Date.now(); setTimeout(renderOver, OVER_WAIT + 30); }
     if (show && Date.now() - overSince < OVER_WAIT) { show = false; }
     if (show) {
-      var lv = levelOf(xpTotal()), nxt = lv < LEVELS.length ? xpFor(lv + 1) : null, cur = xpFor(lv), xp = xpTotal();
-      document.getElementById("overStats").innerHTML =
-        (lastGain && gameCounted ? '<div class="endLevel"><b>' + levelLine() + "</b><span>+" + lastGain.xp + " XP" +
-          (lastGain.up ? " \u00b7 Ascended!" : "") + "</span>" +
-          (nxt ? '<div class="xpBar"><i style="width:' + Math.round(100 * (xp - cur) / (nxt - cur)) + '%"></i></div><small>' +
-            (nxt - xp) + " XP to " + LEVELS[lv] + "</small>" : "") + "</div>" : "") + statsHtml();
+      document.getElementById("overStats").innerHTML = statsHtml();
+      var mine = myColor(), banner = document.getElementById("overBanner");
+      var res = lastGain && gameCounted ? lastGain.result : null;
+      banner.textContent = res === "win" ? "Victory" : res === "loss" ? "Defeat" : res === "draw" ? "Draw" : "";
+      banner.className = res || "";
+      document.getElementById("overCard").className = res ? "res-" + res : "";
       document.getElementById("overTitle").textContent = gameCountedAny ? sideWins(endWinner) : statusEl.textContent;
       document.getElementById("overText").textContent =
         hintEl.textContent.replace(/\s*Tap restart to play again\.?/, "");
+      if (lastGain && gameCounted && !lastGain.shown) { lastGain.shown = true; xpShow(lastGain); }
+      else if (!(lastGain && gameCounted)) { document.getElementById("overXp").innerHTML = ""; }
       document.getElementById("overPts").textContent = ""; /* points are in the stats table */
     }
     if (el.hidden === show) { el.hidden = !show; }
+  }
+  /* End-card XP: level badge, the breakdown counting up, the bar filling
+     from where you were to where you are, and a LEVEL UP burst. */
+  function xpShow(g) {
+    var box = document.getElementById("overXp");
+    var rows = [["Points scored", g.pts]];
+    if (g.win) { rows.push(["Victory bonus", g.win]); }
+    rows.push(["Battle fought", g.played]);
+    function pct(x, lv) { var a = xpFor(lv), b2 = lv < LEVELS.length ? xpFor(lv + 1) : a + 1; return Math.max(0, Math.min(100, 100 * (x - a) / (b2 - a))); }
+    box.innerHTML = '<div class="xpHead"><div class="lvBadge"><small>LV</small><b>' + g.lvBefore + '</b></div><div class="lvName"><b>' +
+      LEVELS[g.lvBefore - 1] + '</b><span class="lvUp" hidden>LEVEL UP!</span><span class="xpNext"></span></div></div>' +
+      '<div class="xpBar2"><i style="width:' + pct(g.before, g.lvBefore) + '%"></i><em></em></div>' +
+      '<ul class="xpRows">' + rows.map(function (r) { return '<li><span>' + r[0] + '</span><b data-v="' + r[1] + '">+0</b></li>'; }).join("") +
+      '</ul><div class="xpTotal"><span>XP earned</span><b>+0</b></div>';
+    var badge = box.querySelector(".lvBadge b"), name = box.querySelector(".lvName b"), next = box.querySelector(".xpNext");
+    var bar = box.querySelector(".xpBar2 i"), tot = box.querySelector(".xpTotal b");
+    function nextText(x, lv) { next.textContent = lv < LEVELS.length ? (xpFor(lv + 1) - x) + " XP to " + LEVELS[lv] : "Max level"; }
+    nextText(g.before, g.lvBefore);
+    var els = [].slice.call(box.querySelectorAll(".xpRows b")), i = 0, sum = 0;
+    function countRow() {
+      if (i >= els.length) { fill(); return; }
+      var el = els[i], v = +el.getAttribute("data-v"), t0 = null;
+      el.parentNode.classList.add("on");
+      (function step(ts) {
+        if (t0 === null) { t0 = ts; }
+        var k = Math.min(1, (ts - t0) / 420), n = Math.round(v * k);
+        el.textContent = "+" + n; tot.textContent = "+" + (sum + n);
+        if (k < 1) { requestAnimationFrame(step); } else { sum += v; i++; tick(); setTimeout(countRow, 120); }
+      })(performance.now());
+      requestAnimationFrame(function (ts) {});
+    }
+    function tick() { if (!soundOn) { return; } var S = sfxCtx(); if (S) { tone(S, S.ctx.currentTime + 0.01, "triangle", 880, 1320, 0.09, 0.12, 1, 0.2, 0); } }
+    function fill() {
+      var lv = g.lvBefore;
+      function to(lvNow) {
+        var target = lvNow < g.lvAfter ? 100 : pct(g.after, g.lvAfter);
+        bar.style.transition = "width 0.9s cubic-bezier(.3,.8,.3,1)";
+        bar.style.width = target + "%";
+        setTimeout(function () {
+          if (lvNow < g.lvAfter) {
+            lv = lvNow + 1;
+            box.classList.remove("leveled"); void box.offsetWidth; box.classList.add("leveled"); box.querySelector(".lvUp").hidden = false; next.hidden = true;
+            badge.textContent = lv; name.textContent = LEVELS[lv - 1];
+            if (soundOn) { var S = sfxCtx(); if (S) { ascendHit(S, S.ctx.currentTime + 0.02); } }
+            bar.style.transition = "none"; bar.style.width = "0%"; void bar.offsetWidth;
+            setTimeout(function () { to(lv); }, 350);
+          } else { setTimeout(function () { box.querySelector(".lvUp").hidden = true; next.hidden = false; nextText(g.after, g.lvAfter); }, g.lvAfter > g.lvBefore ? 1400 : 0); }
+        }, 950);
+      }
+      to(lv);
+    }
+    setTimeout(countRow, reduceMotion ? 0 : 500);
   }
   function renderBars() {
     ["w", "b"].forEach(function (col) {
@@ -2505,7 +2622,7 @@ if (typeof document !== "undefined") {
 
   /* ---- Points: throw a piece off and score. Just for show for now. ---- */
   var PTS = { infantry: 30, archer: 40, brute: 40, wall: 40, gargoyle: 50, highguard: 50, wraith: 60, spear: 30, queen: 500 };
-  var PTS_SAC = 100, PTS_PIN = 10, PTS_STONE = 25;
+  var PTS_SAC = 100, PTS_PIN = 10, PTS_PIN_EMPRESS = 100, PTS_STONE = 25;
   var score = { w: 0, b: 0 };
   /* Points float up beside the scorer's name, off the board. */
   function addPts(color, pts, label, delay) {
@@ -2554,8 +2671,8 @@ if (typeof document !== "undefined") {
       Object.keys(G[col].by).forEach(function (t) { if (G[col].by[t] > n) { n = G[col].by[t]; best = t; } });
       return best ? NAME[best] + " (" + n + ")" : "\u2014";
     }
-    var h = '<table class="endStats"><tr><th></th><th>Light' + (colorName("w") !== "White" ? "<small>" + escHtml(colorName("w")) + "</small>" : "") +
-      "</th><th>Darkness" + (colorName("b") !== "Black" ? "<small>" + escHtml(colorName("b")) + "</small>" : "") + "</th></tr>";
+    var h = '<table class="endStats"><tr><th></th><th>Dawn' + (colorName("w") !== "White" ? "<small>" + escHtml(colorName("w")) + "</small>" : "") +
+      "</th><th>Dusk" + (colorName("b") !== "Black" ? "<small>" + escHtml(colorName("b")) + "</small>" : "") + "</th></tr>";
     rows.forEach(function (rw) { h += "<tr><td>" + rw[0] + "</td><td>" + G.w[rw[1]] + "</td><td>" + G.b[rw[1]] + "</td></tr>"; });
     h += "<tr><td>Points</td><td>" + score.w + "</td><td>" + score.b + "</td></tr>";
     h += "<tr><td>Top fighter</td><td>" + top("w") + "</td><td>" + top("b") + "</td></tr></table>";
@@ -2565,8 +2682,8 @@ if (typeof document !== "undefined") {
     if (!mover) { return; }
     var c = mover.color;
     if (fallen && fallen.color !== c) {
-      var base = (PTS[fallen.type] || 30) * (burned ? (fallen.type === "queen" ? 3 : 2) : 1);
-      var lab = fallen.type === "queen" ? "EMPRESS" : move.kind === "sacrifice" ? "LAST STAND" : burned ? "SPYRE \u00d72" : "";
+      var base = (PTS[fallen.type] || 30) * (burned ? 3 : 1);
+      var lab = fallen.type === "queen" ? (burned ? "EMPRESS \u00b7 SPYRE \u00d73" : "EMPRESS") : move.kind === "sacrifice" ? "LAST STAND" : burned ? "SPYRE \u00d73" : "";
       addPts(c, base + (move.kind === "sacrifice" ? PTS_SAC : 0), lab, delay);
       return;
     }
@@ -2575,7 +2692,8 @@ if (typeof document !== "undefined") {
     if (fresh) { addPts(c, PTS_STONE * fresh, fresh > 1 ? "PETRIFIED \u00d7" + fresh : "PETRIFIED", delay); return; }
     if (move.kind === "shoot" && move.dist !== undefined) {
       for (var r = 0; r < 9; r++) { for (var cc = 0; cc < 9; cc++) {
-        var p = board[r][cc]; if (p && p.pinned && p.color !== c) { addPts(c, PTS_PIN, "PINNED", delay); return; }
+        var p = board[r][cc]; if (p && p.pinned && p.color !== c && p.type === "queen") { addPts(c, PTS_PIN_EMPRESS, "EMPRESS PINNED", delay); return; }
+        if (p && p.pinned && p.color !== c) { addPts(c, PTS_PIN, "PINNED", delay); return; }
       } }
     }
   }
@@ -2748,7 +2866,7 @@ if (typeof document !== "undefined") {
   function levelLine() { var n = levelOf(xpTotal()); return "Level " + n + " \u00b7 " + LEVELS[n - 1]; }
   var lastGain = null, endWinner = null;
   /* White is the Light, Black is the Darkness. */
-  function sideName(c) { return c === "w" ? "The Light" : "The Darkness"; }
+  function sideName(c) { return c === "w" ? "Dawn" : "Dusk"; }
   function sideWins(c) { return c ? sideName(c) + " prevails" : "Neither side prevails"; }
   function countGame(winner) {
     endWinner = winner || null; gameCountedAny = true;
@@ -2759,10 +2877,9 @@ if (typeof document !== "undefined") {
     army.points = (army.points || 0) + score[mine];
     saveArmy();
     var after = xpTotal(), lvAfter = levelOf(after);
-    lastGain = { xp: after - before, up: lvAfter > lvBefore };
-    if (lvAfter > lvBefore) {
-      setTimeout(function () { callout("level", "Ascended!", "Level " + lvAfter + ": " + LEVELS[lvAfter - 1]); }, 2600);
-    }
+    lastGain = { xp: after - before, up: lvAfter > lvBefore, before: before, after: after, lvBefore: lvBefore, lvAfter: lvAfter,
+      pts: score[mine], win: winner === mine ? 300 : 0, played: 50, result: winner === mine ? "win" : winner ? "loss" : "draw", shown: false };
+    /* Level-ups are celebrated on the end card itself. */
   }
   function cleanArmy(a) {
     var o = {};
@@ -3813,7 +3930,17 @@ if (typeof document !== "undefined") {
       var vr = fl ? 8 - r : r, vc = fl ? 8 - c : c;
       var bw = Math.min(br.width, n * 62), bh = 54;
       var lx = Math.max(br.left, Math.min(br.right - bw, br.left + (vc + 0.5) * cp - bw / 2));
-      var ty = vr >= 4 ? br.bottom + 6 : br.top - bh - 6;
+      /* Right above the square you tapped (never on it). If that would cover
+         your selected piece or leave the screen, go right below instead. */
+      var above = br.top + vr * cp - bh - 4, below = br.top + (vr + 1) * cp + 4;
+      function hits(top) {
+        if (!selected) { return false; }
+        var sr = fl ? 8 - selected.r : selected.r, sc = fl ? 8 - selected.c : selected.c;
+        var sx = br.left + sc * cp, sy = br.top + sr * cp;
+        return lx < sx + cp - 2 && lx + bw > sx + 2 && top < sy + cp - 2 && top + bh > sy + 2;
+      }
+      var ty = above;
+      if (above < 4 || hits(above)) { ty = (below + bh < window.innerHeight - 4 && !hits(below)) ? below : (above < 4 ? below : above); }
       choiceEl.style.left = lx + "px"; choiceEl.style.top = ty + "px";
       choiceEl.style.width = bw + "px"; choiceEl.style.height = bh + "px";
     } else if (choiceEl.parentNode !== boardEl) { boardEl.appendChild(choiceEl); }

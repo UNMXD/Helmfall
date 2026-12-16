@@ -257,3 +257,10 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 ## Big center countdown (2026-12-16)
 - Last 5 full moves before the collapse: a huge violet number (5..1) slams into the center (~0.15 s), board shakes, rock thud, fades by 1.2 s. Fires when White is to move (PYRE_AT - ply even, <= 10).
 - Corner counter now counts full moves too, so both agree.
+
+## End card, scoring, buttons, Wall feet (2026-12-16)
+- Scoring: anything into the Spyre is x3 (was x2; Empress already x3). Pinning the enemy Empress = 100 (EMPRESS PINNED).
+- Sides are Dawn / Dusk (no more "The Darkness prevails").
+- End card: VICTORY/DEFEAT/DRAW banner, level badge, XP breakdown counting up (points, victory +300, battle +50), bar fills, LEVEL UP! with badge pop and ascend sound, gold PLAY AGAIN with shine; stats folded under "Battle stats". Old Ascended! callout removed.
+- Action buttons sit right above the tapped piece (below if that would cover your selected piece or leave the screen).
+- Wall has stubby legs and big flat feet (no base).
