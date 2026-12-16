@@ -137,6 +137,28 @@
   #pyreFx.igniting { animation: igniteIn 0.6s cubic-bezier(.2,.9,.3,1.3); }
   @keyframes igniteIn { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(1); } }
   #callout[hidden] { display: none; }
+  /* ---- Puzzles ---- */
+  #puzzlePanel { position: fixed; inset: 0; z-index: 61; overflow-y: auto; color: #f3e6da;
+    background: radial-gradient(120% 60% at 50% 0%, #3a1418 0%, #120809 55%, #0a0506 100%); }
+  #puzzlePanel[hidden] { display: none; }
+  #puzzlePanel .pz-in { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 40px; }
+  #puzzlePanel .howto-top { display: flex; justify-content: space-between; align-items: center; font-size: 22px; margin: 0 0 4px; }
+  #puzzlePanel .howto-top button { background: none; border: 0; color: #f3e6da; text-decoration: underline; font: inherit; font-size: 15px; }
+  .pz-sub { color: #d9c6b8; font-size: 14px; margin: 0 0 14px; }
+  .pzc { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: #1d1012; border: 0; border-left: 4px solid var(--pc, #c9503f);
+    border-radius: 12px; padding: 12px; margin-bottom: 8px; color: #f3e6da; font: inherit; cursor: pointer; }
+  .pzc .n { flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--pc, #c9503f); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+  .pzc b { display: block; font-size: 16px; }
+  .pzc small { display: block; font-size: 13px; color: #d9c6b8; }
+  .pzc .tag { margin-left: auto; flex: none; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pc); }
+  .pzc.solved .n { background: #2fa36b; } .pzc.solved .n::after { content: "\2713"; }
+  .pzc.solved .n span { display: none; }
+  #puzzleBar { margin: 6px 0 0; background: #1d1012; border-radius: 12px; padding: 10px 12px; color: #f3e6da; }
+  #puzzleBar[hidden] { display: none; }
+  .pzb-t b { display: block; font-size: 15px; } .pzb-t span { font-size: 13.5px; color: #d9c6b8; }
+  .pzb-btns { display: flex; gap: 6px; margin-top: 8px; }
+  .pzb-btns button { flex: 1; font: inherit; font-size: 14px; font-weight: 700; padding: 8px 0; border-radius: 8px; border: 0; background: #3a2624; color: #f3e6da; }
+  .pzb-btns #pzbNext { background: #f0bd3a; color: #2a1606; }
   /* Big moments, countdown style: no dark band, slam in fast, float up
      and vanish (~1.2 s). The long "Cast the Empress..." keeps its time. */
   #callout .co-in { background: none !important; animation: coPop 1.45s linear forwards !important; }
@@ -1116,6 +1138,10 @@
     <span class="fallen" id="fallenW"></span><span class="clock" id="clockW"></span>
   </div>
   <p id="nav"><span id="lastMoves" aria-live="polite"></span></p>
+  <div id="puzzleBar" hidden>
+  <div class="pzb-t"><b id="pzbName"></b><span id="pzbGoal"></span></div>
+  <div class="pzb-btns"><button type="button" id="pzbHint">Hint</button><button type="button" id="pzbRetry">Retry</button><button type="button" id="pzbNext">Next</button><button type="button" id="pzbList">All</button></div>
+</div>
   <div id="movesPanel" hidden></div>
   <pre id="simPanel" hidden aria-live="polite"></pre>
   <div id="setupPanel" hidden>
@@ -1157,6 +1183,7 @@
       <button type="button" id="titlePass">Pass and play</button>
       <button type="button" id="titleOnline">Play online</button>
       <button type="button" id="titleWatch">Watch</button>
+      <button type="button" id="titlePuzzles">Puzzles</button>
       <button type="button" id="titleHow">How to play</button>
     </div>
   </div>
@@ -1233,6 +1260,13 @@
   </div>
 </div>
 <div id="bigCount" hidden aria-live="polite"></div>
+<div id="puzzlePanel" hidden role="dialog" aria-label="Puzzles">
+  <div class="pz-in">
+    <p class="howto-top"><b>Puzzles</b> <button type="button" id="puzzleClose">close</button></p>
+    <p class="pz-sub">You play Dawn (white). Find the move.</p>
+    <div id="puzzleList"></div>
+  </div>
+</div>
 <div id="howtoPanel" hidden role="dialog" aria-label="How to play">
   <div class="howto-in">
     <p class="howto-top"><b>How to play</b> <button type="button" id="howtoClose">close</button></p>
@@ -1901,10 +1935,10 @@ function simEmpressThreat(board, q, qcolor) {
 /* Learned scoring: the position is turned into a list of features
    (Black minus White) and scored with weights tuned from thousands of
    self-play games. EVAL_W[i] is the weight of feature i. */
-var FEAT_N = 26;
+var FEAT_N = 34;
 var ARCHER_HITS_ARCHER = true;
 var OPENING_BOOK = {"6,6,5,5": [["2,6,4,6", "move"], ["2,4,3,5", "move"], ["1,3,2,3", "swap"]], "7,1,8,1": [["1,7,6,2", "shoot"], ["1,3,2,2", "swap"], ["1,5,2,6", "swap"]], "7,3,8,2": [["2,7,3,7", "move"], ["1,3,1,4", "swap"], ["1,5,2,6", "push"]]};
-var EVAL_W = [180.75, 48.86, 408.75, 139.96, -150.06, 49.95, -2.59, 6.05, 171.35, 52.26, -238.36, -530.8, 32.74, 24.66, 127.25, 118.98, 34.51, 42.53, 0.31, 3.0, 5.94, 34.63, 0, 0, 0, -90]; /* built-in brain: round 4, 12,000 self-play games, current rules (Dec 14) */
+var EVAL_W = [180.75, 48.86, 408.75, 139.96, -150.06, 49.95, -2.59, 6.05, 171.35, 52.26, -238.36, -530.8, 32.74, 24.66, 127.25, 118.98, 34.51, 42.53, 0.31, 3.0, 5.94, 34.63, 0, 0, 0, -90, 0, 48.86, 0, 0, 0, 0, 0, 0]; /* built-in brain: round 4, 12,000 self-play games, current rules (Dec 14) */
 var FEAT_TYPES = ["archer", "gargoyle", "highguard", "spear", "wall", "infantry"];
 function simFeatures(board) {
   var f = new Array(FEAT_N).fill(0), wq = null, bq = null, pieces = [];
@@ -1938,7 +1972,8 @@ function simFeatures(board) {
         }
       }
       if (r >= 3 && r <= 5 && c >= 3 && c <= 5) { f[24] += sg; }
-      var ti = FEAT_TYPES.indexOf(p.type === "wraith" ? "gargoyle" : p.type);
+      /* 26 Brute, 27 Wraith: their own material terms (were missing / lumped in). */
+      var ti = p.type === "brute" ? 26 : p.type === "wraith" ? 27 : FEAT_TYPES.indexOf(p.type);
       var keep = onRing && dm ? 1 - 0.9 * dm : 1;
       f[ti] += sg * keep;
       var advR = p.color === "b" ? r : 8 - r;
@@ -1968,6 +2003,38 @@ function simFeatures(board) {
     if (d === 2) { f[20] += sg; }
   });
   f[18] = simEmpressThreat(board, wq, "w") - simEmpressThreat(board, bq, "b");
+  /* Current-rules features (round 6):
+     28 pieces turned to stone, 29 how many enemies a Wraith could turn to
+     stone with one leap, 30 Templar Recalls still unused, 31 Empress pinned,
+     32 Empress next to the lit Spyre, 33 other pieces next to the lit Spyre. */
+  var KN = [[2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]], ORTH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  function stoneable(q) { return q && q.type !== "wraith" && q.type !== "wall" && q.type !== "queen"; }
+  pieces.forEach(function (pc) {
+    var sg = pc.color === "b" ? 1 : -1, pp = board[pc.r][pc.c];
+    if (pc.type !== "wraith" && pc.type !== "wall" && haunted(board, pc.r, pc.c, pc.color)) { f[28] += sg; }
+    if (pc.type === "highguard" && !pp.recalled) { f[30] += sg; }
+    if (PYRE_LIT && Math.max(Math.abs(pc.r - 4), Math.abs(pc.c - 4)) === 1) { f[33] += sg; }
+    if (pc.type === "wraith" && !pp.pinned) {
+      var best = 0;
+      for (var k = 0; k < 8; k++) {
+        var tr = pc.r + KN[k][0], tc = pc.c + KN[k][1];
+        if (drop(tr, tc) || board[tr][tc]) { continue; }
+        var n = 0;
+        for (var o = 0; o < 4; o++) {
+          var nr = tr + ORTH[o][0], nc = tc + ORTH[o][1];
+          if (!drop(nr, nc) && board[nr][nc] && board[nr][nc].color !== pc.color && stoneable(board[nr][nc]) && !haunted(board, nr, nc, board[nr][nc].color)) { n++; }
+        }
+        if (n > best) { best = n; }
+      }
+      f[29] += sg * best;
+    }
+  });
+  if (board[bq.r][bq.c].pinned) { f[31] += 1; }
+  if (board[wq.r][wq.c].pinned) { f[31] -= 1; }
+  if (PYRE_LIT) {
+    if (Math.max(Math.abs(bq.r - 4), Math.abs(bq.c - 4)) === 1) { f[32] += 1; }
+    if (Math.max(Math.abs(wq.r - 4), Math.abs(wq.c - 4)) === 1) { f[32] -= 1; }
+  }
   /* Room around each Empress: empty squares next to her. */
   for (var i = 0; i < ALL_DIRS.length; i++) {
     var ar = bq.r + ALL_DIRS[i][0], ac = bq.c + ALL_DIRS[i][1];
@@ -2068,7 +2135,7 @@ function playableMoves(board, color, seen) {
   });
 }
 
-var HELMFALL = { setPyre: function (v) { PYRE_LIT = !!v; }, PYRE_AT: 60, simFeatures: simFeatures, setW: function (w) { EVAL_W = w.slice(); }, getW: function () { return EVAL_W.slice(); }, setSearchPly: function (v) { SEARCH_PLY = v; }, crumble: crumble, setRing: function (v) { RING = v; },
+var HELMFALL = { haunted: haunted, setPyre: function (v) { PYRE_LIT = !!v; }, PYRE_AT: 60, simFeatures: simFeatures, setW: function (w) { EVAL_W = w.slice(); }, getW: function () { return EVAL_W.slice(); }, setSearchPly: function (v) { SEARCH_PLY = v; }, crumble: crumble, setRing: function (v) { RING = v; },
   getRing: function () { return RING; }, CRUMBLE_EVERY: CRUMBLE_EVERY, MAX_RING: MAX_RING,
   legalMoves: legalMoves, playableMoves: playableMoves, applyMove: applyMove,
   initialBoard: initialBoard, emptyBoard: emptyBoard, winnerOf: winnerOf,
@@ -2303,7 +2370,7 @@ if (typeof document !== "undefined") {
   }
   var overDismissed = false, overSince = null, OVER_WAIT = 2900, gameCountedAny = false, holdOver = false;
   function renderOver() {
-    if (holdOver) { document.getElementById("overShade").hidden = true; return; }
+    if (holdOver || puzzleMode) { document.getElementById("overShade").hidden = true; return; }
     var el = document.getElementById("overShade");
     var show = gameOver && !setupMode && viewIndex === null && !overDismissed;
     /* Let the final moment play out before the card covers the board. */
@@ -2407,7 +2474,7 @@ if (typeof document !== "undefined") {
       var key = fallenHtml + "|" + name + "|" + clk + "|" + active;
       if (barCache[col] === key) { return; }
       barCache[col] = key;
-      fallenEls[col].innerHTML = fallenHtml;
+      fallenEls[col].innerHTML = puzzleMode ? "" : fallenHtml; /* puzzles start with few pieces: nothing was taken */
       if (nameEls[col].textContent !== name) {
         nameEls[col].textContent = name;
         barEls[col].querySelector(".pico").innerHTML = avatarSvg(name, col === "b");
@@ -2586,7 +2653,8 @@ if (typeof document !== "undefined") {
     if (navigator.userActivation ? navigator.userActivation.isActive : true) { setTimeout(introTheme, 0); } gameCountedAny = false; endWinner = null;
     rivalNames = genNames("");
     resetClock();
-    board = initialBoard();
+    board = puzzleMode ? puzzleBoard(puzzleMode.pz) : initialBoard();
+    if (puzzleMode) { ply = puzzleMode.pz.ply || 2; RING = puzzleMode.pz.ring || 0; forceSpyre = !!puzzleMode.pz.pyre; puzzleMode.state = "play"; puzzleMode.startPly = ply; }
     turn = "w";
     selected = null;
     selectedMoves = [];
@@ -2659,7 +2727,7 @@ if (typeof document !== "undefined") {
     if (vsComputer) { return watchMode ? null : "w"; }
     return "w";
   }
-  function keepsRecord() { return !setupMode && !(vsComputer && watchMode) && (vsComputer || (online && online.ready)); }
+  function keepsRecord() { return !puzzleMode && !setupMode && !(vsComputer && watchMode) && (vsComputer || (online && online.ready)); }
   function sideNames(color) {
     if (online && online.ready) { return color === online.myColor ? myArmyNames() : (online.oppArmy || rivalNames); }
     return color === myColor() ? myArmyNames() : rivalNames;
@@ -3348,6 +3416,7 @@ if (typeof document !== "undefined") {
     applyZoom();
     setTimeout(pillarKick, 0);
     PYRE_LIT = ply >= PYRE_AT || forceSpyre;
+    if (puzzleMode) { setTimeout(puzzleReferee, 0); }
     /* The volcano: one overlay over the center square that spills onto the
        squares around it, with embers rising out of it. */
     var pyreFx = document.getElementById("pyreFx");
@@ -5310,8 +5379,100 @@ if (typeof document !== "undefined") {
     veilTimers.push(setTimeout(function () { v.classList.add("out"); }, 400));
     veilTimers.push(setTimeout(function () { v.hidden = true; }, 2000));
   }
+  /* ---- Puzzles: set positions, you play Dawn (white). Every puzzle was
+     checked with this engine: "win" puzzles have exactly one winning
+     move; the "save" puzzle has exactly one move that stops the threat. ---- */
+  var PUZZLES = [
+    { name: "The Charge", level: "Easy", goal: "Win in 1: throw the Dusk Empress off the tower.", hint: "A Vanguard can charge 2 squares into a piece.",
+      pieces: [["e9","queen","b"],["d9","highguard","b"],["f9","highguard","b"],["c8","archer","b"],["g8","archer","b"],["e7","infantry","w"],["e2","queen","w"],["d2","highguard","w"],["f2","highguard","w"],["e3","wall","w"]] },
+    { name: "Brute Force", level: "Easy", goal: "Win in 1: she has a bodyguard in front of her. Doesn't matter.", hint: "The Brute shoves a row of two.",
+      pieces: [["e9","queen","b"],["e8","highguard","b"],["d9","gargoyle","b"],["f9","gargoyle","b"],["d8","wall","b"],["e7","brute","w"],["e2","queen","w"],["d2","highguard","w"],["f2","highguard","w"]] },
+    { name: "Arrow of Fate", level: "Easy", goal: "Win in 1: she's on the edge, but out of reach. Or is she?", hint: "An arrow knocks the first piece it hits back one square.",
+      pieces: [["a5","queen","b"],["a6","highguard","b"],["a4","highguard","b"],["b6","wall","b"],["c3","brute","b"],["f5","archer","w"],["e2","queen","w"],["d2","highguard","w"],["f2","highguard","w"],["e3","wall","w"]] },
+    { name: "Taken!", level: "Medium", goal: "Win in 1: she's surrounded by guards. Give something up.", hint: "A Gargoyle with the edge behind him can take an enemy down with him.",
+      pieces: [["d8","queen","b"],["c8","highguard","b"],["e8","wall","b"],["d7","highguard","b"],["c7","brute","b"],["e7","brute","b"],["d9","gargoyle","w"],["e2","queen","w"],["d2","highguard","w"],["f2","highguard","w"]] },
+    { name: "Feed the Spyre", level: "Medium", ring: 1, pyre: true, ply: 43, goal: "Win in 1: after the collapse. The best win there is.", hint: "Push her into the center.",
+      pieces: [["e6","queen","b"],["d7","highguard","b"],["f7","highguard","b"],["d6","wall","b"],["f6","brute","b"],["e7","infantry","w"],["e3","queen","w"],["d3","highguard","w"],["f3","highguard","w"]] },
+    { name: "Recall!", level: "Hard", save: true, goal: "Survive: their Brute is about to shove your Empress off. Only one move saves her.", hint: "A Templar can trade places with his Empress from anywhere, once.",
+      pieces: [["e9","queen","b"],["d9","highguard","b"],["e2","brute","b"],["c4","archer","b"],["e1","queen","w"],["h6","highguard","w"],["a5","infantry","w"],["h8","wall","w"]] }
+  ];
+  var puzzleMode = null, savedTimed = null;
+  function puzzleSolved() { try { return JSON.parse(localStorage.getItem("spyre_puzzles") || "{}"); } catch (e) { return {}; } }
+  function puzzleBoard(pz) {
+    var b = emptyBoard();
+    pz.pieces.forEach(function (x, i) { var c = "abcdefghi".indexOf(x[0][0]), r = 9 - Number(x[0].slice(1)); b[r][c] = { type: x[1], color: x[2], id: "pz" + i }; });
+    return b;
+  }
+  function renderPuzzleList() {
+    var done = puzzleSolved(), COL = { Easy: "#3f8fd0", Medium: "#e0a43a", Hard: "#d0573f" };
+    document.getElementById("puzzleList").innerHTML = PUZZLES.map(function (pz, i) {
+      return '<button type="button" class="pzc' + (done[pz.name] ? " solved" : "") + '" data-i="' + i + '" style="--pc:' + COL[pz.level] + '"><span class="n"><span>' + (i + 1) +
+        '</span></span><span><b>' + pz.name + '</b><small>' + pz.goal + '</small></span><span class="tag">' + pz.level + "</span></button>";
+    }).join("");
+  }
+  function openPuzzles() { renderPuzzleList(); document.getElementById("puzzlePanel").hidden = false; }
+  function startPuzzle(i) {
+    var pz = PUZZLES[i]; if (!pz) { return; }
+    document.getElementById("puzzlePanel").hidden = true;
+    fadeFromBlack();
+    if (online) { onlineLeave(); }
+    if (savedTimed === null) { savedTimed = timedMode; }
+    timedMode = false;
+    watchMode = false; vsComputer = true;
+    document.getElementById("titleScreen").hidden = true;
+    puzzleMode = { i: i, pz: pz, state: "play" };
+    barCache.w = barCache.b = null;
+    reset();
+    document.getElementById("pzbName").textContent = "Puzzle " + (i + 1) + " \u00b7 " + pz.name;
+    document.getElementById("pzbGoal").textContent = pz.goal;
+    document.getElementById("puzzleBar").hidden = false;
+    document.getElementById("pzbNext").textContent = i + 1 < PUZZLES.length ? "Next" : "Done";
+    render("Your move", pz.goal);
+  }
+  function leavePuzzles() {
+    if (!puzzleMode) { return; }
+    puzzleMode = null;
+    if (savedTimed !== null) { timedMode = savedTimed; savedTimed = null; }
+    document.getElementById("puzzleBar").hidden = true;
+  }
+  /* Watches the puzzle after every move: solved, failed, or keep going. */
+  function puzzleReferee() {
+    var P = puzzleMode;
+    if (!P || P.state !== "play" || viewIndex !== null) { return; }
+    var made = ply - P.startPly, w = winnerOf(board) || (gameOver ? endWinner : null);
+    if (made === 0) { return; }
+    if (!P.pz.save) {
+      if (w === "w") { puzzleDone(true); }
+      else if (made >= 1) { puzzleDone(false); }
+      return;
+    }
+    /* Survive: White moves, Black replies; still standing = solved. */
+    if (w === "b") { puzzleDone(false); return; }
+    if (made >= 2) { puzzleDone(true); }
+  }
+  function puzzleDone(ok) {
+    var P = puzzleMode; if (!P) { return; }
+    P.state = ok ? "won" : "lost";
+    if (!P.pz.save || !ok) { gameOver = true; moveSeq++; } /* the computer doesn't reply */
+    if (ok) {
+      var d = puzzleSolved(); d[P.pz.name] = true; try { localStorage.setItem("spyre_puzzles", JSON.stringify(d)); } catch (e) {}
+      setTimeout(function () { callout("level", "Solved!", ""); }, 900);
+      render("Solved!", "Nice. Tap Next for the next puzzle.");
+    } else {
+      setTimeout(function () { callout("pin", "Not quite", ""); }, 700);
+      render("Not quite", "Tap Retry to try again, or Hint for a clue.");
+    }
+  }
+  document.getElementById("titlePuzzles").addEventListener("click", openPuzzles);
+  document.getElementById("puzzleClose").addEventListener("click", function () { document.getElementById("puzzlePanel").hidden = true; });
+  document.getElementById("puzzleList").addEventListener("click", function (ev) { var b = ev.target.closest(".pzc"); if (b) { caveRock(); startPuzzle(Number(b.getAttribute("data-i"))); } });
+  document.getElementById("pzbRetry").addEventListener("click", function () { if (puzzleMode) { startPuzzle(puzzleMode.i); } });
+  document.getElementById("pzbNext").addEventListener("click", function () { if (!puzzleMode) { return; } if (puzzleMode.i + 1 < PUZZLES.length) { startPuzzle(puzzleMode.i + 1); } else { openPuzzles(); } });
+  document.getElementById("pzbList").addEventListener("click", openPuzzles);
+  document.getElementById("pzbHint").addEventListener("click", function () { if (puzzleMode) { render(statusEl.textContent, "Hint: " + puzzleMode.pz.hint); } });
   function startFromTitle(cpu, watch) {
     fadeFromBlack();
+    leavePuzzles();
     if (online) { onlineLeave(); }
     setFormation(formSel.value); countStart(); barCache.w = barCache.b = null;
     setTimeout(function () { say("start", true); }, 600);
@@ -5686,6 +5847,7 @@ if (typeof document !== "undefined") {
   })();
   function toMainMenu() {
     closeMenu(); watchMode = false; moveSeq++;
+    leavePuzzles();
     if (online) { onlineLeave(); }
     document.getElementById("overShade").hidden = true;
     var fs = document.getElementById("formSel"); if (fs) { fs.value = FORMATION_ID; fs.dispatchEvent(new Event("change")); }

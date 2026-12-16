@@ -305,3 +305,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Gargoyle callout: Taken! (2026-12-16)
 - The Gargoyle's last stand now flashes "Taken!" (points pop-up "TAKEN"). The move is still called Last stand on its button and in How to play.
+
+## Puzzles + brain features (2026-12-16)
+- Title > Puzzles: 6 engine-checked puzzles (The Charge, Brute Force, Arrow of Fate, Taken!, Feed the Spyre, Recall!). You play White; bar under the board with Hint / Retry / Next / All; solved ones get a check (localStorage spyre_puzzles). No XP, untimed, no over card, taken-pieces strip hidden.
+- AI features 26-33 added (Brute, Wraith material split out, stones, Wraith petrify reach, unused Recalls, Empress pinned, Empress / pieces next to the lit Spyre). Weights for the new ones start at 0 (Wraith kept at the old Gargoyle value) until round 6 training finishes.
