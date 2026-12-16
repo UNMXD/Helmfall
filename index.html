@@ -26,6 +26,19 @@
      lines (never on the board), then drifting up as it fades. */
   #callout { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; width: min(100%, 560px);
     transform: translateX(-50%); height: 118px; z-index: 35; pointer-events: none; }
+  /* Doomed squares crack open and redden before the collapse. */
+  .sq.crk::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background-size: 100% 100%; transition: box-shadow 0.8s, background-color 0.8s; }
+  .sq.crk.k1::before { background-color: rgba(150,20,5,0.06); box-shadow: inset 0 0 6px rgba(160,20,0,0.15); }
+  .sq.crk.k2::before { background-color: rgba(160,20,5,0.12); box-shadow: inset 0 0 9px rgba(180,25,0,0.28); }
+  .sq.crk.k3::before { background-color: rgba(175,22,5,0.2); box-shadow: inset 0 0 12px rgba(200,30,0,0.42); }
+  .sq.crk.k4::before { background-color: rgba(190,25,5,0.3); box-shadow: inset 0 0 15px rgba(220,40,0,0.55); animation: crkPulse 1.6s ease-in-out infinite; }
+  .sq.crk.k5::before { background-color: rgba(205,28,5,0.42); box-shadow: inset 0 0 18px rgba(255,60,10,0.7); animation: crkPulse 0.8s ease-in-out infinite; }
+  @keyframes crkPulse { 50% { filter: brightness(1.35); } }
+  .sq.crk.k5 { animation: crkShiver 0.35s linear infinite; }
+  @keyframes crkShiver { 25% { transform: translate(0.5px,-0.5px); } 75% { transform: translate(-0.5px,0.5px); } }
+  .fallShard { position: absolute; z-index: 7; pointer-events: none; background-size: 100% 100%;
+    animation: tileFall 0.95s cubic-bezier(.55,0,1,.45) both; }
   /* The collapse: edge tiles break off and drop away; the board heaves. */
   .fallTile { position: absolute; z-index: 7; pointer-events: none; animation: tileFall 0.85s cubic-bezier(.55,0,1,.45) both; }
   @keyframes tileFall { 0% { transform: translate(0,0) rotate(0) scale(1); opacity: 1; filter: brightness(0.8); }
@@ -2818,9 +2831,8 @@ if (typeof document !== "undefined") {
           ((r === RING + 1 || r === 7 - RING) && (c === RING + 1 || c === 7 - RING));
         var gone = !inside(r, c) || (RING > 0 && isCorner(r, c)) || (PYRE_LIT && r === 4 && c === 4);
         var cls = "sq" + (gone ? " gone" + (r === 4 && c === 4 ? " pyre" : "") : isCorner(r, c) ? " corner" :
-            (r === 4 && c === 4 && !PYRE_LIT && !setupMode && PYRE_AT - ply > 0 && PYRE_AT - ply <= 10) ? " edge" + (PYRE_AT - ply <= 4 ? " soon" : "") :
-            (RING < MAX_RING && onRing && !setupMode && crumbleLeft(ply) <= 10 ? " edge" +
-              (crumbleLeft(ply) <= 4 ? " soon" : "") : "")) +
+            (r === 4 && c === 4 && !PYRE_LIT && !setupMode && PYRE_AT - ply > 0 && PYRE_AT - ply <= 10) ? crackCls(PYRE_AT - ply, r, c) :
+            (RING < MAX_RING && onRing && !setupMode && crumbleLeft(ply) <= 10 ? crackCls(crumbleLeft(ply), r, c) : "")) +
           ((r + c) % 2 ? " dk" : "") +
           (selected && selected.r === r && selected.c === c ? " selected" : "") +
           (peek && peek.r === r && peek.c === c ? " peeked" : "") +
@@ -3514,6 +3526,60 @@ if (typeof document !== "undefined") {
     return 160 + Math.max(Math.abs(A.r2 - A.r1), Math.abs(A.c2 - A.c1)) * 55;
   }
 
+
+  /* ---- Cracks: the doomed squares split open over the last 5 moves,
+     glowing redder each move, until they break away. ---- */
+  function crackCls(left, r, c) {
+    var stage = Math.max(1, Math.min(5, Math.ceil((11 - left) / 2)));
+    return " crk k" + stage + " cv" + ((r * 7 + c * 3) % 4);
+  }
+  (function buildCracks() {
+    function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+    function crackSet(seed) {
+      var R = rng(seed), segs = [];
+      /* a few jagged cracks, each starting at an edge and wandering in */
+      function walk(x, y, ang, n, depth) {
+        for (var i = 0; i < n; i++) {
+          ang += (R() - 0.5) * 1.1;
+          var len = 7 + R() * 9, nx = x + Math.cos(ang) * len, ny = y + Math.sin(ang) * len;
+          segs.push([x, y, nx, ny, depth]);
+          if (depth < 2 && R() < 0.35) { walk(nx, ny, ang + (R() < 0.5 ? 1 : -1) * (0.7 + R() * 0.6), 2 + (R() * 2 | 0), depth + 1); }
+          x = nx; y = ny;
+          if (x < -5 || x > 105 || y < -5 || y > 105) { break; }
+        }
+      }
+      var starts = [[0, 20 + R() * 60, 0], [100, 20 + R() * 60, Math.PI], [20 + R() * 60, 0, Math.PI / 2], [20 + R() * 60, 100, -Math.PI / 2]];
+      for (var k = 0; k < 6; k++) { var st = starts[(k + (seed % 4)) % 4]; walk(st[0] + (k > 3 ? 15 : 0), st[1], st[2] + (k > 3 ? 0.4 : 0), 6 + (R() * 3 | 0), 0); }
+      /* reveal order: main cracks first from the edges, branches later */
+      return segs.map(function (g, i) { g.push(i + g[4] * 12); return g; }).sort(function (a, b) { return a[5] - b[5]; });
+    }
+    var css = "";
+    for (var v = 0; v < 4; v++) {
+      var segs = crackSet(1234 + v * 977);
+      for (var k = 1; k <= 5; k++) {
+        var n = Math.ceil(segs.length * [0.07, 0.2, 0.4, 0.66, 1][k - 1]), d = "", glow = "";
+        for (var i = 0; i < n; i++) {
+          var g = segs[i], w = (g[4] ? 0.8 : 1.3) + (k - 1) * (g[4] ? 0.5 : 1.1);
+          d += "<line x1='" + g[0].toFixed(1) + "' y1='" + g[1].toFixed(1) + "' x2='" + g[2].toFixed(1) + "' y2='" + g[3].toFixed(1) + "' stroke-width='" + w.toFixed(1) + "'/>";
+          if (k >= 3) { glow += "<line x1='" + g[0].toFixed(1) + "' y1='" + g[1].toFixed(1) + "' x2='" + g[2].toFixed(1) + "' y2='" + g[3].toFixed(1) + "' stroke-width='" + (w * 0.45).toFixed(1) + "'/>"; }
+        }
+        var chips = "";
+        if (k >= 4) {
+          var CR = rng(55 + v * 31 + k);
+          for (var q = 0; q < (k === 4 ? 2 : 5); q++) {
+            var g2 = segs[(CR() * n) | 0], cx = g2[2], cy = g2[3], rr = 3 + CR() * (k === 4 ? 4 : 7), pts = [];
+            for (var a = 0; a < 5; a++) { var an = a / 5 * Math.PI * 2 + CR() * 0.8, rad = rr * (0.6 + CR() * 0.6); pts.push((cx + Math.cos(an) * rad).toFixed(1) + "," + (cy + Math.sin(an) * rad).toFixed(1)); }
+            chips += "<polygon points='" + pts.join(" ") + "' fill='#1c0b05' stroke='" + (k === 5 ? "#ff6a20" : "#c2361a") + "' stroke-width='1.2'/>";
+          }
+        }
+        var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>" + chips +
+          "<g stroke='#1c0b05' stroke-linecap='round' opacity='0.85'>" + d + "</g>" +
+          (glow ? "<g stroke='" + ["", "", "#c2361a", "#ff4a1a", "#ff7a2a"][k - 1] + "' stroke-linecap='round'>" + glow + "</g>" : "") + "</svg>";
+        css += ".sq.crk.k" + k + ".cv" + v + "::before{background-image:url(\"data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, "%27") + "\")}";
+      }
+    }
+    var el = document.createElement("style"); el.textContent = css; document.head.appendChild(el);
+  })();
   /* ---- The collapse and the pyre igniting ---- */
   var pyreRevealAt = 0;
   function tilesNow() {
@@ -3562,15 +3628,27 @@ if (typeof document !== "undefined") {
     boardEl.classList.remove("quake", "bigquake"); void boardEl.offsetWidth; boardEl.classList.add("bigquake");
     setTimeout(function () { boardEl.classList.remove("bigquake"); }, 950);
     gone.forEach(function (t, i) {
-      var d = document.createElement("div");
-      d.className = "fallTile";
-      d.style.left = (t.c * S) + "px"; d.style.top = (t.r * S) + "px"; d.style.width = d.style.height = S + "px";
-      d.style.background = t.bg;
-      d.style.setProperty("--dx", ((t.c - 4) * 6 + (Math.random() - 0.5) * 20) + "%");
-      d.style.setProperty("--rot", ((Math.random() - 0.5) * 70) + "deg");
-      d.style.animationDelay = (i * 22) + "ms";
-      boardEl.appendChild(d);
-      setTimeout(function () { d.remove(); }, 1300 + i * 22);
+      /* Each tile breaks into shards along its cracks, and they tumble away. */
+      var mx = 30 + Math.random() * 40, my = 30 + Math.random() * 40, ex = Math.random() * 100, ey = Math.random() * 100;
+      var shards = [
+        "polygon(0 0, " + ex + "% 0, " + mx + "% " + my + "%, 0 " + ey + "%)",
+        "polygon(" + ex + "% 0, 100% 0, 100% " + (100 - ey) + "%, " + mx + "% " + my + "%)",
+        "polygon(100% " + (100 - ey) + "%, 100% 100%, " + (100 - ex) + "% 100%, " + mx + "% " + my + "%)",
+        "polygon(0 " + ey + "%, " + mx + "% " + my + "%, " + (100 - ex) + "% 100%, 0 100%)"];
+      var crackImg = getComputedStyle(squareEls[t.r][t.c].btn, "::before").backgroundImage;
+      shards.forEach(function (poly, j) {
+        var d = document.createElement("div");
+        d.className = "fallShard";
+        d.style.left = (t.c * S) + "px"; d.style.top = (t.r * S) + "px"; d.style.width = d.style.height = S + "px";
+        d.style.backgroundColor = t.bg;
+        if (crackImg && crackImg !== "none") { d.style.backgroundImage = crackImg; }
+        d.style.clipPath = poly;
+        d.style.setProperty("--dx", ((t.c - 4) * 6 + (Math.random() - 0.5) * 40) + "%");
+        d.style.setProperty("--rot", ((Math.random() - 0.5) * 140) + "deg");
+        d.style.animationDelay = (i * 22 + j * 45 + Math.random() * 40) + "ms";
+        boardEl.appendChild(d);
+        setTimeout(function () { d.remove(); }, 1500 + i * 22);
+      });
       var cxy = tileCenter(t.r, t.c);
       for (var k = 0; k < 8; k++) {
         var shade = Math.round(150 + Math.random() * 40);
