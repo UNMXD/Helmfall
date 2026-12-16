@@ -221,3 +221,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Lore moved into the opening: UNMXD logo (0.3-3 s), then the lore line sentence by sentence (4.2, 6.5, 9 s; "In fire..." larger and ember-lit), out at 11.3 s, title at 12 s as the song ends. Game starts are a plain 1.6 s fade from black (LORE array no longer shown).
 - Opening shortened: logo 0.3-2.5 s, lore lines at 3.3 / 4.9 / 6.6 s, title at 9.2 s.
 - Opening lore shortened to: "In the beginning, the tower. On the tower, the Spyre." / "Every age has ended the same way." / "In fire..." (each on its own line; title at ~10 s).
+- Opening lore is now one line in two beats: "In an age before memory," / "atop a tower of ash..." (title at ~8.6 s).
