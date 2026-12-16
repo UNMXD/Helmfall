@@ -155,3 +155,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Endgame clock now 5:00 + 3 s per move (END_CLOCK_INC), added to the mover after each move once the clock is running. Rules text and the announcement subline updated.
 
 - Ascended sound: ascendHit() replaces the harp tune (angelic kept but unused): rising shimmer into one bright D-major chord with a bell, rings ~2.5 s.
+
+## Templar Recall (2026-12-16)
+- When a side has exactly one Templar left, he may once per game swap with his own Empress from anywhere (move kind "swap" with recall:true; piece gets recalled:true). Menu label "Recall"; callout "Recalled!". Rules + piece guide updated.
+- Sim, 100 games: W 58 / B 42 / D 0, ~50 moves each; Recall used 20 times.
