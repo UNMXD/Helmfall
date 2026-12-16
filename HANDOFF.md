@@ -267,3 +267,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## All big moments full size (2026-12-16)
 - Callouts no longer shrink when it happens to the opponent: same size, full hold time, board quake and full hit sound for both sides (cornering their Empress plays a strike instead of your dread).
+
+## Callouts centered, title only; angelic Recall (2026-12-16)
+- Big-moment text is centered on the board (vertically and horizontally), with no subtitle line.
+- Recall: own white-gold callout, light columns on both squares (fxBeam), and an angelic sound (angelLight: soft major-chord swell, airy shimmer, rising bells) instead of the war horn.

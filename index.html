@@ -137,6 +137,18 @@
   #pyreFx.igniting { animation: igniteIn 0.6s cubic-bezier(.2,.9,.3,1.3); }
   @keyframes igniteIn { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(1); } }
   #callout[hidden] { display: none; }
+  /* Recall: a pillar of white-gold light on both squares. */
+  .fxBeam { position: absolute; width: 11.111%; height: 11.111%; z-index: 7; pointer-events: none; }
+  .fxBeam i { position: absolute; left: 8%; right: 8%; bottom: 0; height: 900%; transform-origin: bottom;
+    background: linear-gradient(0deg, rgba(255,255,255,0.95) 0%, rgba(255,240,180,0.75) 18%, rgba(255,230,150,0.25) 60%, rgba(255,230,150,0) 100%);
+    filter: blur(2px); box-shadow: 0 0 18px rgba(255,236,170,0.8); border-radius: 40% 40% 0 0;
+    animation: beamUp 1.6s cubic-bezier(.2,.8,.3,1) forwards; }
+  .fxBeam b { position: absolute; inset: -20%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.95) 0, rgba(255,232,150,0.6) 35%, rgba(255,232,150,0) 70%);
+    animation: beamFloor 1.6s ease-out forwards; }
+  @keyframes beamUp { 0% { transform: scaleY(0); opacity: 0; } 18% { transform: scaleY(1); opacity: 1; } 65% { opacity: 0.9; } 100% { transform: scaleY(1) scaleX(0.3); opacity: 0; } }
+  @keyframes beamFloor { 0% { transform: scale(0.2); opacity: 0; } 20% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(0.8); opacity: 0; } }
+  #board.flipped .fxBeam i { bottom: auto; top: 0; transform-origin: top; background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,240,180,0.75) 18%, rgba(255,230,150,0.25) 60%, rgba(255,230,150,0) 100%); }
   /* Big center countdown: the last 5 full moves before the collapse, a
      huge number slams into the middle of the screen and fades. */
   #bigCount { position: fixed; inset: 0; z-index: 45; pointer-events: none; display: flex; align-items: center; justify-content: center; }
@@ -2710,7 +2722,7 @@ if (typeof document !== "undefined") {
   }
   /* ---- Callouts ---- */
   var CO_COLOR = { spyre: "#c58aff", pin: "#ff3d1f", stone: "#7fe3c6", fall: "#b48cff", burn: "#d29aff", sac: "#d84cff",
-    queen: "#ff2424", crumble: "#d8b46a", level: "#ffd24a" };
+    queen: "#ff2424", crumble: "#d8b46a", level: "#ffd24a", recall: "#fff2b8" };
   var CO_GRAD = {
     pin:     ["#ffc2a8", "#ff3b24", "#8c0a0a"],
     stone:   ["#eafff8", "#5ee3c2", "#16756a"],
@@ -2720,7 +2732,8 @@ if (typeof document !== "undefined") {
     queen:   ["#ffe7a0", "#ff3a26", "#6e0707"],
     crumble: ["#fff3c8", "#e3b552", "#7c4f17"],
     level:   ["#fffbe0", "#ffd24a", "#a8650c"],
-    spyre:   ["#ffffff", "#c58aff", "#4a148f"]
+    spyre:   ["#ffffff", "#c58aff", "#4a148f"],
+    recall:  ["#ffffff", "#fff2b8", "#d9a521"]
   };
   var coTimer = null;
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -2756,12 +2769,17 @@ if (typeof document !== "undefined") {
       g[0] + " 8%," + g[1] + " 52%," + g[2] + ' 96%)"><div class="co-t"></div><div class="co-s"></div></div>';
     el.querySelector(".co-t").textContent = title;
     if (title.length > 12) { el.querySelector(".co-t").classList.add("long"); }
-    el.querySelector(".co-s").textContent = sub || "";
+    el.querySelector(".co-s").textContent = ""; /* the title says it all */
+    /* Centered on the board, not the top of the screen. */
+    var br = boardEl.getBoundingClientRect();
+    el.style.top = Math.round(br.top + br.height / 2 - 59) + "px";
+    el.style.left = Math.round(br.left + br.width / 2) + "px";
+    el.style.width = Math.round(Math.min(br.width + 40, window.innerWidth)) + "px";
     el.hidden = false;
     if (kind === "spyre") { el.querySelector(".co-in").classList.add("spyre"); }
     /* Same size and same weight whoever it happens to. Only the sound for
        cornering THEIR Empress differs: a strike, not your own dread. */
-    stinger(kind === "spyre" ? "spyre" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
+    stinger(kind === "spyre" ? "spyre" : kind === "recall" ? "recall" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
     if (kind !== "level" && (kind !== "queen" || title !== "Cornered!")) {
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
@@ -2790,13 +2808,23 @@ if (typeof document !== "undefined") {
     var mc = online && online.ready ? online.myColor : (vsComputer && !watchMode ? "w" : null);
     return !mc || (p && p.color === mc);
   }
+  /* A column of holy light on a square, as if the piece was beamed there. */
+  function lightColumn(r, c) {
+    if (reduceMotion) { return; }
+    var g = document.createElement("div");
+    g.className = "fxBeam";
+    g.style.left = (c * 100 / 9) + "%"; g.style.top = (r * 100 / 9) + "%";
+    g.innerHTML = "<i></i><b></b>";
+    boardEl.appendChild(g);
+    setTimeout(function () { g.remove(); }, 1700);
+  }
   function moveCallout(move, mover, fallen, burned, stonesBefore, crumbled) {
     if (fallen && fallen.type === "queen") { queenCallout(fallen, burned ? "burn" : "fall"); return; }
     var cq = (crumbled || []).filter(function (f) { return f.type === "queen"; })[0];
     if (cq) { queenCallout(cq, "crumble"); return; }
     if (crumbled) { callout("crumble", "Collapse!", crumbled.length ? crumbled.length + (crumbled.length === 1 ? " piece falls" : " pieces fall") + " into the void." : "The edge falls into the void."); return; }
     var sm = fallen && !hitsMe(fallen);
-    if (move.recall && !fallen) { callout("spyre", "Recalled!", "The Templar trades places with " + (hitsMe(mover) ? "your" : "their") + " Empress.", !hitsMe(mover)); return; }
+    if (move.recall && !fallen) { lightColumn(move.fromR, move.fromC); lightColumn(move.toR, move.toC); callout("recall", "Recalled!", "", !hitsMe(mover)); return; }
     if (move.kind === "sacrifice" && fallen) {
       callout("sac", "Last stand!", "The Gargoyle takes " + whose(fallen).replace(/^Your/, "your").replace(/^Their/, "their") + " down with him.", sm); return;
     }
@@ -6069,6 +6097,26 @@ if (typeof document !== "undefined") {
 
   /* Ascended: one sound, not a tune. A rising shimmer pulls in, then a
      single bright chord blooms with a bell on top and rings out. */
+  /* Recall: angelic light. A soft swell of a high major chord (C-E-G-C),
+     a shimmer of airy noise and a few bell sparkles rising, all in the hall. */
+  function angelLight(S, t) {
+    var ctx = S.ctx, notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach(function (f, i) {
+      [-4, 4].forEach(function (cents) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = i < 3 ? "sine" : "triangle";
+        o.frequency.value = f * Math.pow(2, cents / 1200);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.05 - i * 0.006, t + 0.35 + i * 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+        o.connect(g); send(S, g, 0.6, 0.9, 0.5); o.start(t); o.stop(t + 2.5);
+      });
+    });
+    hiss(S, t, 1.6, "bandpass", 5200, 8800, 0.9, 0.12, 0.8, 0.4);
+    [1567.98, 2093, 2637, 3135.96].forEach(function (f, i) {
+      tone(S, t + 0.25 + i * 0.11, "sine", f, f, 0.6, 0.07, 0.6, 0.9, 0.3);
+    });
+  }
   function ascendHit(S, t) {
     hiss(S, t, 0.45, "highpass", 1500, 9000, 0.6, 0.12, 0.5, 0.6);
     var h = t + 0.42;
@@ -6177,6 +6225,7 @@ if (typeof document !== "undefined") {
     if (kind === "cornered") { cornerDread(S, t); } else if (kind === "hitSmall") { smallHit(S, t); }
     else if (kind === "level") { ascendHit(S, t); }
     else if (kind === "spyre") { warHorn(S, t); }
+    else if (kind === "recall") { angelLight(S, t); }
     else { doomHit(S, t); }
   }
   function cueSound(which, level) {
