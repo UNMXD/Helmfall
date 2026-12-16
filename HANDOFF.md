@@ -186,3 +186,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Spyre lighting (2026-12-16)
 - After the Spyre ignites: #spyreLight overlay in the board (z 1, under pieces): violet screen-blend glow at the center, radial darkening toward the edges, gentle flicker. Squares get .ld1-.ld4 (distance from center); pieces there are brightened (ld1, violet glow) or dimmed with a pale lavender rim (ld2-ld4).
+
+- App background black (#302e2b -> #000, panels #262421 -> #141414), theme-color black, so the board is the focus.

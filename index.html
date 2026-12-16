@@ -10,6 +10,7 @@
 </style>
 <meta name="color-scheme" content="light">
 <title>Spyre</title>
+<meta name="theme-color" content="#000000">
 <meta name="claude:search" content="Spyre is an abstract strategy board game played on a 9 by 9 crumbling tower with a burning pyre at its heart. Two armies of pieces push, pull and shoot each other, and the goal is to throw the enemy Empress off the edge or into the fire. It plays against a computer or pass-and-play, with a green and cream checkered board like a chess app.">
 <style>
   * { box-sizing: border-box; }
@@ -532,7 +533,7 @@
   }
 
   /* chess.com look: dark page, green and cream board, yellow highlights. */
-  body { background: #302e2b; color: #fff; }
+  body { background: #000000; color: #fff; }
   #nav, #nav button { color: #bababa; }
   #board { border: 0; border-radius: 3px; overflow: hidden; }
   /* Medieval board: parchment and walnut. */
@@ -545,7 +546,7 @@
   .sq.edge.soon { background: repeating-linear-gradient(135deg, #e6d3a8 0 3px, #c79a86 3px 6px); }
   .sq.dk.edge.soon { background: repeating-linear-gradient(135deg, #8a6642 0 3px, #6e3a2a 3px 6px); }
   /* Corners and fallen squares are not part of the tower: they show the page behind. */
-  .sq.corner, .sq.gone, .sq.gone.last, .sq.dk.corner, .sq.dk.gone { background: #302e2b; }
+  .sq.corner, .sq.gone, .sq.gone.last, .sq.dk.corner, .sq.dk.gone { background: #000000; }
   #board { border-radius: 0; }
   .coord { color: #8a6642; }
   .sq.dk .coord { color: #e6d3a8; }
@@ -562,24 +563,24 @@
   #howtoPanel .ring.shoot::after, #howtoPanel .ring.both::after { background: #000; border-color: #000; }
   #moreBar, #moreBar button, #setupBar button, #simPanel { color: #bababa; }
   #setupPanel, #simPanel { border-top-color: #3c3a37; }
-  #toolbar { background: #262421; border-top: 0; }
+  #toolbar { background: #141414; border-top: 0; }
   #toolbar button { color: #bababa; }
   #toolbar svg, #nav svg { filter: invert(0.73); }
   #toolbar button:active, #menuSheet button:active { background: #3c3a37; }
-  #menuSheet, #overCard, .howto, #howto { background: #262421; color: #fff; border-color: #262421; }
+  #menuSheet, #overCard, .howto, #howto { background: #141414; color: #fff; border-color: #141414; }
   #menuSheet button { color: #fff; }
   #overPlay, #overCard button:first-of-type { background: #81b64c; color: #fff; }
   #overReview, #overMain { color: #bababa; }
-  .clock { background: #262421; color: #bababa; border-color: #262421; }
-  .pbar.active .clock { background: #fff; color: #262421; border-color: #fff; }
-  #movesPanel .mv.on { background: #fff; color: #262421; }
-  #titleScreen { position: fixed; inset: 0; z-index: 50; background: #302e2b;
+  .clock { background: #141414; color: #bababa; border-color: #141414; }
+  .pbar.active .clock { background: #fff; color: #141414; border-color: #fff; }
+  #movesPanel .mv.on { background: #fff; color: #141414; }
+  #titleScreen { position: fixed; inset: 0; z-index: 50; background: #000000;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: 24px; gap: 14px; }
   #titleScreen[hidden] { display: none; }
   #titleLogo { text-align: center; margin-bottom: 28px; }
   #titleHelm { position: relative; inset: auto; width: 96px; height: 96px; margin: 0 auto 6px;
-    --fill: #ebecd0; --line: #ebecd0; --detail: #302e2b; }
+    --fill: #ebecd0; --line: #ebecd0; --detail: #000000; }
   #titleWord { margin: 0; font-size: clamp(40px, 13vw, 64px); font-weight: 900;
     letter-spacing: 0.06em; color: #ebecd0; line-height: 1; font-family: Georgia, "Times New Roman", serif; }
   #titleWord span { display: inline-block; }
@@ -590,7 +591,7 @@
     padding: 16px; border: 0; border-radius: 8px; cursor: pointer; }
   #titleCpu { background: #81b64c; color: #fff; box-shadow: 0 4px 0 #45753c; }
   #titleWatch { background: none; color: #bababa; font-size: 15px; padding: 10px; box-shadow: none; }
-  #titleOnline, #titlePass { background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #262421; }
+  #titleOnline, #titlePass { background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #141414; }
   .sq.teeter, .sq.dk.teeter { background: radial-gradient(circle, #ff4d4d 0%, #e02828 45%, #a51d1d 90%); }
   #howtoPanel .ht { font-size: 16px; margin: 18px 0 4px; }
   #howtoPanel p, #howtoPanel li { line-height: 1.5; }
@@ -611,30 +612,30 @@
   #board.flipped .piece.b.archer svg { transform: none; }
   #board.flipped .coord { transform: rotate(180deg); }
   @media (prefers-reduced-motion: reduce) { #board { transition: none; } }
-  #onlineScreen { position: fixed; inset: 0; z-index: 55; background: #302e2b; display: flex;
+  #onlineScreen { position: fixed; inset: 0; z-index: 55; background: #000000; display: flex;
     flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; }
   #onlineScreen[hidden], #onlineScreen [hidden] { display: none; }
   #onlineScreen h2 { color: #ebecd0; margin: 0 0 6px; font-size: 26px; }
   #onlineScreen label { width: 100%; max-width: 300px; color: #bababa; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
-  #onlineScreen input { font: inherit; font-size: 18px; padding: 12px; border-radius: 8px; border: 2px solid #3c3a37; background: #262421; color: #fff; }
+  #onlineScreen input { font: inherit; font-size: 18px; padding: 12px; border-radius: 8px; border: 2px solid #3c3a37; background: #141414; color: #fff; }
   #onlineScreen input:focus { outline: none; border-color: #81b64c; }
   #onCode { text-transform: uppercase; letter-spacing: 0.3em; }
   #onPick, #onWait { width: 100%; max-width: 300px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
   #onlineScreen button { width: 100%; max-width: 300px; font: inherit; font-size: 18px; font-weight: 700; padding: 14px;
-    border: 0; border-radius: 8px; cursor: pointer; background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #262421; }
+    border: 0; border-radius: 8px; cursor: pointer; background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #141414; }
   #onCreate { background: #81b64c !important; box-shadow: 0 4px 0 #45753c !important; }
   #onBack { background: none !important; box-shadow: none !important; color: #bababa !important; text-decoration: underline; font-weight: 400 !important; }
   .onOr { color: #8b8987; margin: 6px 0 0; font-size: 14px; }
   #onShowCode { font-size: 44px; font-weight: 700; letter-spacing: 0.3em; color: #ebecd0; }
   #onStatus { color: #bababa; min-height: 1.4em; text-align: center; max-width: 300px; margin: 0; }
-  #titleOnline { background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #262421; }
-  #nameScreen { position: fixed; inset: 0; z-index: 55; background: #302e2b; display: flex;
+  #titleOnline { background: #3c3a37; color: #fff; box-shadow: 0 4px 0 #141414; }
+  #nameScreen { position: fixed; inset: 0; z-index: 55; background: #000000; display: flex;
     flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; }
   #nameScreen[hidden] { display: none; }
   #nameScreen h2 { color: #ebecd0; margin: 0 0 10px; font-size: 26px; }
   #nameScreen label { width: 100%; max-width: 300px; color: #bababa; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
   #nameScreen input { font: inherit; font-size: 18px; padding: 12px; border-radius: 8px; border: 2px solid #3c3a37;
-    background: #262421; color: #fff; }
+    background: #141414; color: #fff; }
   #nameScreen input:focus { outline: none; border-color: #81b64c; }
   .nsw, .nsb { display: none; }
   #nameScreen button { width: 100%; max-width: 300px; font: inherit; font-size: 18px; font-weight: 700; padding: 16px;
@@ -693,7 +694,7 @@
   #pieceList .mini .ring.swap { border-style: dotted; border-radius: 14%; }
   #pieceList .mini .ring.shoot { border-color: #d62b2b; }
   #pieceList .mini .ring.shoot::after { display: none; }
-  .mini i.gap { background: #302e2b; box-shadow: none; }
+  .mini i.gap { background: #000000; box-shadow: none; }
   .mini i.red { background: #e02828; }
   #howtoPanel .xmark { width: 70%; height: 70%; border-width: 2px; border-color: #d62b2b; }
   #howtoPanel .xmark::before, #howtoPanel .xmark::after { background: #d62b2b; width: 2px; }
@@ -705,7 +706,7 @@
   /* Online chat, under the board. */
   #chat { margin: 8px 4px 0; display: flex; flex-direction: column; gap: 6px; }
   #chat[hidden] { display: none; }
-  #chatLog { height: 7.5em; overflow-y: auto; background: #262421; border-radius: 6px; padding: 6px 8px;
+  #chatLog { height: 7.5em; overflow-y: auto; background: #141414; border-radius: 6px; padding: 6px 8px;
     font-size: 14px; line-height: 1.4; color: #ebecd0; }
   .chatLine b { color: #81b64c; font-weight: 700; }
   .chatLine.mine b { color: #bababa; }
@@ -716,7 +717,7 @@
   .chatBtn:disabled { opacity: 0.4; }
   #chatForm { display: flex; gap: 6px; }
   #chatIn { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 6px;
-    border: 2px solid #3c3a37; background: #262421; color: #fff; }
+    border: 2px solid #3c3a37; background: #141414; color: #fff; }
   #chatIn:focus { outline: none; border-color: #81b64c; }
   #chatForm button { font: inherit; font-weight: 700; padding: 8px 14px; border: 0; border-radius: 6px;
     background: #81b64c; color: #fff; cursor: pointer; }
@@ -2775,7 +2776,7 @@ if (typeof document !== "undefined") {
       /* The pyre: a hole into an ancient volcano. Same color as the app
          background, deep crater rim, molten glow pulsing up from below,
          and embers drifting out. */
-      ".sq.pyre, .sq.dk.pyre, .sq.pyre.last { background: #302e2b; }" +
+      ".sq.pyre, .sq.dk.pyre, .sq.pyre.last { background: #000000; }" +
       ".sq.pyre .coord { color: #6f6d6a; }" +
       ".piece, .dot, .ring, .xmark { z-index: 2; }" +
       "#pyreFx, #pyreEm { position: absolute; left: 44.444%; top: 44.444%; width: 11.111%; height: 11.111%; z-index: 1; pointer-events: none; }" +
