@@ -104,3 +104,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Wraith moves only by L-leap (no 1-square step). Sim 100: 49/51/0, 44.5 moves each; kills Brute 39, Gargoyle 27, Vanguard 17, Templar 8, Archer 7.
 - Pins last until the shooter's next move is done (a pinned Wraith's curse stays off through the shooter's next turn). Sim 100 with L-only Wraith: 47/50/3, ~57 moves each (step+L variant: 53/46/1, ~53). Length varies a lot between 50-game halves (47 vs 60), so treat length differences under ~8 as noise. Big callouts (Pinned/Petrified/Fallen/Sacrificed/Cornered) show only when they happen to your pieces; game-ending ones and Collapse show for everyone.
 - Petrified look: ghost white fill, blue-gray lines, 3px outline in #8fe3c9 (the Petrified callout color), with an occasional scared shiver. Stone texture no longer used.
+- Petrified look simplified: pieces keep their own colors; just the mint outline (#8fe3c9, 3px) and the scared shiver.
