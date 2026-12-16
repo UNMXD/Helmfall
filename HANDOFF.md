@@ -299,3 +299,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Bigger floating callouts (2026-12-16)
 - Callout text much bigger (up to ~104px; longer words ~72px), slams in once with no wobble, floats ~120px up while fading. Board no longer shakes on callouts.
+
+## Callout timing: slam, hold, float (2026-12-16)
+- Old coShake on the text removed (it was still winning over the override). Callouts: slam in 0.15 s, hold still ~0.4 s, then float up ~110px while fading; 1.45 s total.

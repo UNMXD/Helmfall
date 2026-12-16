@@ -139,15 +139,18 @@
   #callout[hidden] { display: none; }
   /* Big moments, countdown style: no dark band, slam in fast, float up
      and vanish (~1.2 s). The long "Cast the Empress..." keeps its time. */
-  #callout .co-in { background: none !important; animation: coPop 0.95s cubic-bezier(.2,.9,.25,1) forwards !important; }
+  #callout .co-in { background: none !important; animation: coPop 1.45s linear forwards !important; }
   #callout .co-in.spyre { animation: coIn 3.4s cubic-bezier(.2,.8,.3,1) forwards !important; }
   #callout .co-in.recall { animation-duration: 1.6s !important; }
-  #callout .co-t { animation: none; filter: drop-shadow(0 4px 0 #140a06) drop-shadow(0 0 14px var(--glow, rgba(0,0,0,0.6))); -webkit-text-stroke: 2.5px #140a06; }
+  #callout .co-t { animation: none !important; filter: drop-shadow(0 4px 0 #140a06) drop-shadow(0 0 14px var(--glow, rgba(0,0,0,0.6))); -webkit-text-stroke: 2.5px #140a06; }
   #callout .co-t { font-size: clamp(60px, 19vw, 104px) !important; }
   #callout .co-t.long { font-size: clamp(42px, 12.5vw, 72px) !important; }
   #callout .co-in.spyre .co-t { font-size: clamp(30px, 9vw, 48px) !important; }
-  @keyframes coPop { 0% { opacity: 0; transform: scale(1.8) translateY(0); } 14% { opacity: 1; transform: scale(1) translateY(0); }
-    100% { opacity: 0; transform: scale(1) translateY(-120px); } }
+  /* Slam in, hold a beat, then float up and fade. */
+  @keyframes coPop { 0% { opacity: 0; transform: scale(1.7) translateY(0); animation-timing-function: cubic-bezier(.2,.9,.3,1); }
+    10% { opacity: 1; transform: scale(1) translateY(0); }
+    38% { opacity: 1; transform: scale(1) translateY(0); animation-timing-function: cubic-bezier(.45,0,.75,1); }
+    100% { opacity: 0; transform: scale(1) translateY(-110px); } }
   /* Recall teleport: dissolve into a sliver of white light, then
      re-form from one on the other square. Fast, about half a second. */
   .fxGhost.beamOut .piece { animation: beamOut 0.26s ease-in forwards; }
@@ -2812,7 +2815,7 @@ if (typeof document !== "undefined") {
   function callout(kind, title, sub, small) {
     /* Never cut one off early: a second callout waits its turn. */
     var now = Date.now(), wait = Math.max(coDelayNext, coBusyUntil - now);
-    coBusyUntil = now + wait + 700; /* fast, but never cut off */
+    coBusyUntil = now + wait + 900; /* fast, but never cut off */
     if (wait > 0) { setTimeout(function () { showCallout(kind, title, sub, small); }, wait); }
     else { showCallout(kind, title, sub, small); }
   }
@@ -2840,7 +2843,7 @@ if (typeof document !== "undefined") {
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
     }
-    clearTimeout(coTimer); coTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; }, kind === "spyre" ? 3600 : kind === "recall" ? 1650 : 1000);
+    clearTimeout(coTimer); coTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; }, kind === "spyre" ? 3600 : kind === "recall" ? 1650 : 1500);
   }
   function stoneSet(b) {
     var out = {};
