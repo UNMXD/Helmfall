@@ -2744,7 +2744,7 @@ if (typeof document !== "undefined") {
   function callout(kind, title, sub, small) {
     /* Never cut one off early: a second callout waits its turn. */
     var now = Date.now(), wait = Math.max(coDelayNext, coBusyUntil - now);
-    coBusyUntil = now + wait + (small ? 800 : 1100);
+    coBusyUntil = now + wait + 1100; /* every big moment gets full time, mine or theirs */
     if (wait > 0) { setTimeout(function () { showCallout(kind, title, sub, small); }, wait); }
     else { showCallout(kind, title, sub, small); }
   }
@@ -2752,15 +2752,17 @@ if (typeof document !== "undefined") {
     var el = document.getElementById("callout");
     if (!el || viewIndex !== null) { return; }
     var g = CO_GRAD[kind];
-    el.innerHTML = '<div class="co-in' + (small ? " small" : "") + '" style="--c:' + CO_COLOR[kind] + ";--glow:" + g[1] + "80;--g:linear-gradient(180deg," +
+    el.innerHTML = '<div class="co-in" style="--c:' + CO_COLOR[kind] + ";--glow:" + g[1] + "80;--g:linear-gradient(180deg," +
       g[0] + " 8%," + g[1] + " 52%," + g[2] + ' 96%)"><div class="co-t"></div><div class="co-s"></div></div>';
     el.querySelector(".co-t").textContent = title;
     if (title.length > 12) { el.querySelector(".co-t").classList.add("long"); }
     el.querySelector(".co-s").textContent = sub || "";
     el.hidden = false;
     if (kind === "spyre") { el.querySelector(".co-in").classList.add("spyre"); }
-    stinger(kind === "spyre" ? "spyre" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hitSmall" : "cornered") : (small ? "hitSmall" : "hit"));
-    if (!small && kind !== "level" && (kind !== "queen" || title !== "Cornered!")) {
+    /* Same size and same weight whoever it happens to. Only the sound for
+       cornering THEIR Empress differs: a strike, not your own dread. */
+    stinger(kind === "spyre" ? "spyre" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
+    if (kind !== "level" && (kind !== "queen" || title !== "Cornered!")) {
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
     }

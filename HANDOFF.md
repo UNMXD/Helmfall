@@ -264,3 +264,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - End card: VICTORY/DEFEAT/DRAW banner, level badge, XP breakdown counting up (points, victory +300, battle +50), bar fills, LEVEL UP! with badge pop and ascend sound, gold PLAY AGAIN with shine; stats folded under "Battle stats". Old Ascended! callout removed.
 - Action buttons sit right above the tapped piece (below if that would cover your selected piece or leave the screen).
 - Wall has stubby legs and big flat feet (no base).
+
+## All big moments full size (2026-12-16)
+- Callouts no longer shrink when it happens to the opponent: same size, full hold time, board quake and full hit sound for both sides (cornering their Empress plays a strike instead of your dread).
