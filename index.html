@@ -544,19 +544,19 @@
   #nav, #nav button { color: #bababa; }
   #board { border: 0; border-radius: 3px; overflow: hidden; }
   /* Medieval board: parchment and walnut. */
-  .sq { background: #e6d3a8; box-shadow: none; }
-  .sq.dk { background: #8a6642; }
+  .sq { background: #bdb1c8; box-shadow: none; }
+  .sq.dk { background: #5f4c74; }
   .sq.last, .sq.edge.last, .sq.selected, .sq.peeked { background: #f1dc86; box-shadow: none; }
   .sq.dk.last, .sq.dk.edge.last, .sq.dk.selected, .sq.dk.peeked { background: #c19a4c; }
-  .sq.edge { background: repeating-linear-gradient(135deg, #e6d3a8 0 5px, #d2bd90 5px 7px); }
-  .sq.dk.edge { background: repeating-linear-gradient(135deg, #8a6642 0 5px, #745436 5px 7px); }
-  .sq.edge.soon { background: repeating-linear-gradient(135deg, #e6d3a8 0 3px, #c79a86 3px 6px); }
-  .sq.dk.edge.soon { background: repeating-linear-gradient(135deg, #8a6642 0 3px, #6e3a2a 3px 6px); }
+  .sq.edge { background: repeating-linear-gradient(135deg, #bdb1c8 0 5px, #a698b4 5px 7px); }
+  .sq.dk.edge { background: repeating-linear-gradient(135deg, #5f4c74 0 5px, #4e3d61 5px 7px); }
+  .sq.edge.soon { background: repeating-linear-gradient(135deg, #bdb1c8 0 3px, #c79a86 3px 6px); }
+  .sq.dk.edge.soon { background: repeating-linear-gradient(135deg, #5f4c74 0 3px, #6e3a2a 3px 6px); }
   /* Corners and fallen squares are not part of the tower: they show the page behind. */
   .sq.corner, .sq.gone, .sq.gone.last, .sq.dk.corner, .sq.dk.gone { background: #000000; }
   #board { border-radius: 0; }
-  .coord { color: #8a6642; }
-  .sq.dk .coord { color: #e6d3a8; }
+  .coord { color: #5f4c74; }
+  .sq.dk .coord { color: #bdb1c8; }
   .sq.corner .coord, .sq.gone .coord { color: #6f6d6a; }
   .sq.dragOver { box-shadow: inset 0 0 0 4px rgba(255,255,255,0.75); }
   .dot { width: 32%; height: 32%; background: rgba(0,0,0,0.16); }
@@ -3978,7 +3978,7 @@ if (typeof document !== "undefined") {
   function tilesNow() {
     var out = [];
     for (var r = 0; r < 9; r++) { for (var c = 0; c < 9; c++) {
-      if (inside(r, c) && !isCorner(r, c)) { out.push({ r: r, c: c, bg: (r + c) % 2 ? "#8a6642" : "#e6d3a8" }); }
+      if (inside(r, c) && !isCorner(r, c)) { out.push({ r: r, c: c, bg: (r + c) % 2 ? "#5f4c74" : "#bdb1c8" }); }
     } }
     return out;
   }
@@ -4744,6 +4744,7 @@ if (typeof document !== "undefined") {
   /* Entering a game: black, then the board fades up. */
   function fadeFromBlack() {
     if (window.fadeTitleSong) { window.fadeTitleSong(); }
+    if (musicResume) { musicResume = false; setTimeout(function () { setMusic(true); }, 0); }
     var v = document.getElementById("fadeVeil");
     if (!v) { v = document.createElement("div"); v.id = "fadeVeil"; document.body.appendChild(v); }
     v.classList.remove("out"); v.hidden = false; void v.offsetWidth;
@@ -5106,6 +5107,7 @@ if (typeof document !== "undefined") {
        get a quiet "Tap to begin" instead. */
     setTimeout(function () { playSong().then(run, function () { tap.hidden = false; }); }, 0);
   })();
+  var musicResume = false;
   function toMainMenu() {
     closeMenu(); watchMode = false; moveSeq++;
     if (online) { onlineLeave(); }
@@ -5113,8 +5115,10 @@ if (typeof document !== "undefined") {
     var fs = document.getElementById("formSel"); if (fs) { fs.value = FORMATION_ID; fs.dispatchEvent(new Event("change")); }
     document.getElementById("titleScreen").hidden = false;
     stopEndTheme();
+    if (typeof musicWanted !== "undefined" && musicWanted && audio && audio.on) { setMusic(false); musicWanted = true; musicResume = true; musicEl.textContent = "Music: on"; }
     if (window.resumeTitleSong) { window.resumeTitleSong(); }
   }
+  function onTitle() { var t = document.getElementById("titleScreen"); return t && !t.hidden; }
   document.getElementById("mainMenuBtn").addEventListener("click", toMainMenu);
 
   /* Actions close the menu; toggles (mode, clock, music, sound) stay open
@@ -5458,6 +5462,7 @@ if (typeof document !== "undefined") {
   function endTheme(S, t) {
     stopIntro();
     loadEndTheme(S, function (b) {
+      if (onTitle()) { return; } /* left for the menu before it started */
       if (endSrc) { try { endSrc.stop(); } catch (e) {} }
       var src = S.ctx.createBufferSource(); src.buffer = b;
       var g = S.ctx.createGain(); g.gain.value = 0.9; src.connect(g); g.connect(S.ctx.destination);
@@ -5478,6 +5483,7 @@ if (typeof document !== "undefined") {
     var S = sfxCtx(); if (!S) { return; }
     function play(rb) {
       stopIntro();
+      if (onTitle()) { return; }
       var src = S.ctx.createBufferSource(); src.buffer = rb;
       var g = S.ctx.createGain(), t = S.ctx.currentTime + 0.05;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.8, t + 0.6);

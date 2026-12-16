@@ -203,3 +203,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Title song now stops instantly when a game actually starts (fadeFromBlack / introTheme); setup screens like Play online keep it playing.
 - Title on desktop: art box width follows screen height so the whole picture shows (no side crop), sides melt into a blurred, dimmed copy of the art (#titleScreen::before, art URL in --tsArt). Spyre light pulses (tsShaft, tsBeam bloom, tsSpike glow, 2.4 s), 26 magic motes (violet and ember) drift up across the screen.
 - Falling leaves removed from the title (loop count 0).
+
+## Violet board + music safety (2026-12-16)
+- Board recolored to violet stone: light #bdb1c8, dark #5f4c74 (edge stripes #a698b4/#4e3d61). Gold last-move highlights kept.
+- Main menu: stops end theme, reversed intro and the optional Music track (resumes it when the next game starts if it was on). End theme / reversed intro will not start if you are already back on the title (onTitle guard).
