@@ -117,3 +117,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - An arrow shoves the Empress but never pins her (pin meant nothing on her; it only produced a misleading Pinned! callout).
 - The Empress can't be petrified either (it did nothing; swaps still work on her).
 - Stingers: doomHit (crack, sub drop, dissonant saw cluster, gong, screech) plays with every big-moment callout; cornerDread (heartbeat, bell, trembling rising strings) plays with Cornered! and replaces the old horn.
+- When YOU cause a big moment (pin, petrify, fall, burn, sacrifice, their Empress cornered), a smaller callout and a lighter clang (smallHit) play, with no board jolt. Big versions stay for things that happen to you.

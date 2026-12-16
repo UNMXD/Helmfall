@@ -39,6 +39,10 @@
     filter: drop-shadow(0 3px 0 #140a06) drop-shadow(0 0 10px var(--glow, rgba(0,0,0,0.6))); }
   #callout .co-s { margin-top: 4px; font-family: "Grenze", "Georgia", serif; font-weight: 700; font-size: 16px;
     color: #e9d9ac; -webkit-text-stroke: 1px #140a06; paint-order: stroke fill; text-shadow: 0 2px 0 #140a06; }
+  #callout .co-in.small { background: radial-gradient(ellipse 55% 50% at 50% 50%, rgba(10,6,4,0.8) 0%, rgba(10,6,4,0) 100%);
+    animation-duration: 1.6s; }
+  #callout .co-in.small .co-t { font-size: clamp(24px, 7.6vw, 36px); animation: none; }
+  #callout .co-in.small .co-s { font-size: 13px; }
   @keyframes coIn { 0% { opacity: 0; transform: scale(1.9); } 7% { opacity: 1; transform: scale(0.9); }
     13% { transform: scale(1.06); } 19% { transform: scale(1); } 72% { opacity: 1; transform: translateY(0); }
     100% { opacity: 0; transform: translateY(-16px); } }
@@ -2106,24 +2110,25 @@ if (typeof document !== "undefined") {
     return d;
   }
   var coBusyUntil = 0;
-  function callout(kind, title, sub) {
+  /* small: something you did to them. Smaller word, lighter sound, no jolt. */
+  function callout(kind, title, sub, small) {
     /* Never cut one off early: a second callout waits its turn. */
     var now = Date.now(), wait = Math.max(coDelayNext, coBusyUntil - now);
-    coBusyUntil = now + wait + 1100;
-    if (wait > 0) { setTimeout(function () { showCallout(kind, title, sub); }, wait); }
-    else { showCallout(kind, title, sub); }
+    coBusyUntil = now + wait + (small ? 800 : 1100);
+    if (wait > 0) { setTimeout(function () { showCallout(kind, title, sub, small); }, wait); }
+    else { showCallout(kind, title, sub, small); }
   }
-  function showCallout(kind, title, sub) {
+  function showCallout(kind, title, sub, small) {
     var el = document.getElementById("callout");
     if (!el || viewIndex !== null) { return; }
     var g = CO_GRAD[kind];
-    el.innerHTML = '<div class="co-in" style="--c:' + CO_COLOR[kind] + ";--glow:" + g[1] + "80;--g:linear-gradient(180deg," +
+    el.innerHTML = '<div class="co-in' + (small ? " small" : "") + '" style="--c:' + CO_COLOR[kind] + ";--glow:" + g[1] + "80;--g:linear-gradient(180deg," +
       g[0] + " 8%," + g[1] + " 52%," + g[2] + ' 96%)"><div class="co-t"></div><div class="co-s"></div></div>';
     el.querySelector(".co-t").textContent = title;
     el.querySelector(".co-s").textContent = sub || "";
     el.hidden = false;
-    stinger(title === "Cornered!" ? "cornered" : "hit");
-    if (kind !== "queen" || title !== "Cornered!") {
+    stinger(title === "Cornered!" ? (small ? "hitSmall" : "cornered") : (small ? "hitSmall" : "hit"));
+    if (!small && (kind !== "queen" || title !== "Cornered!")) {
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
     }
@@ -2157,24 +2162,25 @@ if (typeof document !== "undefined") {
     var cq = (crumbled || []).filter(function (f) { return f.type === "queen"; })[0];
     if (cq) { queenCallout(cq, "crumble"); return; }
     if (crumbled) { callout("crumble", "Collapse!", crumbled.length ? crumbled.length + (crumbled.length === 1 ? " piece falls" : " pieces fall") + " into the void." : "The edge falls into the void."); return; }
-    if (fallen && !hitsMe(fallen)) { return; }
+    var sm = fallen && !hitsMe(fallen);
     if (move.kind === "sacrifice" && fallen) {
-      callout("sac", "Sacrificed!", "The Gargoyle drags " + whose(fallen).replace(/^Your/, "your").replace(/^Their/, "their") + " into the dark."); return;
+      callout("sac", "Sacrificed!", "The Gargoyle drags " + whose(fallen).replace(/^Your/, "your").replace(/^Their/, "their") + " into the dark.", sm); return;
     }
-    if (fallen && burned) { callout("burn", "Devoured!", whose(fallen) + " burns. The flames are hungry."); return; }
-    if (fallen) { callout("fall", "Forsaken!", whose(fallen) + " falls from the tower."); return; }
-    var after = stoneSet(board), fresh = [];
-    Object.keys(after).forEach(function (k) { if (!stonesBefore[k] && hitsMe(after[k])) { fresh.push(after[k]); } });
-    if (fresh.length) {
+    if (fallen && burned) { callout("burn", "Devoured!", whose(fallen) + " burns. The flames are hungry.", sm); return; }
+    if (fallen) { callout("fall", "Forsaken!", whose(fallen) + " falls from the tower.", sm); return; }
+    var after = stoneSet(board), fresh = [], theirs = [];
+    Object.keys(after).forEach(function (k) { if (!stonesBefore[k]) { (hitsMe(after[k]) ? fresh : theirs).push(after[k]); } });
+    if (fresh.length || theirs.length) {
+      var list = fresh.length ? fresh : theirs;
       callout("stone", "Petrified!",
-        fresh.length > 1 ? "The Wraith's gaze turns " + fresh.length + " pieces to cold stone." : whose(fresh[0]) + " turns to cold stone.");
+        list.length > 1 ? "The Wraith's gaze turns " + list.length + " pieces to cold stone." : whose(list[0]) + " turns to cold stone.", !fresh.length);
       return;
     }
     if (move.kind === "shoot") {
       for (var r = 0; r < 9; r++) { for (var c = 0; c < 9; c++) {
         var p = board[r][c];
-        if (p && p.pinned && p.color !== mover.color && hitsMe(p)) {
-          callout("pin", "Pinned!", p.type === "wraith" ? whose(p) + " is nailed down. Its curse is broken until your next move." : whose(p) + " is nailed to the stones.");
+        if (p && p.pinned && p.color !== mover.color) {
+          callout("pin", "Pinned!", p.type === "wraith" ? whose(p) + " is nailed down. Its curse is broken until your next move." : whose(p) + " is nailed to the stones.", !hitsMe(p));
           return;
         }
       } }
@@ -2592,7 +2598,7 @@ if (typeof document !== "undefined") {
     var ck = tt ? turn + ply : null;
     if (ck && ck !== lastCueCorner && !gameOver) {
       cueSound("cornered");
-      if (hitsMe({ color: turn })) { callout("queen", "Cornered!", (myColor() && turn === myColor() && (vsComputer || online) ? "Your" : colorName(turn) + "'s") + " Empress is one push from death."); }
+      { callout("queen", "Cornered!", (myColor() && turn === myColor() && (vsComputer || online) ? "Your" : colorName(turn) + "'s") + " Empress is one push from death.", !hitsMe({ color: turn })); }
       var mine = !vsComputer || turn === "w";
       setTimeout(function () { say(mine ? "cornered_you" : "cornered_them", true); }, 50);
     }
@@ -4668,6 +4674,14 @@ if (typeof document !== "undefined") {
     });
     tone(S, t + 0.004, "sawtooth", 69.3, 65.4, 0.16, 0.12, 0.8, 0.3, 0.5);
   }
+  /* Your own win: a lighter, brighter clang, no heavy body blow. */
+  function smallHit(S, t) {
+    hiss(S, t, 0.035, "highpass", 6500, 3800, 0.7, 0.35, 0.35, 0.3);
+    [[1, 1], [2.61, 0.6], [4.43, 0.4], [6.12, 0.25]].forEach(function (m) {
+      tone(S, t, "sine", 1240 * m[0], 1240 * m[0] * 0.996, 0.3 * (1.15 - m[1] * 0.3), 0.06 * m[1], 0.9, 0.4, 0.4);
+    });
+    tone(S, t, "sine", 180, 90, 0.08, 0.35, 1, 0.2, 0.1);
+  }
   function cornerDread(S, t) {
     /* Heartbeat, bell and a quick climb, about 0.4 s, then the reverb. */
     [0, 0.12].forEach(function (d, i) { tone(S, t + d, "sine", i ? 64 : 74, 40, 0.12, 0.95, 1, 0.3, 0.4); });
@@ -4689,7 +4703,7 @@ if (typeof document !== "undefined") {
     if (!soundOn) { return; }
     var S = sfxCtx(); if (!S) { return; }
     var t = S.ctx.currentTime + 0.02;
-    if (kind === "cornered") { cornerDread(S, t); } else { doomHit(S, t); }
+    if (kind === "cornered") { cornerDread(S, t); } else if (kind === "hitSmall") { smallHit(S, t); } else { doomHit(S, t); }
   }
   function cueSound(which, level) {
     if (!soundOn) { return; }
