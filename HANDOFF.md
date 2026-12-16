@@ -183,3 +183,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 ## Archers pin the Empress (2026-12-16)
 - Arrows now pin the Empress. While pinned (until the shooter's next move is done), legalMoves removes her own side's swaps/Recalls onto her, pulls of her and pushes with her in the line. Enemies can still move her. Callout: "... is pinned. No one can rescue her next turn." Rules + Empress guide updated.
 - Sim 100 games: W 53 / B 45 / D 2, ~54 moves each.
+
+## Spyre lighting (2026-12-16)
+- After the Spyre ignites: #spyreLight overlay in the board (z 1, under pieces): violet screen-blend glow at the center, radial darkening toward the edges, gentle flicker. Squares get .ld1-.ld4 (distance from center); pieces there are brightened (ld1, violet glow) or dimmed with a pale lavender rim (ld2-ld4).
