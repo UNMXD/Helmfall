@@ -292,3 +292,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Premoves removed (2026-12-16)
 - Rolled back to before premoves at the user's request ("until we figure it out"). The premove build is kept as Helmfall_with_premove.html in the work folder (commit aab151c on GitHub has it too).
+
+## Pin vs petrify fix, faster callouts (2026-12-16)
+- A shot that pins a piece AND knocks it next to a Wraith now says Pinned! (it said Petrified!) and scores both.
+- Callouts a bit faster: ~0.95 s on screen.
