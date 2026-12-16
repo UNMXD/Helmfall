@@ -2096,7 +2096,8 @@ if (typeof document !== "undefined") {
     if (typeof BOT_NAMES !== "undefined") {
       botName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
     }
-    RING = 0; ply = 0; moveLog = []; gameCounted = false; score = { w: 0, b: 0 }; gstats = freshStats(); stopEndTheme(); gameCountedAny = false; endWinner = null;
+    RING = 0; ply = 0; moveLog = []; gameCounted = false; score = { w: 0, b: 0 }; gstats = freshStats(); stopEndTheme();
+    if (navigator.userActivation ? navigator.userActivation.isActive : true) { setTimeout(introTheme, 0); } gameCountedAny = false; endWinner = null;
     rivalNames = genNames("");
     resetClock();
     board = initialBoard();
@@ -5189,6 +5190,7 @@ if (typeof document !== "undefined") {
   }
   var endSrc = null;
   function endTheme(S, t) {
+    stopIntro();
     loadEndTheme(S, function (b) {
       if (endSrc) { try { endSrc.stop(); } catch (e) {} }
       var src = S.ctx.createBufferSource(); src.buffer = b;
@@ -5196,7 +5198,36 @@ if (typeof document !== "undefined") {
       src.start(Math.max(t, S.ctx.currentTime)); endSrc = src;
     });
   }
-  function stopEndTheme() { if (endSrc) { try { endSrc.stop(); } catch (e) {} endSrc = null; } }
+  function stopEndTheme() { if (endSrc) { try { endSrc.stop(); } catch (e) {} endSrc = null; } stopIntro(); }
+  /* Intro: "The Empress Has Fallen" played backwards as each game begins,
+     swelling up toward the first move. */
+  var introBuf = null, introSrc = null, introGain = null;
+  function stopIntro() {
+    if (introSrc) { var s0 = introSrc, g0 = introGain; introSrc = null;
+      try { var n = g0.context.currentTime; g0.gain.cancelScheduledValues(n); g0.gain.setValueAtTime(g0.gain.value, n); g0.gain.linearRampToValueAtTime(0, n + 0.4); s0.stop(n + 0.45); } catch (e) {} }
+  }
+  function introTheme() {
+    if (!soundOn) { return; }
+    var S = sfxCtx(); if (!S) { return; }
+    function play(rb) {
+      stopIntro();
+      var src = S.ctx.createBufferSource(); src.buffer = rb;
+      var g = S.ctx.createGain(), t = S.ctx.currentTime + 0.05;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.8, t + 0.6);
+      src.connect(g); g.connect(S.ctx.destination); src.start(t);
+      introSrc = src; introGain = g;
+      src.onended = function () { if (introSrc === src) { introSrc = null; } };
+    }
+    if (introBuf) { play(introBuf); return; }
+    loadEndTheme(S, function (b) {
+      var rb = S.ctx.createBuffer(b.numberOfChannels, b.length, b.sampleRate);
+      for (var ch = 0; ch < b.numberOfChannels; ch++) {
+        var src = b.getChannelData(ch), dst = rb.getChannelData(ch), n = src.length;
+        for (var i = 0; i < n; i++) { dst[i] = src[n - 1 - i]; }
+      }
+      introBuf = rb; play(rb);
+    });
+  }
   /* Game over: a pipe organ plays a short, dark cadence.
      D minor, B-flat, A minor, then a low D minor held into the hall. */
   function organ(S, t) {

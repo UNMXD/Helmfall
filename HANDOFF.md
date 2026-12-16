@@ -162,3 +162,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Icon action menu (2026-12-16)
 - The choice bar shows icons instead of words (ACT_ICON): move arrow, shove (arrow into block), pull (magnet), swap (two arrows), shoot (target, red), sacrifice (skull, purple), jump (arc), recall (crown in a portal ring, violet). aria-labels keep the words for screen readers. Buttons 50x44.
+
+## Reversed intro (2026-12-16)
+- introTheme(): END_THEME decoded, reversed once (introBuf) and played (gain 0.8, 0.6 s fade-in) when a game starts from a tap (reset() with navigator.userActivation.isActive), so not on page load or remote resets. stopIntro() fades it out on the next reset or when the end theme starts. ~18 s.
