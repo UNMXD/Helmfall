@@ -207,3 +207,8 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 ## Violet board + music safety (2026-12-16)
 - Board recolored to violet stone: light #bdb1c8, dark #5f4c74 (edge stripes #a698b4/#4e3d61). Gold last-move highlights kept.
 - Main menu: stops end theme, reversed intro and the optional Music track (resumes it when the next game starts if it was on). End theme / reversed intro will not start if you are already back on the title (onTitle guard).
+
+## Blood-red board + themed pieces (2026-12-16)
+- Board: bone #dccbb5 / blood red #8c3a30 (edge stripes #b8a28c/#622d28). High contrast before the collapse.
+- Pieces: light side ivory #f3e8d2 with umber lines; dark side near-black #1a090c with bone details and a pale outer glow (.piece.b > svg > g drop-shadows).
+- After the collapse: shadows are oxblood-tinted and a slow red ember ring (#spyreLight .ember) sits under the violet Spyre glow.

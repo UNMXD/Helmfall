@@ -79,7 +79,9 @@
   #spyreLight { position: absolute; inset: 0; z-index: 1; pointer-events: none; animation: spyreFlick 3.2s ease-in-out infinite; }
   #spyreLight[hidden] { display: none; }
   #spyreLight i { position: absolute; inset: 0; display: block; }
-  #spyreLight .dark { background: radial-gradient(circle at 50% 50%, rgba(10,0,25,0) 0, rgba(10,0,25,0) 12%, rgba(12,2,30,0.28) 32%, rgba(8,0,22,0.52) 48%, rgba(4,0,12,0.7) 70%); }
+  #spyreLight .dark { background: radial-gradient(circle at 50% 50%, rgba(30,0,8,0) 0, rgba(30,0,8,0) 12%, rgba(40,4,10,0.28) 32%, rgba(30,2,8,0.5) 48%, rgba(14,0,4,0.68) 70%); }
+  #spyreLight .ember { position: absolute; inset: 0; display: block; mix-blend-mode: screen; background: radial-gradient(circle at 50% 50%, transparent 30%, rgba(200,40,20,0.16) 55%, rgba(160,20,10,0.22) 75%); animation: spyreEmber 4.6s ease-in-out infinite; }
+  @keyframes spyreEmber { 0%,100% { opacity: 0.7; } 50% { opacity: 1; } }
   #spyreLight .glow { mix-blend-mode: screen; background: radial-gradient(circle at 50% 50%, rgba(200,130,255,0.5) 0, rgba(160,80,240,0.28) 14%, rgba(120,50,220,0.1) 30%, rgba(90,30,200,0) 45%); }
   @keyframes spyreFlick { 0%,100% { opacity: 1; } 35% { opacity: 0.9; } 38% { opacity: 1; } 70% { opacity: 0.94; } }
   .sq.ld1 .piece { filter: brightness(1.08) drop-shadow(0 0 3px rgba(200,140,255,0.75)); }
@@ -411,8 +413,12 @@
     .piece.pop1, .piece.pop2 { animation: none; }
   }
   .piece svg { width: 100%; height: 100%; display: block; }
-  .piece.w { --fill: #fff; --line: #000; --detail: #000; }
-  .piece.b { --fill: #000; --line: #000; --detail: #fff; }
+  /* Light side: bone ivory with dark umber lines. Dark side: near-black
+     oxblood with a pale bone outline so it reads on any square. */
+  .piece.w { --fill: #f3e8d2; --line: #24160e; --detail: #24160e; }
+  .piece.b { --fill: #1a090c; --line: #0d0406; --detail: #ecd5bd; }
+  /* Dark pieces keep a dark silhouette with a pale outer glow. */
+  .piece.b > svg > g { filter: drop-shadow(0 0 0.8px rgba(245,228,208,0.95)) drop-shadow(0 0 1.6px rgba(245,228,208,0.75)); }
   /* Archer arrow faces the opponent. The icon is drawn pointing north
      (White's forward), so only Black's is turned (transform only). */
   .piece.b.archer svg { transform: rotate(180deg); }
@@ -544,19 +550,19 @@
   #nav, #nav button { color: #bababa; }
   #board { border: 0; border-radius: 3px; overflow: hidden; }
   /* Medieval board: parchment and walnut. */
-  .sq { background: #bdb1c8; box-shadow: none; }
-  .sq.dk { background: #5f4c74; }
+  .sq { background: #dccbb5; box-shadow: none; }
+  .sq.dk { background: #8c3a30; }
   .sq.last, .sq.edge.last, .sq.selected, .sq.peeked { background: #f1dc86; box-shadow: none; }
   .sq.dk.last, .sq.dk.edge.last, .sq.dk.selected, .sq.dk.peeked { background: #c19a4c; }
-  .sq.edge { background: repeating-linear-gradient(135deg, #bdb1c8 0 5px, #a698b4 5px 7px); }
-  .sq.dk.edge { background: repeating-linear-gradient(135deg, #5f4c74 0 5px, #4e3d61 5px 7px); }
-  .sq.edge.soon { background: repeating-linear-gradient(135deg, #bdb1c8 0 3px, #c79a86 3px 6px); }
-  .sq.dk.edge.soon { background: repeating-linear-gradient(135deg, #5f4c74 0 3px, #6e3a2a 3px 6px); }
+  .sq.edge { background: repeating-linear-gradient(135deg, #dccbb5 0 5px, #b8a28c 5px 7px); }
+  .sq.dk.edge { background: repeating-linear-gradient(135deg, #8c3a30 0 5px, #622d28 5px 7px); }
+  .sq.edge.soon { background: repeating-linear-gradient(135deg, #dccbb5 0 3px, #c79a86 3px 6px); }
+  .sq.dk.edge.soon { background: repeating-linear-gradient(135deg, #8c3a30 0 3px, #6e3a2a 3px 6px); }
   /* Corners and fallen squares are not part of the tower: they show the page behind. */
   .sq.corner, .sq.gone, .sq.gone.last, .sq.dk.corner, .sq.dk.gone { background: #000000; }
   #board { border-radius: 0; }
-  .coord { color: #5f4c74; }
-  .sq.dk .coord { color: #bdb1c8; }
+  .coord { color: #8c3a30; }
+  .sq.dk .coord { color: #dccbb5; }
   .sq.corner .coord, .sq.gone .coord { color: #6f6d6a; }
   .sq.dragOver { box-shadow: inset 0 0 0 4px rgba(255,255,255,0.75); }
   .dot { width: 32%; height: 32%; background: rgba(0,0,0,0.16); }
@@ -3949,7 +3955,7 @@ if (typeof document !== "undefined") {
     pillarEl.hidden = !show;
     var lightEl = document.getElementById("spyreLight");
     if (!lightEl) { lightEl = document.createElement("div"); lightEl.id = "spyreLight"; lightEl.setAttribute("aria-hidden", "true");
-      lightEl.innerHTML = "<i class='dark'></i><i class='glow'></i>"; boardEl.appendChild(lightEl); }
+      lightEl.innerHTML = "<i class='dark'></i><i class='ember'></i><i class='glow'></i>"; boardEl.appendChild(lightEl); }
     lightEl.hidden = !show;
     if (!show) { pillarRun = false; return; }
     var b = squareEls[4][4].btn.getBoundingClientRect();
@@ -3978,7 +3984,7 @@ if (typeof document !== "undefined") {
   function tilesNow() {
     var out = [];
     for (var r = 0; r < 9; r++) { for (var c = 0; c < 9; c++) {
-      if (inside(r, c) && !isCorner(r, c)) { out.push({ r: r, c: c, bg: (r + c) % 2 ? "#5f4c74" : "#bdb1c8" }); }
+      if (inside(r, c) && !isCorner(r, c)) { out.push({ r: r, c: c, bg: (r + c) % 2 ? "#8c3a30" : "#dccbb5" }); }
     } }
     return out;
   }
