@@ -4659,12 +4659,14 @@ if (typeof document !== "undefined") {
     });
   }
   function doomHit(S, t) {
-    /* A single stab, about 0.2 s, ringing out into the reverb. */
-    hiss(S, t, 0.04, "bandpass", 2600, 800, 0.8, 1.0, 0.4, 0.5);
-    tone(S, t, "sine", 96, 42, 0.2, 1.0, 1, 0.3, 0.5);
-    sawCluster(S, t, [65.4, 69.3, 98, 138.6, 146.8], 0.22, 0.2, 3600, 400, 0.7);
-    metal(S, t + 0.005, 55, 0.9, 0.3);
-    tone(S, t + 0.01, "triangle", 1900, 1600, 0.12, 0.04, 0.6, 0.4, 0.7);
+    /* A body blow and a sword clang, ringing into the hall. */
+    tone(S, t, "sine", 150, 46, 0.14, 1.0, 1, 0.35, 0.4);
+    hiss(S, t, 0.08, "lowpass", 1100, 200, 0.7, 0.9, 0.3, 0.3);
+    hiss(S, t + 0.004, 0.05, "highpass", 6500, 3500, 0.7, 0.55, 0.4, 0.5);
+    [[1, 1], [1.007, 0.8], [2.61, 0.7], [4.43, 0.5], [6.12, 0.35], [8.9, 0.2]].forEach(function (m) {
+      tone(S, t + 0.004, "sine", 820 * m[0], 820 * m[0] * 0.995, 0.5 * (1.15 - m[1] * 0.3), 0.11 * m[1], 0.9, 0.45, 0.65);
+    });
+    tone(S, t + 0.004, "sawtooth", 69.3, 65.4, 0.16, 0.12, 0.8, 0.3, 0.5);
   }
   function cornerDread(S, t) {
     /* Heartbeat, bell and a quick climb, about 0.4 s, then the reverb. */
