@@ -228,3 +228,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Title: Timed (10 | 5+3) / Untimed toggle under PLAY, remembered in localStorage spyre_timed. Untimed = no clocks at all (announcement subline drops the time). Applies to every mode.
 - Title PLAY button: just "Play" (no "vs the computer" line).
 - Online: Timed / Untimed switch on the Play online screen (shares the title setting). The host's choice is sent in the start message (timed) and the guest adopts it; chat notes which clock the room uses.
+- Vanguard icon: helm that rises into a leaf-shaped spearhead (socket collar, T visor, pale eyes).
