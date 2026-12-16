@@ -25,7 +25,7 @@
      event's color with a heavy dark outline, slammed in over the status
      lines (never on the board), then drifting up as it fades. */
   #callout { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; width: min(100%, 560px);
-    transform: translateX(-50%); height: 118px; z-index: 25; pointer-events: none; }
+    transform: translateX(-50%); height: 118px; z-index: 35; pointer-events: none; }
   #callout[hidden] { display: none; }
   #callout .co-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
     justify-content: center; text-align: center; padding: 0 10px;
@@ -134,6 +134,12 @@
     padding: 26px 22px 18px; text-align: center; }
   #overTitle { margin: 0 0 8px; font-size: 28px; font-weight: 700; }
   #overCard { max-height: calc(100vh - 40px); overflow-y: auto; }
+  .endLevel { margin: 12px 0 4px; text-align: center; }
+  .endLevel b { display: block; font-family: "Grenze", Georgia, serif; font-size: 20px; color: #d9a521; }
+  .endLevel span { font-size: 13px; font-weight: 700; }
+  .endLevel small { font-size: 12px; opacity: 0.75; }
+  .xpBar { height: 8px; border: 1px solid #000; margin: 6px 0 3px; background: rgba(0,0,0,0.15); }
+  .xpBar i { display: block; height: 100%; background: #d9a521; }
   .endStats { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; text-align: left; }
   .endStats th { font-size: 12px; text-align: right; padding: 4px 4px 6px; border-bottom: 2px solid #000; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .endStats td { padding: 5px 4px; border-bottom: 1px solid #ddd; }
@@ -1745,7 +1751,12 @@ if (typeof document !== "undefined") {
     else if (overSince === null) { overSince = Date.now(); setTimeout(renderOver, OVER_WAIT + 30); }
     if (show && Date.now() - overSince < OVER_WAIT) { show = false; }
     if (show) {
-      document.getElementById("overStats").innerHTML = statsHtml();
+      var lv = levelOf(xpTotal()), nxt = lv < LEVELS.length ? xpFor(lv + 1) : null, cur = xpFor(lv), xp = xpTotal();
+      document.getElementById("overStats").innerHTML =
+        (lastGain && gameCounted ? '<div class="endLevel"><b>' + levelLine() + "</b><span>+" + lastGain.xp + " XP" +
+          (lastGain.up ? " \u00b7 Ascended!" : "") + "</span>" +
+          (nxt ? '<div class="xpBar"><i style="width:' + Math.round(100 * (xp - cur) / (nxt - cur)) + '%"></i></div><small>' +
+            (nxt - xp) + " XP to " + LEVELS[lv] + "</small>" : "") + "</div>" : "") + statsHtml();
       document.getElementById("overTitle").textContent = statusEl.textContent;
       document.getElementById("overText").textContent =
         hintEl.textContent.replace(/\s*Tap restart to play again\.?/, "");
@@ -1775,6 +1786,7 @@ if (typeof document !== "undefined") {
       }
       var name = vsComputer ? (col === "w" ? PLAYER_NAME : botName) : passNames[col];
       if (online && online.ready && col === online.myColor) { name += " (you)"; }
+      if (col === myColor() && keepsRecord()) { name += " \u00b7 Lv " + levelOf(xpTotal()); }
       if (score[col]) { name += " \u00b7 " + score[col] + " pts"; }
       var clk = clockMins && !setupMode ? fmtClock(clocks[col]) : "";
       var active = !setupMode && !gameOver && turn === col;
@@ -2132,7 +2144,7 @@ if (typeof document !== "undefined") {
   }
   /* ---- Callouts ---- */
   var CO_COLOR = { pin: "#ff3d1f", stone: "#7fe3c6", fall: "#b48cff", burn: "#ff8f1a", sac: "#d84cff",
-    queen: "#ff2424", crumble: "#d8b46a" };
+    queen: "#ff2424", crumble: "#d8b46a", level: "#ffd24a" };
   var CO_GRAD = {
     pin:     ["#ffc2a8", "#ff3b24", "#8c0a0a"],
     stone:   ["#eafff8", "#5ee3c2", "#16756a"],
@@ -2140,7 +2152,8 @@ if (typeof document !== "undefined") {
     burn:    ["#fff4b0", "#ffa21f", "#c02a08"],
     sac:     ["#ffdcff", "#d44cff", "#5e138f"],
     queen:   ["#ffe7a0", "#ff3a26", "#6e0707"],
-    crumble: ["#fff3c8", "#e3b552", "#7c4f17"]
+    crumble: ["#fff3c8", "#e3b552", "#7c4f17"],
+    level:   ["#fffbe0", "#ffd24a", "#a8650c"]
   };
   var coTimer = null;
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -2178,8 +2191,8 @@ if (typeof document !== "undefined") {
     if (title.length > 12) { el.querySelector(".co-t").classList.add("long"); }
     el.querySelector(".co-s").textContent = sub || "";
     el.hidden = false;
-    stinger(title === "Cornered!" ? (small ? "hitSmall" : "cornered") : (small ? "hitSmall" : "hit"));
-    if (!small && (kind !== "queen" || title !== "Cornered!")) {
+    stinger(kind === "level" ? "level" : title === "Cornered!" ? (small ? "hitSmall" : "cornered") : (small ? "hitSmall" : "hit"));
+    if (!small && kind !== "level" && (kind !== "queen" || title !== "Cornered!")) {
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
     }
@@ -2273,12 +2286,28 @@ if (typeof document !== "undefined") {
     return " " + pName(mover) + verb + pName(fallen) + (burned ? " into the pyre." : " off the edge.");
   }
   var gameCounted = false;
+  /* ---- Levels: cosmetic only. XP = points scored + 300 per win + 50 per game. ---- */
+  var LEVELS = ["The Unprepared", "The Untested", "Ash-Footed", "Edge-Walker", "The Unbroken",
+    "Ember-Sworn", "Stonebreaker", "Pyre-Touched", "Wraithbane", "Tower Warden",
+    "Oathkeeper", "The Unflinching", "Abyss-Gazer", "Crown-Breaker", "Grave Marshal",
+    "Lord of the Ledge", "Ember Sovereign", "The Unfallen", "Voidborn", "Spyre Eternal"];
+  function xpTotal() { return (army.points || 0) + 300 * (army.wins || 0) + 50 * (army.games || 0); }
+  function xpFor(n) { return 250 * n * (n - 1); } /* XP needed to reach level n */
+  function levelOf(xp) { var n = 1; while (n < LEVELS.length && xp >= xpFor(n + 1)) { n++; } return n; }
+  function levelLine() { var n = levelOf(xpTotal()); return "Level " + n + " \u00b7 " + LEVELS[n - 1]; }
+  var lastGain = null;
   function countGame(winner) {
     var mine = myColor();
-    if (gameCounted || !keepsRecord() || !mine) { return; }
+    if (gameCounted || !keepsRecord() || !mine) { lastGain = null; return; }
+    var before = xpTotal(), lvBefore = levelOf(before);
     gameCounted = true; army.games++; if (winner === mine) { army.wins++; }
     army.points = (army.points || 0) + score[mine];
     saveArmy();
+    var after = xpTotal(), lvAfter = levelOf(after);
+    lastGain = { xp: after - before, up: lvAfter > lvBefore };
+    if (lvAfter > lvBefore) {
+      setTimeout(function () { callout("level", "Ascended!", "Level " + lvAfter + ": " + LEVELS[lvAfter - 1]); }, 2600);
+    }
   }
   function cleanArmy(a) {
     var o = {};
@@ -4371,9 +4400,9 @@ if (typeof document !== "undefined") {
   var armyEl = document.getElementById("armyPanel"), empressIn = document.getElementById("empressName");
   function drawArmy() {
     var names = myArmyNames();
-    document.getElementById("armyRec").textContent = army.games
+    document.getElementById("armyRec").textContent = levelLine() + " \u00b7 " + xpTotal() + " XP. " + (army.games
       ? army.games + (army.games === 1 ? " game" : " games") + " \u00b7 " + army.wins + (army.wins === 1 ? " win" : " wins") + " \u00b7 " + (army.points || 0) + " points"
-      : "Every piece keeps its own record: kills, sacrifices and falls.";
+      : "Every piece keeps its own record: kills, sacrifices and falls.");
     document.getElementById("armyList").innerHTML = armySlots().filter(function (sl) { return sl.type !== "queen"; })
       .sort(function (a, b) { var sa = army.stats[a.id] || { k: 0 }, sb = army.stats[b.id] || { k: 0 }; return sb.k - sa.k; })
       .map(function (sl) {
@@ -4795,7 +4824,9 @@ if (typeof document !== "undefined") {
     if (!soundOn) { return; }
     var S = sfxCtx(); if (!S) { return; }
     var t = S.ctx.currentTime + 0.02;
-    if (kind === "cornered") { cornerDread(S, t); } else if (kind === "hitSmall") { smallHit(S, t); } else { doomHit(S, t); }
+    if (kind === "cornered") { cornerDread(S, t); } else if (kind === "hitSmall") { smallHit(S, t); }
+    else if (kind === "level") { [0, 0.09, 0.18, 0.3].forEach(function (d, i) { chimeNote(S, t + d, [392, 523.3, 659.3, 784][i], 1.2); }); metal(S, t + 0.3, 196, 0.5, 1.4); }
+    else { doomHit(S, t); }
   }
   function cueSound(which, level) {
     if (!soundOn) { return; }
