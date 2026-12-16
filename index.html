@@ -664,7 +664,7 @@
   <button type="button" id="mode">Mode: vs computer</button>
   <button type="button" id="clockBtn">Clock: off</button>
   <button type="button" id="music">Music: off</button>
-  <button type="button" id="sound">Sound: on</button>
+  <button type="button" id="sound">Sound: off</button>
   <button type="button" id="setup">Setup editor: off</button>
   <button type="button" id="sim">Balance sim</button>
   <button type="button" id="brainBtn">Brain: built-in</button>
@@ -4334,7 +4334,9 @@ if (typeof document !== "undefined") {
      shots add a bowstring snap; a fall is a whoosh into the drop and a
      distant thud far below; game end is a deep gong; the crumbling edge
      is a long rumble of rock. */
-  var soundOn = true, sfx = null;
+  /* Sound starts off; turning it on is remembered on this device. */
+  var soundOn = false, sfx = null;
+  try { soundOn = localStorage.getItem("spyre_sound") === "on"; } catch (e) {}
   function sfxCtx() {
     if (!sfx) {
       var Ctx = window.AudioContext || window.webkitAudioContext;
@@ -4613,9 +4615,11 @@ if (typeof document !== "undefined") {
     else if (which === "warn") { warnSound(S, t + 0.3, level || 0.5); }
     else if (which === "burn") { burnSound(S, t); }
   }
+  document.getElementById("sound").textContent = soundOn ? "Sound: on" : "Sound: off";
   document.getElementById("sound").addEventListener("click", function () {
     soundOn = !soundOn;
     this.textContent = soundOn ? "Sound: on" : "Sound: off";
+    try { localStorage.setItem("spyre_sound", soundOn ? "on" : "off"); } catch (e) {}
     if (soundOn) { sfxCtx(); }
   });
 
