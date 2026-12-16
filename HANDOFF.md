@@ -289,3 +289,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Premoves (2026-12-16)
 - During the computer's or online opponent's turn: tap your piece (blue outline + its moves), tap a square (both squares tint blue). Choice buttons work for push/pull etc. Fires ~0.3 s after it becomes your turn if still legal (samePre match), else "Premove dropped". Tap anywhere to cancel. One at a time. Cleared on reset, undo, review, game over. Not in pass-and-play.
+
+## Premoves removed (2026-12-16)
+- Rolled back to before premoves at the user's request ("until we figure it out"). The premove build is kept as Helmfall_with_premove.html in the work folder (commit aab151c on GitHub has it too).
