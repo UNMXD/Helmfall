@@ -29,12 +29,11 @@
   /* Doomed squares crack open and redden before the collapse. */
   .sq.crk::before { content: ""; position: absolute; inset: 0; pointer-events: none;
     background-size: 100% 100%; transition: box-shadow 0.8s, background-color 0.8s; }
-  .sq.crk.k1::before { background-color: rgba(150,20,5,0.06); box-shadow: inset 0 0 6px rgba(160,20,0,0.15); }
-  .sq.crk.k2::before { background-color: rgba(160,20,5,0.12); box-shadow: inset 0 0 9px rgba(180,25,0,0.28); }
-  .sq.crk.k3::before { background-color: rgba(175,22,5,0.2); box-shadow: inset 0 0 12px rgba(200,30,0,0.42); }
-  .sq.crk.k4::before { background-color: rgba(190,25,5,0.3); box-shadow: inset 0 0 15px rgba(220,40,0,0.55); animation: crkPulse 1.6s ease-in-out infinite; }
-  .sq.crk.k5::before { background-color: rgba(205,28,5,0.42); box-shadow: inset 0 0 18px rgba(255,60,10,0.7); animation: crkPulse 0.8s ease-in-out infinite; }
-  @keyframes crkPulse { 50% { filter: brightness(1.35); } }
+  .sq.crk.k1::before { background-color: rgba(0,0,0,0.04); box-shadow: inset 0 0 6px rgba(0,0,0,0.15); }
+  .sq.crk.k2::before { background-color: rgba(0,0,0,0.1); box-shadow: inset 0 0 9px rgba(0,0,0,0.3); }
+  .sq.crk.k3::before { background-color: rgba(0,0,0,0.18); box-shadow: inset 0 0 12px rgba(0,0,0,0.45); }
+  .sq.crk.k4::before { background-color: rgba(0,0,0,0.28); box-shadow: inset 0 0 15px rgba(0,0,0,0.6); }
+  .sq.crk.k5::before { background-color: rgba(0,0,0,0.38); box-shadow: inset 0 0 18px rgba(0,0,0,0.75); }
   .sq.crk.k5 { animation: crkShiver 0.35s linear infinite; }
   @keyframes crkShiver { 25% { transform: translate(0.5px,-0.5px); } 75% { transform: translate(-0.5px,0.5px); } }
   .fallShard { position: absolute; z-index: 7; pointer-events: none; background-size: 100% 100%;
@@ -3569,12 +3568,12 @@ if (typeof document !== "undefined") {
           for (var q = 0; q < (k === 4 ? 2 : 5); q++) {
             var g2 = segs[(CR() * n) | 0], cx = g2[2], cy = g2[3], rr = 3 + CR() * (k === 4 ? 4 : 7), pts = [];
             for (var a = 0; a < 5; a++) { var an = a / 5 * Math.PI * 2 + CR() * 0.8, rad = rr * (0.6 + CR() * 0.6); pts.push((cx + Math.cos(an) * rad).toFixed(1) + "," + (cy + Math.sin(an) * rad).toFixed(1)); }
-            chips += "<polygon points='" + pts.join(" ") + "' fill='#1c0b05' stroke='" + (k === 5 ? "#ff6a20" : "#c2361a") + "' stroke-width='1.2'/>";
+            chips += "<polygon points='" + pts.join(" ") + "' fill='#000' stroke='rgba(255,245,225,0.35)' stroke-width='0.8'/>";
           }
         }
         var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>" + chips +
-          "<g stroke='#1c0b05' stroke-linecap='round' opacity='0.85'>" + d + "</g>" +
-          (glow ? "<g stroke='" + ["", "", "#c2361a", "#ff4a1a", "#ff7a2a"][k - 1] + "' stroke-linecap='round'>" + glow + "</g>" : "") + "</svg>";
+          "<g stroke='rgba(255,245,225,0.35)' stroke-linecap='round' transform='translate(0.8 0.8)'>" + d + "</g><g stroke='#140c08' stroke-linecap='round'>" + d + "</g>" +
+          (glow ? "<g stroke='#000' stroke-linecap='round'>" + glow + "</g>" : "") + "</svg>";
         css += ".sq.crk.k" + k + ".cv" + v + "::before{background-image:url(\"data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, "%27") + "\")}";
       }
     }

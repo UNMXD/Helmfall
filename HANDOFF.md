@@ -135,3 +135,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Doomed squares (outer ring + new corners + center before the pyre) no longer get hatched stripes. crackCls(left) gives .crk .k1–.k5 (stage by moves left) .cv0–3 (4 crack patterns, built as SVG data URIs in buildCracks()).
 - Stage 1 is a hairline; each move the cracks spread, widen, start glowing red (k3+), chip out (k4+), the square reddens and pulses; k5 shivers.
 - At the collapse each tile breaks into 4 shards (.fallShard, clip-path) that keep the cracks and tumble away.
+
+- (same day) No red on the cracks: red is the Pinned outline. Cracks are black with pale broken edges; squares darken toward black (the void) stage by stage instead of reddening.
