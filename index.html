@@ -725,7 +725,7 @@
       <li>The corner gaps are drops: nothing can step in, but pushed pieces fall in.</li>
       <li>The <b>center square is a burning pyre</b> from the start. Nothing can step in; anything pushed in burns. Gargoyles can jump over it, or Sacrifice themselves into it and drag an enemy in.</li>
       <li><b>Right after White's 20th move</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. They're striped, with a growing rumble, for the 5 moves before.</li>
-      <li>If both Empresses fall together, whoever moved last loses.</li>
+      <li>If both Empresses fall together in the collapse, it's a draw.</li>
       <li>Burn the enemy Empress, or push her off an edge, to win.</li>
     </ul>
     <h3 class="ht">Trapped</h3>
@@ -2826,16 +2826,14 @@ if (typeof document !== "undefined") {
       var qw = cr.fallen.some(function (f) { return f.type === "queen" && f.color === "w"; });
       var qb = cr.fallen.some(function (f) { return f.type === "queen" && f.color === "b"; });
       if (qw && qb) {
-        /* Both fell together: the player who just moved had the last
-           chance to save theirs, so they lose. */
+        /* Both fell together: a draw. */
         gameOver = true;
-        recordFalls(moverPiece, move, moveFallen, false, cr.fallen); countGame(opponent(turn));
+        recordFalls(moverPiece, move, moveFallen, false, cr.fallen); countGame(null);
         coDelayNext = fxDelay(fx); setTimeout(function () { coDelayNext = 0; }, 0);
-        callout("queen", "Ruin!", "The tower takes them both. The one who moved last loses.");
+        callout("queen", "Ruin!", "The tower takes them both. A draw.");
         playSound(move, true, true, true, moverType);
-        render(colorName(opponent(turn)) + " wins",
-          "Both Empresses fell with the edge; " + colorName(turn) +
-          " moved last and loses. Tap restart to play again.");
+        render("Draw",
+          "Both Empresses fell with the edge. Neither side wins. Tap restart to play again.");
         return;
       }
     }

@@ -111,3 +111,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Reverted to the original piece icons (flat and pixel concepts both dropped; pipeline kept in art/).
 - Callouts restyled after Darkest Dungeon: embedded Grenze font (OFL), event-colored lettering with a heavy dark outline, slam then drift up, board jolts on the hit (not on Cornered). Points popups use the same font.
 - Callout titles use epic-fantasy gradients (bright top to deep bottom) with a colored glow; fall words are Fallen!/Forsaken!/Unmade!
+- Both Empresses falling together in the collapse is now a draw (was: mover loses). Callout Ruin!. Note: engine winnerOf still returns w if both gone (AI-search only, extremely rare).
