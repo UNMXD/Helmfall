@@ -2155,8 +2155,8 @@ if (typeof document !== "undefined") {
     if (move.kind === "sacrifice" && fallen) {
       callout("sac", "Sacrificed!", "The Gargoyle drags " + whose(fallen).replace(/^Your/, "your").replace(/^Their/, "their") + " into the dark."); return;
     }
-    if (fallen && burned) { callout("burn", pick(["Devoured!", "Burned!"]), whose(fallen) + " burns. The flames are hungry."); return; }
-    if (fallen) { callout("fall", pick(["Fallen!", "Forsaken!", "Unmade!"]), whose(fallen) + " falls from the tower."); return; }
+    if (fallen && burned) { callout("burn", "Devoured!", whose(fallen) + " burns. The flames are hungry."); return; }
+    if (fallen) { callout("fall", "Forsaken!", whose(fallen) + " falls from the tower."); return; }
     var after = stoneSet(board), fresh = [];
     Object.keys(after).forEach(function (k) { if (!stonesBefore[k] && hitsMe(after[k])) { fresh.push(after[k]); } });
     if (fresh.length) {
