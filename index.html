@@ -349,6 +349,7 @@
   .sq.corner .coord, .sq.gone .coord { color: #9a9a9a; }
   .sq.selected { box-shadow: inset 0 0 0 3px #000; }
   .piece { position: absolute; inset: 1%; pointer-events: none; }
+  .piece svg { overflow: visible; } /* floating pieces never get their tops cut off */
   /* Choice pop-up: icon buttons, one square each, floating over the
      board right beside the tapped square. Absolute, so it never moves
      the board. Arrows point the way the piece will go. */
@@ -866,7 +867,7 @@
     <h3 class="ht">The pyre and the crumbling tower</h3>
     <ul class="htips">
       <li>The corner gaps are drops: nothing can step in, but pushed pieces fall in.</li>
-      <li><b>Right after White's 20th move</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. A glowing line marks them, getting hotter for the moves before. Then the board zooms in and each side has 5 minutes on the clock, plus 3 seconds for every move.</li>
+      <li><b>After each side has made 20 moves</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. A glowing line marks them, getting hotter for the moves before. Then the board zooms in and each side has 5 minutes on the clock, plus 3 seconds for every move.</li>
       <li>At the collapse the <b>Spyre ignites</b>: the center square becomes a pillar of violet fire. Nothing can step in; anything pushed in burns. Gargoyles can jump over it, or Sacrifice themselves into it and drag an enemy in.</li>
       <li><b>Throwing the enemy Empress into the Spyre is the true victory</b>: 1,500 points, triple an edge kill (500).</li>
       <li>If both Empresses fall together in the collapse, it's a draw.</li>
@@ -906,7 +907,7 @@ var GUARD_LINE = ["gargoyle","archer","spear","highguard","wall","highguard","sp
    each) the outer ring falls away, 9x9 -> 7x7 -> 5x5 -> 3x3. RING is how many rings are gone (0 or 1);
    every rule below reads the board through inside/isCorner/edgeDist,
    so the whole game shrinks to 7x7 with new blocked corners. */
-var RING = 0, CRUMBLE_EVERY = 39, MAX_RING = 1; /* one collapse, right after White's 20th move; the pyre burns from the start */
+var RING = 0, CRUMBLE_EVERY = 40, MAX_RING = 1; /* one collapse, right after Black's 20th move: both sides get 20 moves */
 /* Half-moves left until the next ring falls (Infinity once 3x3). */
 function crumbleLeft(ply) {
   if (RING >= MAX_RING) { return Infinity; }
@@ -921,7 +922,7 @@ function inside(r, c) {
    (the corners are open drops; nothing can step into them). */
 function drop(r, c) { return !inside(r, c) || isCorner(r, c); }
 /* The pyre lights in the center after move 30 (half-move 60). */
-var PYRE_AT = 39, PYRE_LIT = false; /* the pyre bursts alight with the collapse, after White's 20th move */
+var PYRE_AT = 40, PYRE_LIT = false; /* the Spyre bursts alight with the collapse, after Black's 20th move */
 function isCorner(r, c) {
   /* Once the pyre is lit, the center square is a drop too. */
   if (PYRE_LIT && r === 4 && c === 4) { return true; }

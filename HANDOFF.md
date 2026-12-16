@@ -172,3 +172,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Fix: any piece standing in the center after the Spyre ignites is destroyed after the next move (pyre block now runs on every move from PYRE_AT, not only once). It counts as that move's kill (scores, Devoured!, Empress = win).
 - Death in the Spyre: piece flares violet, stretches up and dissolves (.fxGhost.dissolving), violet wisps rise (spyreWisps, wisp particles), pillar surges, airy whoosh + rising chime. Skull/flames removed. Devoured! callout now violet; wording says Spyre.
 - Brute shoves 1 or a row of 2 (was 3).
+
+## Even collapse + unclipped floaters (2026-12-16)
+- Collapse and Spyre ignition now after Black's 20th move (CRUMBLE_EVERY = PYRE_AT = 40), so both sides get 20 moves first. Sims use rsim13s.js (pyre at p===40). 100 games: W 53 / B 45 / D 2, ~48 moves each.
+- .piece svg { overflow: visible } so floating Wraiths/Gargoyles are not cut off at the top.
