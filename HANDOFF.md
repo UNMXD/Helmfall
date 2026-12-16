@@ -167,3 +167,8 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - introTheme(): END_THEME decoded, reversed once (introBuf) and played (gain 0.8, 0.6 s fade-in) when a game starts from a tap (reset() with navigator.userActivation.isActive), so not on page load or remote resets. stopIntro() fades it out on the next reset or when the end theme starts. ~18 s.
 - Intro now runs through its own 6.5 s cathedral reverb (introHall convolver: 0.6 dry, 0.9 wet). Peak ~0.75.
 - Recall changed: every Templar may Recall once per game (no last-Templar requirement). Pinned/petrified Templars cannot (they have no moves). Sim 100 games: W 54 / B 46 / D 0, ~55 moves each, 48 recalls.
+
+## Spyre consumes + Brute 2 (2026-12-16)
+- Fix: any piece standing in the center after the Spyre ignites is destroyed after the next move (pyre block now runs on every move from PYRE_AT, not only once). It counts as that move's kill (scores, Devoured!, Empress = win).
+- Death in the Spyre: piece flares violet, stretches up and dissolves (.fxGhost.dissolving), violet wisps rise (spyreWisps, wisp particles), pillar surges, airy whoosh + rising chime. Skull/flames removed. Devoured! callout now violet; wording says Spyre.
+- Brute shoves 1 or a row of 2 (was 3).
