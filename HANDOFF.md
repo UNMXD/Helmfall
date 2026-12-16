@@ -231,3 +231,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Vanguard icon: helm that rises into a leaf-shaped spearhead (socket collar, T visor, pale eyes).
 - Empress: center ring replaced by a cut diamond gem (.gem, pulses brighter); strong pulsing aura via --qglow: Light = gold (#ffc531 gem), Dark = violet (#d58cff gem).
 - Empress gem: emerald on the Light crown, violet on the Dark, with a pulsing radial flare (.piece.queen::after, gemFlare). Auras use fixed-color keyframes (queenGlow gold, queenGlowB violet) instead of CSS variables so they also animate on iOS.
+
+## Last walk + How to play redesign (2026-12-16)
+- Last walk into the Spyre when an army has no pieces left that can push an Empress; "The Spyre feeds..." for every Spyre death.
+- How to play redesigned: dark red sheet, two win cards (edge / Spyre glow), 3 numbered steps, color-coded tap-to-open cards, board-colored piece diagrams. No pyre/fire/hole wording.
