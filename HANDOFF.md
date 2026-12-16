@@ -302,3 +302,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Callout timing: slam, hold, float (2026-12-16)
 - Old coShake on the text removed (it was still winning over the override). Callouts: slam in 0.15 s, hold still ~0.4 s, then float up ~110px while fading; 1.45 s total.
+
+## Gargoyle callout: Taken! (2026-12-16)
+- The Gargoyle's last stand now flashes "Taken!" (points pop-up "TAKEN"). The move is still called Last stand on its button and in How to play.

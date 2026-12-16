@@ -2751,7 +2751,7 @@ if (typeof document !== "undefined") {
     var c = mover.color;
     if (fallen && fallen.color !== c) {
       var base = (PTS[fallen.type] || 30) * (burned ? 3 : 1);
-      var lab = fallen.type === "queen" ? (burned ? "EMPRESS \u00b7 SPYRE \u00d73" : "EMPRESS") : move.kind === "sacrifice" ? "LAST STAND" : burned ? "SPYRE \u00d73" : "";
+      var lab = fallen.type === "queen" ? (burned ? "EMPRESS \u00b7 SPYRE \u00d73" : "EMPRESS") : move.kind === "sacrifice" ? "TAKEN" : burned ? "SPYRE \u00d73" : "";
       addPts(c, base + (move.kind === "sacrifice" ? PTS_SAC : 0), lab, delay);
       return;
     }
@@ -2902,7 +2902,7 @@ if (typeof document !== "undefined") {
     var sm = fallen && !hitsMe(fallen);
     if (move.recall && !fallen) { lightColumn(move.fromR, move.fromC); lightColumn(move.toR, move.toC); callout("recall", "Recalled!", "", !hitsMe(mover)); return; }
     if (move.kind === "sacrifice" && fallen) {
-      callout("sac", "Last stand!", "The Gargoyle takes " + whose(fallen).replace(/^Your/, "your").replace(/^Their/, "their") + " down with him.", sm); return;
+      callout("sac", "Taken!", "The Gargoyle takes " + whose(fallen).replace(/^Your/, "your").replace(/^Their/, "their") + " down with him.", sm); return;
     }
     if (fallen && burned) { callout("burn", "Into the Spyre!", whose(fallen) + " fades into the Spyre.", sm); return; }
     if (fallen) { callout("fall", "Forsaken!", whose(fallen) + " falls from the tower.", sm); return; }
