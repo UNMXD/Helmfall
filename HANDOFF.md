@@ -235,3 +235,9 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 ## Last walk + How to play redesign (2026-12-16)
 - Last walk into the Spyre when an army has no pieces left that can push an Empress; "The Spyre feeds..." for every Spyre death.
 - How to play redesigned: dark red sheet, two win cards (edge / Spyre glow), 3 numbered steps, color-coded tap-to-open cards, board-colored piece diagrams. No pyre/fire/hole wording.
+
+## Stone petrify, tan board, Ravens (2026-12-16)
+- Petrified pieces turn to stone (pale marble for Light, dark basalt for Dark) via #stoneTex filter; no outline.
+- Pin outline thinner (1.8px).
+- Board back to classic tan (#f0d9b5 / #b58863).
+- Vanguard renamed Raven (still a spear knight; internal type infantry).
