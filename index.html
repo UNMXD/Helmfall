@@ -993,7 +993,8 @@
     <h3 class="ht">The pyre and the crumbling tower</h3>
     <ul class="htips">
       <li>The corner gaps are drops: nothing can step in, but pushed pieces fall in.</li>
-      <li><b>After each side has made 20 moves</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. A glowing line marks them, getting hotter for the moves before. Then the board zooms in and each side has 5 minutes on the clock, plus 3 seconds for every move.</li>
+      <li><b>After each side has made 20 moves</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. A glowing line marks them, getting hotter for the moves before. Then the board zooms in and the clocks reset to 5 minutes each, plus 3 seconds for every move.</li>
+      <li><b>Clock:</b> each side has 10 minutes for the first 20 moves. Run out of time and you lose.</li>
       <li>At the collapse the <b>Spyre ignites</b>: the center square becomes a pillar of violet fire. Nothing can step in; anything pushed in burns. Gargoyles can jump over it, or Sacrifice themselves into it and drag an enemy in.</li>
       <li><b>Throwing the enemy Empress into the Spyre is the true victory</b>: 1,500 points, triple an edge kill (500).</li>
       <li>If both Empresses fall together in the collapse, it's a draw.</li>
@@ -2203,7 +2204,9 @@ if (typeof document !== "undefined") {
   var CLOCK_STEPS = [0, 3, 5, 10];
   var clockMins = 0, clocks = { w: 0, b: 0 }, clockLast = 0, clockOver = false;
   /* After the collapse each side gets 5 minutes, clock or no clock. */
-  var END_CLOCK_MIN = 5, END_CLOCK_INC = 3000, endClock = false, clockHoldUntil = 0;
+  /* Built-in clock: 10 minutes each for the first 20 moves, then 5 minutes
+     each (+3 s a move) from the collapse. */
+  var START_CLOCK_MIN = 10, END_CLOCK_MIN = 5, END_CLOCK_INC = 3000, endClock = false, clockHoldUntil = 0;
   function startEndClock(holdMs) {
     if (clockMins) { return; }
     endClock = true;
@@ -2217,8 +2220,9 @@ if (typeof document !== "undefined") {
     return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2);
   }
   function resetClock() {
-    endClock = false;
-    clocks = { w: clockMins * 60000, b: clockMins * 60000 };
+    endClock = !clockMins;
+    clocks = clockMins ? { w: clockMins * 60000, b: clockMins * 60000 } : { w: START_CLOCK_MIN * 60000, b: START_CLOCK_MIN * 60000 };
+    clockHoldUntil = 0;
     clockLast = Date.now(); clockOver = false;
   }
   function clockRunning() {
@@ -2226,7 +2230,6 @@ if (typeof document !== "undefined") {
   }
   function tickClock() {
     var now = Date.now();
-    if (endClock && (viewIndex === null ? ply : live.ply) < CRUMBLE_EVERY) { endClock = false; }
     if (now < clockHoldUntil) { clockLast = now; return; }
     if (clockRunning() && liveTurnPly() ) {
       clocks[turn] -= now - clockLast;
@@ -3400,7 +3403,7 @@ if (typeof document !== "undefined") {
       (botTurnNow() ? "Computer is thinking." : remoteTurnNow() ? "Waiting for " + passNames[turn] + "..." :
         "Tap a " + colorName(turn) + " piece.") + fell);
     /* Endgame clock: +3 seconds for every move made. */
-    if (endClock && !gameOver && Date.now() >= clockHoldUntil) { clocks[opponent(turn)] += END_CLOCK_INC; }
+    if (endClock && ply > CRUMBLE_EVERY && !gameOver && Date.now() >= clockHoldUntil) { clocks[opponent(turn)] += END_CLOCK_INC; }
     clockLast = Date.now();
     scheduleBot();
   }
