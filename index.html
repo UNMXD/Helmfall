@@ -29,15 +29,40 @@
   /* Doomed squares crack open and redden before the collapse. */
   .sq.crk::before { content: ""; position: absolute; inset: 0; pointer-events: none;
     background-size: 100% 100%; transition: box-shadow 0.8s, background-color 0.8s; }
-  .sq.crk.k1::before { background-color: rgba(0,0,0,0.04); box-shadow: inset 0 0 6px rgba(0,0,0,0.15); }
-  .sq.crk.k2::before { background-color: rgba(0,0,0,0.1); box-shadow: inset 0 0 9px rgba(0,0,0,0.3); }
-  .sq.crk.k3::before { background-color: rgba(0,0,0,0.18); box-shadow: inset 0 0 12px rgba(0,0,0,0.45); }
-  .sq.crk.k4::before { background-color: rgba(0,0,0,0.28); box-shadow: inset 0 0 15px rgba(0,0,0,0.6); }
-  .sq.crk.k5::before { background-color: rgba(0,0,0,0.38); box-shadow: inset 0 0 18px rgba(0,0,0,0.75); }
-  .sq.crk.k5 { animation: crkShiver 0.35s linear infinite; }
-  @keyframes crkShiver { 25% { transform: translate(0.5px,-0.5px); } 75% { transform: translate(-0.5px,0.5px); } }
-  .fallShard { position: absolute; z-index: 7; pointer-events: none; background-size: 100% 100%;
+  .fallShard { position: absolute; z-index: 5; pointer-events: none; background-size: 100% 100%;
     animation: tileFall 0.95s cubic-bezier(.55,0,1,.45) both; }
+  /* The glowing line around the doomed edge, and the light trail. */
+  svg.edgeLine { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; overflow: visible; }
+  svg.edgeLine path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  /* Heats up move by move: deep violet, then neon violet, magenta, white-hot.
+     Sparks crawl along it and it flickers like it's alive. */
+  svg.edgeLine .halo { filter: url(#egBlur); }
+  svg.edgeLine .spark { stroke-dasharray: 0.4 6.6; animation: egCrawl 3s linear infinite; }
+  svg.edgeLine .spark.s2 { stroke-dasharray: 0.3 9.7; animation: egCrawl 4.2s linear infinite reverse; }
+  @keyframes egCrawl { to { stroke-dashoffset: -100; } }
+  svg.edgeLine.g1 .halo { stroke: #5b1fa0; stroke-width: 0.12; opacity: 0.45; }
+  svg.edgeLine.g1 .core { stroke: #4a1785; stroke-width: 0.03; }
+  svg.edgeLine.g2 .halo { stroke: #7a2fe0; stroke-width: 0.15; opacity: 0.55; }
+  svg.edgeLine.g2 .core { stroke: #7d34e8; stroke-width: 0.035; }
+  svg.edgeLine.g2 .spark { stroke: #b98aff; stroke-width: 0.05; }
+  svg.edgeLine.g3 .halo { stroke: #9a40ff; stroke-width: 0.18; opacity: 0.65; animation: egFlick 2.2s infinite; }
+  svg.edgeLine.g3 .core { stroke: #b070ff; stroke-width: 0.045; }
+  svg.edgeLine.g3 .spark { stroke: #e6d2ff; stroke-width: 0.07; }
+  svg.edgeLine.g4 .halo { stroke: #c64dff; stroke-width: 0.22; opacity: 0.8; animation: egFlick 1.3s infinite; }
+  svg.edgeLine.g4 .core { stroke: #f09cff; stroke-width: 0.055; }
+  svg.edgeLine.g4 .spark { stroke: #fff; stroke-width: 0.09; animation-duration: 1.8s; }
+  svg.edgeLine.g5 .halo { stroke: #e58cff; stroke-width: 0.28; opacity: 0.95; animation: egFlick 0.5s infinite; }
+  svg.edgeLine.g5 .core { stroke: #fff; stroke-width: 0.07; }
+  svg.edgeLine.g5 .spark { stroke: #fff; stroke-width: 0.12; animation-duration: 0.9s; }
+  svg.edgeLine.g5 .spark.s2 { animation-duration: 1.2s; }
+  @keyframes egFlick { 0%,100% { opacity: 1; } 20% { opacity: 0.55; } 23% { opacity: 0.9; } 60% { opacity: 0.7; } 63% { opacity: 1; } }
+  svg.edgeLine.trail { z-index: 8; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px rgba(220,160,255,1)); }
+  svg.edgeLine.trail .base { stroke: #f1e2ff; stroke-width: 0.06; opacity: 0.8; }
+  svg.edgeLine.trail .run { stroke: #fff; stroke-width: 0.16; stroke-dasharray: 22 78; stroke-dashoffset: 100; animation: edgeRun 0.7s linear forwards; }
+  @keyframes edgeRun { to { stroke-dashoffset: -100; } }
+  svg.edgeLine.trail.burst .base { stroke: #fff; stroke-width: 0.2; transition: stroke-width 0.12s; }
+  svg.edgeLine.trail.burst { animation: edgeOut 0.5s ease-out forwards; }
+  @keyframes edgeOut { 0% { opacity: 1; } 100% { opacity: 0; } }
   /* The collapse: edge tiles break off and drop away; the board heaves. */
   .fallTile { position: absolute; z-index: 7; pointer-events: none; animation: tileFall 0.85s cubic-bezier(.55,0,1,.45) both; }
   @keyframes tileFall { 0% { transform: translate(0,0) rotate(0) scale(1); opacity: 1; filter: brightness(0.8); }
@@ -521,7 +546,13 @@
   #howtoPanel { z-index: 60; }
   /* Pass and play: the board turns to face whoever is moving. Pieces,
      letters and pop-up icons are turned back upright. */
-  #board { transition: transform 0.45s ease; }
+  #board { transition: transform 0.45s ease, scale 0.5s cubic-bezier(.7,0,.3,1), clip-path 0.42s cubic-bezier(.7,0,1,1); }
+  #board.zoomSlam { animation: zoomSlam 0.62s cubic-bezier(.7,0,.3,1) both; }
+  @keyframes zoomSlam { 0% { scale: 1; } 62% { scale: calc(var(--z) * 1.09); } 80% { scale: calc(var(--z) * 0.97); } 100% { scale: var(--z); } }
+  #zoomWave { position: fixed; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none; z-index: 23; opacity: 0;
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 0 30px 10px rgba(200,150,255,0.7); }
+  #zoomWave.go { animation: zoomWave 0.7s ease-out forwards; }
+  @keyframes zoomWave { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(80); opacity: 0; } }
   #board.noflipanim { transition: none !important; }
   #board.flipped { transform: rotate(180deg); }
   #board.flipped .piece svg, #board.flipped #choice svg { transform: rotate(180deg); }
@@ -1851,7 +1882,7 @@ if (typeof document !== "undefined") {
       if (online && online.ready && col === online.myColor) { name += " (you)"; }
       if (col === myColor() && keepsRecord()) { name += " \u00b7 Lv " + levelOf(xpTotal()); }
       if (score[col]) { name += " \u00b7 " + score[col] + " pts"; }
-      var clk = clockMins && !setupMode ? fmtClock(clocks[col]) : "";
+      var clk = clockOn() && !setupMode ? fmtClock(clocks[col]) : "";
       var active = !setupMode && !gameOver && turn === col;
       var key = fallenHtml + "|" + name + "|" + clk + "|" + active;
       if (barCache[col] === key) { return; }
@@ -1969,20 +2000,32 @@ if (typeof document !== "undefined") {
      White's first move on. Running out loses. Off by default. */
   var CLOCK_STEPS = [0, 3, 5, 10];
   var clockMins = 0, clocks = { w: 0, b: 0 }, clockLast = 0, clockOver = false;
+  /* After the collapse each side gets 5 minutes, clock or no clock. */
+  var END_CLOCK_MIN = 5, endClock = false, clockHoldUntil = 0;
+  function startEndClock(holdMs) {
+    if (clockMins) { return; }
+    endClock = true;
+    clocks = { w: END_CLOCK_MIN * 60000, b: END_CLOCK_MIN * 60000 };
+    clockHoldUntil = Date.now() + holdMs; clockLast = Date.now(); clockOver = false;
+  }
+  function clockOn() { return !!(clockMins || endClock); }
   function fmtClock(ms) {
     ms = Math.max(0, ms);
     var sec = Math.ceil(ms / 1000);
     return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2);
   }
   function resetClock() {
+    endClock = false;
     clocks = { w: clockMins * 60000, b: clockMins * 60000 };
     clockLast = Date.now(); clockOver = false;
   }
   function clockRunning() {
-    return clockMins && !gameOver && !setupMode && !clockOver;
+    return clockOn() && !gameOver && !setupMode && !clockOver;
   }
   function tickClock() {
     var now = Date.now();
+    if (endClock && (viewIndex === null ? ply : live.ply) < CRUMBLE_EVERY) { endClock = false; }
+    if (now < clockHoldUntil) { clockLast = now; return; }
     if (clockRunning() && liveTurnPly() ) {
       clocks[turn] -= now - clockLast;
       if (clocks[turn] <= 0) {
@@ -2732,6 +2775,8 @@ if (typeof document !== "undefined") {
   }
   function render(status, hint) {
     renderDoom();
+    renderEdgeGlow();
+    applyZoom();
     PYRE_LIT = ply >= PYRE_AT;
     /* The volcano: one overlay over the center square that spills onto the
        squares around it, with embers rising out of it. */
@@ -2988,12 +3033,13 @@ if (typeof document !== "undefined") {
       for (var cr0 = 0; cr0 < 9; cr0++) {
         for (var cc0 = 0; cc0 < 9; cc0++) {
           if (board[cr0][cc0] && (!inside(cr0, cc0) || isCorner(cr0, cc0))) {
-            fx.falls.push({ r: cr0, c: cc0, p: board[cr0][cc0], dr: 0, dc: 0, delay: 350,
+            fx.falls.push({ r: cr0, c: cc0, p: board[cr0][cc0], dr: 0, dc: 0, delay: 350 + TRAIL_MS,
               burn: false });
           }
         }
       }
       RING--; var oldTiles = tilesNow(); RING++;
+      startEndClock(TRAIL_MS + 1900);
       cr = crumble(board);
       board = cr.board;
       collapseFx(oldTiles);
@@ -3577,8 +3623,83 @@ if (typeof document !== "undefined") {
         css += ".sq.crk.k" + k + ".cv" + v + "::before{background-image:url(\"data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, "%27") + "\")}";
       }
     }
-    var el = document.createElement("style"); el.textContent = css; document.head.appendChild(el);
+    /* (cracks no longer drawn on the squares: they hid the pieces) */
   })();
+
+  /* ---- The doomed edge glows: a line around it burns from deep purple
+     to white-hot neon over the last moves; at the collapse a white light
+     races around the whole shape, then it all falls. ---- */
+  var TRAIL_MS = 800, zoomAt = 0;
+  /* After the collapse the board zooms in so the new edges fill the screen. */
+  function applyZoom() {
+    var z = RING > 0 && Date.now() >= zoomAt ? 9 / (9 - 2 * RING) : 1;
+    var inset = RING > 0 && Date.now() >= zoomAt ? (100 * RING / 9).toFixed(3) + "%" : "0%";
+    var was = boardEl.style.scale ? Number(boardEl.style.scale) : 1;
+    boardEl.style.scale = z === 1 ? "" : String(z);
+    boardEl.style.clipPath = z === 1 ? "" : "inset(" + inset + ")";
+    if (z > was + 0.01 && !reduceMotion) { zoomSlam(z); }
+  }
+  /* The zoom lands like a hammer: punch in past the mark, bounce back,
+     the ground jolts, a shockwave and a deep boom. */
+  function zoomSlam(z) {
+    boardEl.style.setProperty("--z", z);
+    boardEl.classList.remove("zoomSlam"); void boardEl.offsetWidth; boardEl.classList.add("zoomSlam");
+    setTimeout(function () {
+      boardEl.classList.remove("zoomSlam");
+      boardEl.classList.remove("quake", "bigquake"); void boardEl.offsetWidth; boardEl.classList.add("bigquake");
+      setTimeout(function () { boardEl.classList.remove("bigquake"); }, 950);
+      var w = document.getElementById("zoomWave");
+      if (!w) { w = document.createElement("div"); w.id = "zoomWave"; document.body.appendChild(w); }
+      var b = boardEl.getBoundingClientRect();
+      w.style.left = (b.left + b.width / 2) + "px"; w.style.top = (b.top + b.height / 2) + "px";
+      w.classList.remove("go"); void w.offsetWidth; w.classList.add("go");
+      if (navigator.vibrate) { try { navigator.vibrate([60, 30, 90]); } catch (e) {} }
+      if (soundOn) { var Sx = sfxCtx(); if (Sx) { var t0 = Sx.ctx.currentTime + 0.01;
+        tone(Sx, t0, "sine", 90, 30, 1.2, 1, 1, 0.3, 0.7); tone(Sx, t0, "triangle", 55, 35, 0.9, 0.6, 1, 0.3, 0.5);
+        hiss(Sx, t0, 0.35, "lowpass", 1200, 150, 0.9, 0.5, 0.3, 0.4); } }
+    }, 420);
+  }
+  function ringPoly(a, b) {
+    return [[a + 1, a], [b - 1, a], [b - 1, a + 1], [b, a + 1], [b, b - 1], [b - 1, b - 1], [b - 1, b], [a + 1, b], [a + 1, b - 1], [a, b - 1], [a, a + 1], [a + 1, a + 1]];
+  }
+  function doomPaths() {
+    var R = RING, out = [ringPoly(R, 9 - R), ringPoly(R + 1, 8 - R)];
+    if (!PYRE_LIT && PYRE_AT === CRUMBLE_EVERY * (R + 1)) { out.push([[4, 4], [5, 4], [5, 5], [4, 5]]); }
+    return out.map(function (pts) { return "M" + pts.map(function (q) { return q[0] + " " + q[1]; }).join(" L") + " Z"; });
+  }
+  function edgeSvg(id) {
+    var el = document.getElementById(id);
+    if (!el) {
+      el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      el.id = id; el.setAttribute("viewBox", "0 0 9 9"); el.setAttribute("class", "edgeLine");
+      boardEl.appendChild(el);
+    }
+    return el;
+  }
+  function renderEdgeGlow() {
+    var left = crumbleLeft(ply), on = RING < MAX_RING && !setupMode && left > 0 && left <= 10;
+    var el = document.getElementById("edgeGlow");
+    if (!on) { if (el) { el.remove(); } return; }
+    el = edgeSvg("edgeGlow");
+    var stage = Math.max(1, Math.min(5, Math.ceil((11 - left) / 2))), key = stage + ":" + RING + ":" + PYRE_LIT;
+    if (el.getAttribute("data-k") === key) { return; }
+    el.setAttribute("data-k", key);
+    el.setAttribute("class", "edgeLine g" + stage);
+    el.innerHTML = "<defs><filter id='egBlur' x='-20%' y='-20%' width='140%' height='140%'><feGaussianBlur stdDeviation='0.07'/></filter></defs>" +
+      doomPaths().map(function (d) {
+        return "<path class='halo' d='" + d + "'/><path class='core' d='" + d + "'/>" +
+          (stage >= 2 ? "<path class='spark' pathLength='100' d='" + d + "'/><path class='spark s2' pathLength='100' d='" + d + "'/>" : "");
+      }).join("");
+  }
+  function edgeTrail() {
+    var old = document.getElementById("edgeGlow"); if (old) { old.remove(); }
+    var el = edgeSvg("edgeTrail");
+    el.setAttribute("class", "edgeLine trail");
+    RING--; var ds = doomPaths(); RING++;
+    el.innerHTML = ds.map(function (d) { return "<path class='base' d='" + d + "'/><path class='run' pathLength='100' d='" + d + "'/>"; }).join("");
+    setTimeout(function () { el.classList.add("burst"); }, TRAIL_MS - 120);
+    setTimeout(function () { el.remove(); }, TRAIL_MS + 500);
+  }
   /* ---- The collapse and the pyre igniting ---- */
   var pyreRevealAt = 0;
   function tilesNow() {
@@ -3594,7 +3715,7 @@ if (typeof document !== "undefined") {
     g.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
     for (var i = fxParts.length - 1; i >= 0; i--) {
       var p = fxParts[i];
-      if (p.wait > 0) { p.wait -= 16; continue; }
+      if (p.wait > 0) { if (!p.at) { p.at = performance.now() + p.wait; } if (performance.now() < p.at) { continue; } p.wait = 0; }
       p.x += p.vx; p.y += p.vy; p.r += p.grow; p.life -= p.fade;
       if (p.ember) { p.vy += 0.12; p.vx *= 0.98; } else { p.vx *= 0.97; p.vy *= 0.97; }
       if (p.life <= 0) { fxParts.splice(i, 1); continue; }
@@ -3624,8 +3745,13 @@ if (typeof document !== "undefined") {
     gone.forEach(function (t) { t.ang = Math.atan2(t.r - 4, t.c - 4); });
     gone.sort(function (a, b) { return a.ang - b.ang; });
     fxStart();
-    boardEl.classList.remove("quake", "bigquake"); void boardEl.offsetWidth; boardEl.classList.add("bigquake");
-    setTimeout(function () { boardEl.classList.remove("bigquake"); }, 950);
+    edgeTrail();
+    if (soundOn) { var Sz = sfxCtx(); if (Sz) { var tz = Sz.ctx.currentTime + 0.02;
+      tone(Sz, tz, "sawtooth", 220, 1760, TRAIL_MS / 1000, 0.12, 1, 0.3, 0.4); hiss(Sz, tz, TRAIL_MS / 1000, "highpass", 3000, 9000, 0.25, 0.3, 0.2, 0.3); } }
+    setTimeout(function () {
+      boardEl.classList.remove("quake", "bigquake"); void boardEl.offsetWidth; boardEl.classList.add("bigquake");
+      setTimeout(function () { boardEl.classList.remove("bigquake"); }, 950);
+    }, TRAIL_MS);
     gone.forEach(function (t, i) {
       /* Each tile breaks into shards along its cracks, and they tumble away. */
       var mx = 30 + Math.random() * 40, my = 30 + Math.random() * 40, ex = Math.random() * 100, ey = Math.random() * 100;
@@ -3644,25 +3770,27 @@ if (typeof document !== "undefined") {
         d.style.clipPath = poly;
         d.style.setProperty("--dx", ((t.c - 4) * 6 + (Math.random() - 0.5) * 40) + "%");
         d.style.setProperty("--rot", ((Math.random() - 0.5) * 140) + "deg");
-        d.style.animationDelay = (i * 22 + j * 45 + Math.random() * 40) + "ms";
+        d.style.animationDelay = (TRAIL_MS + i * 22 + j * 45 + Math.random() * 40) + "ms";
         boardEl.appendChild(d);
-        setTimeout(function () { d.remove(); }, 1500 + i * 22);
+        setTimeout(function () { d.remove(); }, TRAIL_MS + 1500 + i * 22);
       });
       var cxy = tileCenter(t.r, t.c);
-      for (var k = 0; k < 8; k++) {
-        var shade = Math.round(150 + Math.random() * 40);
-        fxParts.push({ wait: i * 22 + 80, x: cxy.x + (Math.random() - 0.5) * cxy.w, y: cxy.y + (Math.random() - 0.2) * cxy.w * 0.6,
+      for (var k = 0; k < 12; k++) {
+        var shade = Math.round(120 + Math.random() * 50);
+        fxParts.push({ wait: TRAIL_MS + i * 22 + 80, x: cxy.x + (Math.random() - 0.5) * cxy.w, y: cxy.y + (Math.random() - 0.2) * cxy.w * 0.6,
           vx: (Math.random() - 0.5) * 1.6, vy: -0.3 - Math.random() * 1.1, r: (1.5 + Math.random() * 3.5) * devicePixelRatio,
-          grow: 0.2 * devicePixelRatio, life: 1, fade: 0.014 + Math.random() * 0.014,
-          col: "rgb(" + (shade + 20) + "," + shade + "," + (shade - 30) + ")", a: 0.5 });
+          grow: 0.22 * devicePixelRatio, life: 1, fade: 0.008 + Math.random() * 0.008,
+          col: "rgb(" + (shade + 20) + "," + shade + "," + (shade - 30) + ")", a: 0.75 });
       }
     });
-    if (soundOn) { var Sx = sfxCtx(); if (Sx) { var t0 = Sx.ctx.currentTime + 0.02;
+    if (soundOn) { var Sx = sfxCtx(); if (Sx) { var t0 = Sx.ctx.currentTime + 0.02 + TRAIL_MS / 1000;
       tone(Sx, t0, "sine", 60, 28, 2.0, 0.9, 1, 0.3, 0.6); hiss(Sx, t0, 1.8, "lowpass", 600, 80, 0.7, 0.7, 0.3, 0.5);
       hiss(Sx, t0, 0.5, "bandpass", 1800, 400, 0.8, 0.4, 0.3, 0.3); } }
     /* Then, once the dust settles, the pyre bursts alight. */
-    pyreRevealAt = Date.now() + 1900;
-    setTimeout(igniteFx, 1900);
+    zoomAt = Date.now() + TRAIL_MS + 1000;
+    setTimeout(applyZoom, TRAIL_MS + 1000);
+    pyreRevealAt = Date.now() + TRAIL_MS + 1700;
+    setTimeout(igniteFx, TRAIL_MS + 1700);
   }
   function igniteFx() {
     render(statusEl.textContent, hintEl.textContent);
@@ -3984,7 +4112,7 @@ if (typeof document !== "undefined") {
     resetClock();
     render();
   });
-  setInterval(function () { if (clockMins) { tickClock(); if (!setupMode) { render(); } } }, 250);
+  setInterval(function () { if (clockOn()) { tickClock(); if (!setupMode) { render(); } } }, 250);
   document.getElementById("movesBtn").addEventListener("click", function () {
     movesPanelEl.hidden = !movesPanelEl.hidden;
     renderLog();

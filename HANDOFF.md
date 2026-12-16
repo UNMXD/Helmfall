@@ -137,3 +137,9 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - At the collapse each tile breaks into 4 shards (.fallShard, clip-path) that keep the cracks and tumble away.
 
 - (same day) No red on the cracks: red is the Pinned outline. Cracks are black with pale broken edges; squares darken toward black (the void) stage by stage instead of reddening.
+
+## Magic edge line, light trail, zoom slam, 5-minute endgame clock (2026-12-16)
+- Cracks removed (they hid pieces). renderEdgeGlow(): SVG #edgeGlow over the board outlines the doomed ring (outer + inner edge + center square): halo/core/sparks layers, .g1-.g5 heat from deep violet to white-hot neon with crawling sparks and flicker.
+- edgeTrail(): at the collapse a white light races around the whole shape (TRAIL_MS = 800), then the tiles shatter (shards wait TRAIL_MS), dust (time-based now), quake.
+- applyZoom(): after the collapse the board zooms (scale 9/7 + clip-path inset) so the new edge fills the width; zoomSlam(): overshoot punch, jolt, shockwave (#zoomWave), boom, vibrate. Zoom resets when RING is 0.
+- Endgame clock: from the collapse each side gets 5:00 (startEndClock, held until the pyre ignites); running out loses. Only when the optional Clock is off; turns off on reset or undo before the collapse.
