@@ -194,3 +194,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Title screen: Bobby's tower art (cropped above its painted buttons, WebP embedded) with slow zoom, pulsing beam, falling red leaves; gilded hex PLAY button (vs computer) and serif menu with gold dividers (Pass and play, Play online, Watch, How to play). Same button ids.
 - Title song fades out when a game starts (then the reversed intro plays); resumes on Main menu.
 - No more Empress-name question on first launch: a random name is assigned (still editable in Your army).
+- Title art now fills the space above the menu (height clamp(300px, 100svh - 330px, 620px), cover, anchored bottom so SPYRE stays whole) and fades in at the top, so no hard edge on tall phones.
