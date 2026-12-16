@@ -153,3 +153,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - After the pyre ignites, a violet callout (kind "spyre", holds 3.6 s): "Cast the Empress into the Spyre!" / "The war begins. 5 minutes each." Stinger warHorn(): war drums (dum . dum-DUM), a swelling dark D-minor horn chord, choir shimmer, cymbal wash, sub boom.
 
 - Endgame clock now 5:00 + 3 s per move (END_CLOCK_INC), added to the mover after each move once the clock is running. Rules text and the announcement subline updated.
+
+- Ascended sound: ascendHit() replaces the harp tune (angelic kept but unused): rising shimmer into one bright D-major chord with a bell, rings ~2.5 s.

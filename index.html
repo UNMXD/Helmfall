@@ -5233,6 +5233,22 @@ if (typeof document !== "undefined") {
     tone(S, t, "triangle", f * 2, f * 2, ring * 0.45, vol * 0.05, 0.7, 0.4, 0.6);
     tone(S, t, "sine", f * 3.01, f * 3.01, ring * 0.25, vol * 0.025, 0.6, 0.4, 0.6);
   }
+
+  /* Ascended: one sound, not a tune. A rising shimmer pulls in, then a
+     single bright chord blooms with a bell on top and rings out. */
+  function ascendHit(S, t) {
+    hiss(S, t, 0.45, "highpass", 1500, 9000, 0.6, 0.12, 0.5, 0.6);
+    var h = t + 0.42;
+    [293.66, 440, 587.33, 739.99, 880, 1174.66].forEach(function (f, i) {
+      var o = S.ctx.createOscillator(), g = S.ctx.createGain();
+      o.type = i < 2 ? "triangle" : "sine"; o.frequency.value = f; o.detune.value = (i % 2 ? 4 : -4);
+      g.gain.setValueAtTime(0.0001, h); g.gain.exponentialRampToValueAtTime(i < 2 ? 0.09 : 0.06, h + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, h + 2.4);
+      o.connect(g); send(S, g, 1, 0.5, 0.7); o.start(h); o.stop(h + 2.5);
+    });
+    [2349.3, 3523.9].forEach(function (f, i) { tone(S, h, "sine", f, f, 1.6, i ? 0.03 : 0.06, 1, 0.4, 0.6); });
+    tone(S, h, "sine", 146.83, 146.83, 1.4, 0.18, 1, 0.3, 0.4);
+  }
   function angelic(S, t) {
     var D5 = 587.3, notes = [
       [0.00, 587.3], [0.16, 740.0], [0.32, 880.0], [0.48, 830.6],
@@ -5300,7 +5316,7 @@ if (typeof document !== "undefined") {
     var S = sfxCtx(); if (!S) { return; }
     var t = S.ctx.currentTime + 0.02;
     if (kind === "cornered") { cornerDread(S, t); } else if (kind === "hitSmall") { smallHit(S, t); }
-    else if (kind === "level") { angelic(S, t); }
+    else if (kind === "level") { ascendHit(S, t); }
     else if (kind === "spyre") { warHorn(S, t); }
     else { doomHit(S, t); }
   }
