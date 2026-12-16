@@ -143,8 +143,11 @@
   #callout .co-in.spyre { animation: coIn 3.4s cubic-bezier(.2,.8,.3,1) forwards !important; }
   #callout .co-in.recall { animation-duration: 1.6s !important; }
   #callout .co-t { animation: none; filter: drop-shadow(0 4px 0 #140a06) drop-shadow(0 0 14px var(--glow, rgba(0,0,0,0.6))); -webkit-text-stroke: 2.5px #140a06; }
-  @keyframes coPop { 0% { opacity: 0; transform: scale(2.4); } 12% { opacity: 1; transform: scale(0.94); } 20% { transform: scale(1.03); }
-    28% { transform: scale(1) translateY(0); } 60% { opacity: 1; transform: translateY(-6px); } 100% { opacity: 0; transform: translateY(-46px) scale(0.96); } }
+  #callout .co-t { font-size: clamp(60px, 19vw, 104px) !important; }
+  #callout .co-t.long { font-size: clamp(42px, 12.5vw, 72px) !important; }
+  #callout .co-in.spyre .co-t { font-size: clamp(30px, 9vw, 48px) !important; }
+  @keyframes coPop { 0% { opacity: 0; transform: scale(1.8) translateY(0); } 14% { opacity: 1; transform: scale(1) translateY(0); }
+    100% { opacity: 0; transform: scale(1) translateY(-120px); } }
   /* Recall teleport: dissolve into a sliver of white light, then
      re-form from one on the other square. Fast, about half a second. */
   .fxGhost.beamOut .piece { animation: beamOut 0.26s ease-in forwards; }
@@ -2833,7 +2836,7 @@ if (typeof document !== "undefined") {
     /* Same size and same weight whoever it happens to. Only the sound for
        cornering THEIR Empress differs: a strike, not your own dread. */
     stinger(kind === "spyre" ? "spyre" : kind === "recall" ? "recall" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
-    if (kind !== "level" && (kind !== "queen" || title !== "Cornered!")) {
+    if (false) { /* big moments no longer shake the board */
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
     }

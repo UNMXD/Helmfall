@@ -296,3 +296,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 ## Pin vs petrify fix, faster callouts (2026-12-16)
 - A shot that pins a piece AND knocks it next to a Wraith now says Pinned! (it said Petrified!) and scores both.
 - Callouts a bit faster: ~0.95 s on screen.
+
+## Bigger floating callouts (2026-12-16)
+- Callout text much bigger (up to ~104px; longer words ~72px), slams in once with no wobble, floats ~120px up while fading. Board no longer shakes on callouts.
