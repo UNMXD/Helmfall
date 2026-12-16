@@ -106,3 +106,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Petrified look: ghost white fill, blue-gray lines, 3px outline in #8fe3c9 (the Petrified callout color), with an occasional scared shiver. Stone texture no longer used.
 - Petrified look simplified: pieces keep their own colors; just the mint outline (#8fe3c9, 3px) and the scared shiver.
 - Brute shoves a row of up to 3, Walls included (his own or the enemy's: he's the only piece that can move an enemy Wall). Choice button says SHOVE. Sim 100: 49/49/2, ~44.5 moves each; kills Brute 36, Vanguard 34, Gargoyle 16, Archer 9, Templar 3 (own-Wall-only variant was 50/49/1, ~53.5).
+- New army art (flat vector, front and back views): White ivory/gold, Black black/red. Source in art_pieces.py (placeholders filled with CSS vars --fill --shade --trim --line --dark --eye). The side at the bottom of the screen is drawn from the back.
