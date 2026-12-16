@@ -851,7 +851,7 @@
     <h3 class="ht">The pyre and the crumbling tower</h3>
     <ul class="htips">
       <li>The corner gaps are drops: nothing can step in, but pushed pieces fall in.</li>
-      <li><b>Right after White's 20th move</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. A glowing line marks them, getting hotter for the moves before. Then the board zooms in and each side has 5 minutes on the clock.</li>
+      <li><b>Right after White's 20th move</b> the outer ring and b2, b8, h2, h8 fall away, with anything on them. A glowing line marks them, getting hotter for the moves before. Then the board zooms in and each side has 5 minutes on the clock, plus 3 seconds for every move.</li>
       <li>At the collapse the <b>Spyre ignites</b>: the center square becomes a pillar of violet fire. Nothing can step in; anything pushed in burns. Gargoyles can jump over it, or Sacrifice themselves into it and drag an enemy in.</li>
       <li><b>Throwing the enemy Empress into the Spyre is the true victory</b>: 1,500 points, triple an edge kill (500).</li>
       <li>If both Empresses fall together in the collapse, it's a draw.</li>
@@ -2020,7 +2020,7 @@ if (typeof document !== "undefined") {
   var CLOCK_STEPS = [0, 3, 5, 10];
   var clockMins = 0, clocks = { w: 0, b: 0 }, clockLast = 0, clockOver = false;
   /* After the collapse each side gets 5 minutes, clock or no clock. */
-  var END_CLOCK_MIN = 5, endClock = false, clockHoldUntil = 0;
+  var END_CLOCK_MIN = 5, END_CLOCK_INC = 3000, endClock = false, clockHoldUntil = 0;
   function startEndClock(holdMs) {
     if (clockMins) { return; }
     endClock = true;
@@ -3186,6 +3186,8 @@ if (typeof document !== "undefined") {
     render(colorName(turn) + " to move", stuckNote(turn) + crumbleNote +
       (botTurnNow() ? "Computer is thinking." : remoteTurnNow() ? "Waiting for " + passNames[turn] + "..." :
         "Tap a " + colorName(turn) + " piece.") + fell);
+    /* Endgame clock: +3 seconds for every move made. */
+    if (endClock && !gameOver && Date.now() >= clockHoldUntil) { clocks[opponent(turn)] += END_CLOCK_INC; }
     clockLast = Date.now();
     scheduleBot();
   }
@@ -3842,7 +3844,7 @@ if (typeof document !== "undefined") {
     if (!fl) { fl = document.createElement("div"); fl.id = "igniteFlash"; document.body.appendChild(fl); }
     fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
     if (!winnerOf(board)) {
-      setTimeout(function () { callout("spyre", "Cast the Empress into the Spyre!", "The war begins. 5 minutes each."); }, 700);
+      setTimeout(function () { callout("spyre", "Cast the Empress into the Spyre!", "The war begins. 5 minutes each, +3s a move."); }, 700);
     }
     setTimeout(function () { pillarKick(); if (pillarEl) { pillarEl.classList.remove("rise"); void pillarEl.offsetWidth; pillarEl.classList.add("rise"); } }, 0);
     var pf = document.getElementById("pyreFx");
