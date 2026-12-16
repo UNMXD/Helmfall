@@ -227,3 +227,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Clock: 10:00 each from the start (runs from White's first move, no increment); at the collapse both reset to 5:00 regardless of time left, then +3 s per move. Optional menu Clock still overrides.
 - Title: Timed (10 | 5+3) / Untimed toggle under PLAY, remembered in localStorage spyre_timed. Untimed = no clocks at all (announcement subline drops the time). Applies to every mode.
 - Title PLAY button: just "Play" (no "vs the computer" line).
+- Online: Timed / Untimed switch on the Play online screen (shares the title setting). The host's choice is sent in the start message (timed) and the guest adopts it; chat notes which clock the room uses.

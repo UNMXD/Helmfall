@@ -719,6 +719,10 @@
   #onlineScreen { position: fixed; inset: 0; z-index: 55; background: #000000; display: flex; padding-top: max(24px, env(safe-area-inset-top, 0px));
     flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; }
   #onlineScreen[hidden], #onlineScreen [hidden] { display: none; }
+  #onMode { display: flex; width: 100%; max-width: 300px; border: 1px solid #8a6a32; border-radius: 999px; overflow: hidden; margin-bottom: 4px; }
+  #onlineScreen #onMode button { flex: 1; padding: 9px 6px; border: 0; background: none; color: #a8916a; font: inherit; font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; box-shadow: none; }
+  #onlineScreen #onMode button small { font-size: 11px; opacity: 0.85; margin-left: 3px; }
+  #onlineScreen #onMode button.on { background: rgba(200,150,60,0.22); color: #fff0cc; }
   #onlineScreen h2 { color: #ebecd0; margin: 0 0 6px; font-size: 26px; }
   #onlineScreen label { width: 100%; max-width: 300px; color: #bababa; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
   #onlineScreen input { font: inherit; font-size: 18px; padding: 12px; border-radius: 8px; border: 2px solid #3c3a37; background: #141414; color: #fff; }
@@ -918,6 +922,10 @@
   <h2>Play online</h2>
   <label>Your name <input id="onName" maxlength="16" autocomplete="off" placeholder="Your name"></label>
   <div id="onPick">
+    <div id="onMode" role="group" aria-label="Clock for your room">
+      <button type="button" data-timed="1">Timed <small>10 | 5+3</small></button>
+      <button type="button" data-timed="0">Untimed</button>
+    </div>
     <button type="button" id="onCreate">Create a room</button>
     <p class="onOr">or join a friend's room</p>
     <label>Room code <input id="onCode" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABCD"></label>
@@ -4695,14 +4703,17 @@ if (typeof document !== "undefined") {
          but only start the game once. */
       if (!online.names) { online.names = { w: online.name, b: String(m.name || "Guest").slice(0, 16) }; }
       if (m.army && typeof m.army === "object") { online.oppArmy = cleanArmy(m.army); }
-      onlineSend({ t: "start", formation: FORMATION_ID, names: online.names, army: myArmyNames() });
+      onlineSend({ t: "start", formation: FORMATION_ID, names: online.names, army: myArmyNames(), timed: timedMode });
       if (!online.ready) { beginOnlineGame(online.names); }
     } else if (m.t === "start" && online.role === "guest") {
       if (online.ready) { return; }
       if (online.helloTimer) { clearInterval(online.helloTimer); online.helloTimer = null; }
       setFormation(m.formation);
       if (m.army && typeof m.army === "object") { online.oppArmy = cleanArmy(m.army); }
+      /* The host's room decides the clock. */
+      if (typeof m.timed === "boolean") { timedMode = m.timed; if (window.paintModes) { window.paintModes(); } }
       beginOnlineGame(m.names);
+      chatAdd("", timedMode ? "Timed game: 10 minutes each, then 5 + 3 s a move after the collapse." : "Untimed game.");
     } else if (m.t === "move" && online.ready) {
       var list = playableMoves(board, turn, seen);
       if (m.ply !== ply || !list[m.i]) { render("Out of sync", "The boards don't match. Start a new game."); return; }
@@ -5167,14 +5178,15 @@ if (typeof document !== "undefined") {
   })();
   var musicResume = false;
   (function () {
-    var box = document.getElementById("tsMode");
-    function paint() { box.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", (b.getAttribute("data-timed") === "1") === timedMode); }); }
-    box.addEventListener("click", function (e) {
+    var boxes = [document.getElementById("tsMode"), document.getElementById("onMode")];
+    function paint() { boxes.forEach(function (box) { box.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", (b.getAttribute("data-timed") === "1") === timedMode); }); }); }
+    boxes.forEach(function (box) { box.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) { return; }
       timedMode = b.getAttribute("data-timed") === "1";
       try { localStorage.setItem("spyre_timed", timedMode ? "1" : "0"); } catch (err) {}
       paint();
-    });
+    }); });
+    window.paintModes = paint;
     paint();
   })();
   function toMainMenu() {
