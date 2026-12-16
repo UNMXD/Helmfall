@@ -196,3 +196,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - No more Empress-name question on first launch: a random name is assigned (still editable in Your army).
 - Title art now fills the space above the menu (height clamp(300px, 100svh - 330px, 620px), cover, anchored bottom so SPYRE stays whole) and fades in at the top, so no hard edge on tall phones.
 - Title art is now a flex child that fills from the very top of the screen down to the menu (no top gap on any phone). Title song plays once (no loop, not resumed on Main menu).
+- Home-screen web app: apple-mobile-web-app-capable + status-bar-style black-translucent (page draws under the status bar, so the title art reaches the top), apple-touch-icon (tower crop), app title Spyre. Body/panels pad by env(safe-area-inset-top) so the game stays clear of the clock. Must re-add to the Home Screen to pick up meta changes.
