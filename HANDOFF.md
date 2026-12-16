@@ -148,3 +148,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Pyre fire, embers, ignite flash and burn flames are violet now (hue-rotate on #pyreFx/#pyreEm/.fxFlame).
 - #pillar: fixed overlay of violet light rising from the center square to the top of the screen (glow, white core, flowing streaks; screen blend so pieces show through). Follows the square every frame (zoom/flip safe); bursts up at ignition (.rise).
 - Scoring: Empress burned in the Spyre = 500 x3 = 1,500 points (edge kill 500; other pieces burned still x2). Rules text updated.
+
+## "Cast the Empress into the Spyre!" (2026-12-16)
+- After the pyre ignites, a violet callout (kind "spyre", holds 3.6 s): "Cast the Empress into the Spyre!" / "The war begins. 5 minutes each." Stinger warHorn(): war drums (dum . dum-DUM), a swelling dark D-minor horn chord, choir shimmer, cymbal wash, sub boom.

@@ -129,6 +129,8 @@
     filter: drop-shadow(0 3px 0 #140a06) drop-shadow(0 0 10px var(--glow, rgba(0,0,0,0.6))); }
   #callout .co-s { margin-top: 4px; font-family: "Grenze", "Georgia", serif; font-weight: 700; font-size: 16px;
     color: #e9d9ac; -webkit-text-stroke: 1px #140a06; paint-order: stroke fill; text-shadow: 0 2px 0 #140a06; }
+  /* "Cast the Empress into the Spyre!" gets extra room and holds longer. */
+  #callout .co-in.spyre .co-t { font-size: clamp(24px, 7.6vw, 40px); line-height: 1.05; white-space: normal; }
   #callout .co-t.long { font-size: clamp(26px, 8.4vw, 42px); }
   #callout .co-in.small { background: radial-gradient(ellipse 55% 50% at 50% 50%, rgba(10,6,4,0.8) 0%, rgba(10,6,4,0) 100%);
     animation-duration: 1.6s; }
@@ -2267,7 +2269,7 @@ if (typeof document !== "undefined") {
     setTimeout(function () { g.remove(); }, 1400);
   }
   /* ---- Callouts ---- */
-  var CO_COLOR = { pin: "#ff3d1f", stone: "#7fe3c6", fall: "#b48cff", burn: "#ff8f1a", sac: "#d84cff",
+  var CO_COLOR = { spyre: "#c58aff", pin: "#ff3d1f", stone: "#7fe3c6", fall: "#b48cff", burn: "#ff8f1a", sac: "#d84cff",
     queen: "#ff2424", crumble: "#d8b46a", level: "#ffd24a" };
   var CO_GRAD = {
     pin:     ["#ffc2a8", "#ff3b24", "#8c0a0a"],
@@ -2277,7 +2279,8 @@ if (typeof document !== "undefined") {
     sac:     ["#ffdcff", "#d44cff", "#5e138f"],
     queen:   ["#ffe7a0", "#ff3a26", "#6e0707"],
     crumble: ["#fff3c8", "#e3b552", "#7c4f17"],
-    level:   ["#fffbe0", "#ffd24a", "#a8650c"]
+    level:   ["#fffbe0", "#ffd24a", "#a8650c"],
+    spyre:   ["#ffffff", "#c58aff", "#4a148f"]
   };
   var coTimer = null;
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -2315,12 +2318,13 @@ if (typeof document !== "undefined") {
     if (title.length > 12) { el.querySelector(".co-t").classList.add("long"); }
     el.querySelector(".co-s").textContent = sub || "";
     el.hidden = false;
-    stinger(kind === "level" ? "level" : title === "Cornered!" ? (small ? "hitSmall" : "cornered") : (small ? "hitSmall" : "hit"));
+    if (kind === "spyre") { el.querySelector(".co-in").classList.add("spyre"); }
+    stinger(kind === "spyre" ? "spyre" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hitSmall" : "cornered") : (small ? "hitSmall" : "hit"));
     if (!small && kind !== "level" && (kind !== "queen" || title !== "Cornered!")) {
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
     }
-    clearTimeout(coTimer); coTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; }, 2350);
+    clearTimeout(coTimer); coTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; }, kind === "spyre" ? 3600 : 2350);
   }
   function stoneSet(b) {
     var out = {};
@@ -3837,6 +3841,9 @@ if (typeof document !== "undefined") {
     var fl = document.getElementById("igniteFlash");
     if (!fl) { fl = document.createElement("div"); fl.id = "igniteFlash"; document.body.appendChild(fl); }
     fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
+    if (!winnerOf(board)) {
+      setTimeout(function () { callout("spyre", "Cast the Empress into the Spyre!", "The war begins. 5 minutes each."); }, 700);
+    }
     setTimeout(function () { pillarKick(); if (pillarEl) { pillarEl.classList.remove("rise"); void pillarEl.offsetWidth; pillarEl.classList.add("rise"); } }, 0);
     var pf = document.getElementById("pyreFx");
     if (pf) { pf.classList.remove("igniting"); void pf.offsetWidth; pf.classList.add("igniting"); }
@@ -5254,12 +5261,45 @@ if (typeof document !== "undefined") {
     });
     tr.start(t + 0.03); tr.stop(t + 0.45);
   }
+
+  /* "Cast the Empress into the Spyre!": war drums, then a great dark horn
+     chord swells, with a ghostly choir and a cymbal wash on top. */
+  function hornVoice(S, t, freq, dur, vol, type, detune) {
+    var ctx = S.ctx, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq * 0.985, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.18);
+    o.detune.value = detune || 0;
+    f.type = "lowpass"; f.Q.value = 2; f.frequency.setValueAtTime(260, t); f.frequency.exponentialRampToValueAtTime(1900, t + 0.55);
+    f.frequency.exponentialRampToValueAtTime(900, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.22);
+    g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f); f.connect(g); send(S, g, 1, 0.55, 0.35); o.start(t); o.stop(t + dur + 0.05);
+  }
+  function warHorn(S, t) {
+    /* drums: dum . dum-DUM */
+    [[0, 0.7], [0.32, 0.55], [0.5, 1]].forEach(function (d) {
+      tone(S, t + d[0], "sine", 95, 42, 0.9, 0.65 * d[1], 1, 0.35, 0.4);
+      hiss(S, t + d[0], 0.25, "lowpass", 500, 90, 0.7, 0.5 * d[1], 0.3, 0.2);
+    });
+    /* pickup note, then the chord: D minor, low and wide */
+    var h = t + 0.5;
+    hornVoice(S, h - 0.28, 110, 0.4, 0.09, "sawtooth", -6);
+    [73.42, 110, 146.83, 174.61, 220].forEach(function (fq, i) {
+      hornVoice(S, h, fq, 2.6, i < 2 ? 0.11 : 0.07, "sawtooth", -7);
+      hornVoice(S, h, fq, 2.6, i < 2 ? 0.08 : 0.05, "sawtooth", 7);
+    });
+    /* choir shimmer */
+    [587.33, 880, 698.46].forEach(function (fq, i) { hornVoice(S, h + 0.2 + i * 0.08, fq, 2.4, 0.025, "triangle", i * 4 - 4); });
+    /* cymbal wash and a sub boom under the chord */
+    hiss(S, h, 2.2, "highpass", 5000, 8000, 0.5, 0.18, 0.6, 0.4);
+    tone(S, h, "sine", 48, 30, 2.0, 0.5, 1, 0.3, 0.6);
+  }
   function stinger(kind) {
     if (!soundOn) { return; }
     var S = sfxCtx(); if (!S) { return; }
     var t = S.ctx.currentTime + 0.02;
     if (kind === "cornered") { cornerDread(S, t); } else if (kind === "hitSmall") { smallHit(S, t); }
     else if (kind === "level") { angelic(S, t); }
+    else if (kind === "spyre") { warHorn(S, t); }
     else { doomHit(S, t); }
   }
   function cueSound(which, level) {
