@@ -884,12 +884,14 @@
   .mini i.red { background: #e02828; }
   #howtoPanel .xmark { width: 70%; height: 70%; border-width: 2px; border-color: #d62b2b; }
   #howtoPanel .xmark::before, #howtoPanel .xmark::after { background: #d62b2b; width: 2px; }
-  /* Pinned by an arrow: the piece is outlined in red, appearing as the
-     arrow lands (--pin-delay). */
-  .piece.queen.pinned svg { filter: drop-shadow(1.8px 0 0 #e02020) drop-shadow(-1.8px 0 0 #e02020) drop-shadow(0 1.8px 0 #e02020) drop-shadow(0 -1.8px 0 #e02020) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) !important; }
-  .piece.pinned svg { animation: pinIn 0.2s ease-out both; animation-delay: var(--pin-delay, 0ms);
-    filter: drop-shadow(1.8px 0 0 #e02020) drop-shadow(-1.8px 0 0 #e02020) drop-shadow(0 1.8px 0 #e02020) drop-shadow(0 -1.8px 0 #e02020); }
-  @keyframes pinIn { from { filter: none; } to { filter: drop-shadow(1.8px 0 0 #e02020) drop-shadow(-1.8px 0 0 #e02020) drop-shadow(0 1.8px 0 #e02020) drop-shadow(0 -1.8px 0 #e02020); } }
+  /* Pinned by an arrow: the whole body pulses red (no outline, no glow),
+     starting as the arrow lands (--pin-delay). --fill is registered as a
+     color so it can animate. */
+  @property --fill { syntax: "<color>"; inherits: true; initial-value: #fffaf2; }
+  .piece.w.pinned { animation: pinPulseW 1.2s ease-in-out infinite; animation-delay: var(--pin-delay, 0ms); }
+  .piece.b.pinned { animation: pinPulseB 1.2s ease-in-out infinite; animation-delay: var(--pin-delay, 0ms); }
+  @keyframes pinPulseW { 0%, 100% { --fill: #fffaf2; } 50% { --fill: #e0443a; } }
+  @keyframes pinPulseB { 0%, 100% { --fill: #1a090c; } 50% { --fill: #b8241e; } }
   /* Online chat, under the board. */
   #chat { margin: 8px 4px 0; display: flex; flex-direction: column; gap: 6px; }
   #chat[hidden] { display: none; }

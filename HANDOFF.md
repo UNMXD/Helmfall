@@ -241,3 +241,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Pin outline thinner (1.8px).
 - Board back to classic tan (#f0d9b5 / #b58863).
 - Vanguard renamed Raven (still a spear knight; internal type infantry).
+
+## Pinned = red pulse (2026-12-16)
+- Pin outline removed; pinned pieces pulse their body fill to red and back (1.2 s), via @property --fill. Starts at --pin-delay.
