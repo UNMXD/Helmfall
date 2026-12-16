@@ -761,10 +761,22 @@
   .piece.queen > svg > g { animation: queenGlow 2.6s ease-in-out infinite; animation-delay: var(--idle, 0s); }
   /* The Empress is the brightest thing on the board: a hot pulsing aura,
      gold-white for the Light, violet for the Darkness, a burning gem. */
-  .piece.w.queen { --gem: #ffc531; --qglow: rgba(255,176,40,1); --qglow2: rgba(255,236,170,1); }
-  .piece.b.queen { --gem: #d58cff; --qglow: rgba(190,90,255,0.95); --qglow2: rgba(230,180,255,0.9); }
-  @keyframes queenGlow { 0%, 100% { filter: drop-shadow(0 0 1px var(--qglow2)) drop-shadow(0 0 4px var(--qglow)) drop-shadow(0 0 9px var(--qglow)); }
-    50% { filter: drop-shadow(0 0 2px var(--qglow2)) drop-shadow(0 0 8px var(--qglow)) drop-shadow(0 0 18px var(--qglow)) drop-shadow(0 0 26px var(--qglow)); } }
+  .piece.w.queen { --gem: #12d873; }
+  .piece.b.queen { --gem: #c46cff; }
+  @keyframes queenGlow { 0%, 100% { filter: drop-shadow(0 0 1px #ffecaa) drop-shadow(0 0 4px #ffb028) drop-shadow(0 0 9px #ffb028); }
+    50% { filter: drop-shadow(0 0 2px #ffecaa) drop-shadow(0 0 8px #ffb028) drop-shadow(0 0 18px #ffb028) drop-shadow(0 0 26px #ff9a10); } }
+  @keyframes queenGlowB { 0%, 100% { filter: drop-shadow(0 0 1px #e6b4ff) drop-shadow(0 0 4px #be5aff) drop-shadow(0 0 9px #be5aff); }
+    50% { filter: drop-shadow(0 0 2px #e6b4ff) drop-shadow(0 0 8px #be5aff) drop-shadow(0 0 18px #be5aff) drop-shadow(0 0 26px #a040ff); } }
+  .piece.b.queen > svg > g { animation-name: queenGlowB; }
+  .piece.b.queen.cornered > svg > g { animation: queenPanic 0.28s linear infinite, queenGlowB 1s ease-in-out infinite !important; }
+  /* The gem burns: a bright flare over the crown's heart. Emerald on the
+     Light crown so it stands out against white, violet on the Dark. */
+  .piece.queen::after { content: ""; position: absolute; left: 50%; top: 49.5%; width: 50%; height: 50%; border-radius: 50%; pointer-events: none;
+    transform: translate(-50%, -50%); animation: gemFlare 2.2s ease-in-out infinite; z-index: 1; }
+  .piece.w.queen::after { background: radial-gradient(circle, rgba(235,255,240,1) 0, rgba(40,235,135,0.95) 18%, rgba(20,210,110,0.45) 42%, rgba(20,210,110,0) 68%); }
+  .piece.b.queen::after { background: radial-gradient(circle, rgba(255,240,255,1) 0, rgba(205,120,255,0.95) 18%, rgba(170,70,255,0.45) 42%, rgba(170,70,255,0) 68%); }
+  @keyframes gemFlare { 0%, 100% { opacity: 0.7; transform: translate(-50%, -50%) scale(0.8); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } }
+  #board.flipped .piece.queen::after { top: 50.5%; }
   .piece.queen .gem { animation: gemBurn 2.2s ease-in-out infinite; }
   @keyframes gemBurn { 0%,100% { filter: brightness(1.1); } 50% { filter: brightness(1.7); } }
   /* The Gargoyle hovers: a slow bob, wings always beating. */

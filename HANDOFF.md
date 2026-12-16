@@ -230,3 +230,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Online: Timed / Untimed switch on the Play online screen (shares the title setting). The host's choice is sent in the start message (timed) and the guest adopts it; chat notes which clock the room uses.
 - Vanguard icon: helm that rises into a leaf-shaped spearhead (socket collar, T visor, pale eyes).
 - Empress: center ring replaced by a cut diamond gem (.gem, pulses brighter); strong pulsing aura via --qglow: Light = gold (#ffc531 gem), Dark = violet (#d58cff gem).
+- Empress gem: emerald on the Light crown, violet on the Dark, with a pulsing radial flare (.piece.queen::after, gemFlare). Auras use fixed-color keyframes (queenGlow gold, queenGlowB violet) instead of CSS variables so they also animate on iOS.
