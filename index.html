@@ -749,6 +749,7 @@
   #howtoPanel .xmark::before, #howtoPanel .xmark::after { background: #d62b2b; width: 2px; }
   /* Pinned by an arrow: the piece is outlined in red, appearing as the
      arrow lands (--pin-delay). */
+  .piece.queen.pinned svg { filter: drop-shadow(3px 0 0 #e02020) drop-shadow(-3px 0 0 #e02020) drop-shadow(0 3px 0 #e02020) drop-shadow(0 -3px 0 #e02020) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) !important; }
   .piece.pinned svg { animation: pinIn 0.2s ease-out both; animation-delay: var(--pin-delay, 0ms);
     filter: drop-shadow(3px 0 0 #e02020) drop-shadow(-3px 0 0 #e02020) drop-shadow(0 3px 0 #e02020) drop-shadow(0 -3px 0 #e02020); }
   @keyframes pinIn { from { filter: none; } to { filter: drop-shadow(3px 0 0 #e02020) drop-shadow(-3px 0 0 #e02020) drop-shadow(0 3px 0 #e02020) drop-shadow(0 -3px 0 #e02020); } }
@@ -3152,12 +3153,21 @@ if (typeof document !== "undefined") {
     });
     if (dualSame) { notes.push("double ring = two options"); }
     render(colorName(turn) + " to move",
-      (p.pinned ? "Pinned! Your " + NAME[p.type] + " was hit by an arrow and can't move this turn." :
+      (p.pinned && p.type === "queen" ? "Pinned! An arrow nailed your Empress: no Recall, swap, shove or pull on her this turn." :
+       p.pinned ? "Pinned! Your " + NAME[p.type] + " was hit by an arrow and can't move this turn." :
        haunted(board, r, c, p.color) ? "Petrified! Your " + NAME[p.type] + " is turned to stone by the enemy Wraith beside it. It's free when the Wraith leaves or gets shot." :
-       pieceLabel(p) + (selectedMoves.length ? "" : ": no moves")) +
+       pieceLabel(p) + (selectedMoves.length ? "" : ": no moves") + recallNote(p)) +
       (extraHint ? " " + extraHint : ""));
   }
 
+  /* Why a Templar has no Recall right now. */
+  function recallNote(p) {
+    if (!p || p.type !== "highguard") { return ""; }
+    if (p.recalled) { return ". His Recall is used up."; }
+    var q = queenPos(board, p.color);
+    if (q && board[q.r][q.c].pinned) { return ". No Recall this turn: your Empress is pinned by an arrow."; }
+    return "";
+  }
   var lastPush = null;
   function doMove(move) {
     goLive();
