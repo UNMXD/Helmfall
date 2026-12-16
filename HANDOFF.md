@@ -217,3 +217,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Starting a game: black screen shows one random line of Spyre lore (LORE array, 8 lines) in italic Grenze for ~3 s, then fades to the board. Tap skips.
 - Red squares brightened to #b0493b (stripe #8a3a30).
 - Vanguard icon redrawn as a crested war helm with a T visor (was a rounded helm too close to the Wraith hood).
+- Lore: single line chosen by Bobby ("In the beginning there was the tower, and on the tower, the Spyre. Ages have turned since then, and every age has ended the same way. In fire..."). Light squares rosy sandstone #e2bfa3 (stripe #c9a487); light pieces near-white #fffaf2 so they stand apart from the squares.
