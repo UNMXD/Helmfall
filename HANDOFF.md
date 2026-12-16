@@ -176,3 +176,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 ## Even collapse + unclipped floaters (2026-12-16)
 - Collapse and Spyre ignition now after Black's 20th move (CRUMBLE_EVERY = PYRE_AT = 40), so both sides get 20 moves first. Sims use rsim13s.js (pyre at p===40). 100 games: W 53 / B 45 / D 2, ~48 moves each.
 - .piece svg { overflow: visible } so floating Wraiths/Gargoyles are not cut off at the top.
+
+## Push-back rule (2026-12-16)
+- If A shoves B and B shoves A straight back, A cannot shove B on the very next move (SHOVE_BAN, filtered in legalMoves only for the live board object, so AI search/sims are unaffected beyond the root). Same two pieces only; lifts after one move. Saved in undo snapshots. Protected piece shows a small shield (.sq.shoveSafe). Rules text added.

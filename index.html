@@ -63,6 +63,11 @@
   svg.edgeLine.trail.burst .base { stroke: #fff; stroke-width: 0.2; transition: stroke-width 0.12s; }
   svg.edgeLine.trail.burst { animation: edgeOut 0.5s ease-out forwards; }
   @keyframes edgeOut { 0% { opacity: 1; } 100% { opacity: 0; } }
+  /* Push-back rule: this piece can't be shoved back this turn. */
+  .sq.shoveSafe::after { content: ""; position: absolute; left: 3%; top: 3%; width: 36%; height: 36%; z-index: 4; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z' fill='%23fff' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M8 12l3 3 5-6' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5)); }
+  #board.flipped .sq.shoveSafe::after { transform: rotate(180deg); }
   /* Dissolving into the Spyre. */
   .fxGhost.dissolving { z-index: 9; }
   .fxGhost.dissolving .piece { animation: spyreDissolve 1.8s cubic-bezier(.4,0,.7,1) forwards; transform-origin: 50% 80%; }
@@ -881,6 +886,7 @@
     <ul class="htips">
       <li>Keep pieces around your Empress.</li>
       <li>Pieces next to the pyre are one push from burning.</li>
+      <li><b>Push-back:</b> if their piece shoves yours and yours shoves it straight back, the exchange is over. Their piece can't shove yours again on the next move (it shows a small shield).</li>
       <li>Templars can swap your Empress out of danger. <b>Recall</b>: once per game, each Templar can trade places with her from anywhere on the board. A pinned or petrified Templar can't.</li>
       <li>Keep your Empress away from both the edges and the pyre.</li>
     </ul>
@@ -1288,8 +1294,21 @@ function isCornered(board, color) {
   return false;
 }
 /* The Empress never moves herself. Being cornered is a warning only. */
+/* Push-back rule: if your piece shoves theirs and theirs shoves yours
+   straight back, the exchange is over. On the very next move your piece
+   can't shove that same piece again. Only applies to the live position
+   (the board object the ban was made for). */
+var SHOVE_BAN = null;
 function legalMoves(board, color) {
-  return baseMoves(board, color);
+  var ms = baseMoves(board, color);
+  var b = SHOVE_BAN;
+  if (b && board === b.board) {
+    ms = ms.filter(function (m) {
+      return !(m.kind === "push" && m.fromR === b.fromR && m.fromC === b.fromC && m.line &&
+        m.line.some(function (d) { return d.r === b.tr && d.c === b.tc; }));
+    });
+  }
+  return ms;
 }
 
 /* Pinning shot: a piece hit by an arrow is pinned (can't act) until its
@@ -2108,6 +2127,7 @@ if (typeof document !== "undefined") {
     if (typeof BOT_NAMES !== "undefined") {
       botName = BOT_NAMES[Math.floor(Math.random() * BOT_NAMES.length)];
     }
+    SHOVE_BAN = null; lastPush = null;
     RING = 0; ply = 0; moveLog = []; gameCounted = false; score = { w: 0, b: 0 }; gstats = freshStats(); stopEndTheme();
     if (navigator.userActivation ? navigator.userActivation.isActive : true) { setTimeout(introTheme, 0); } gameCountedAny = false; endWinner = null;
     rivalNames = genNames("");
@@ -2936,6 +2956,7 @@ if (typeof document !== "undefined") {
           (selected && selected.r === r && selected.c === c ? " selected" : "") +
           (peek && peek.r === r && peek.c === c ? " peeked" : "") +
           (tt && tt.r === r && tt.c === c ? " teeter" : "") +
+          (SHOVE_BAN && SHOVE_BAN.board === board && viewIndex === null && SHOVE_BAN.tr === r && SHOVE_BAN.tc === c ? " shoveSafe" : "") +
           (lastMove && ((lastMove.fromR === r && lastMove.fromC === c) ||
                         (lastMove.toR === r && lastMove.toC === c)) ? " last" : "");
         if (st.cls !== cls) { st.cls = cls; els.btn.className = cls; }
@@ -3056,6 +3077,7 @@ if (typeof document !== "undefined") {
       (extraHint ? " " + extraHint : ""));
   }
 
+  var lastPush = null;
   function doMove(move) {
     goLive();
     tickClock();
@@ -3070,7 +3092,7 @@ if (typeof document !== "undefined") {
     setTimeout(function () { playFx(fx); }, 0);
     undoStack.push({ board: cloneBoard(board), turn: turn, ply: ply, ring: RING,
                    log: moveLog.length,
-                   lastMove: lastMove, seen: Object.assign({}, seen), army: armySnap(), score: { w: score.w, b: score.b }, gstats: JSON.stringify(gstats) });
+                   lastMove: lastMove, seen: Object.assign({}, seen), army: armySnap(), shoveBan: SHOVE_BAN, lastPush: lastPush, score: { w: score.w, b: score.b }, gstats: JSON.stringify(gstats) });
     moveSeq++;
     var result = applyMove(board, move);
     var moveFallen = result.fallen;
@@ -3133,6 +3155,22 @@ if (typeof document !== "undefined") {
         if (!moveFallen) { moveFallen = inSpyre; }
       }
     }
+    /* Push-back rule bookkeeping. */
+    var pushNow = null, banNow = null;
+    if (move.kind === "push" && move.line && move.line.length) {
+      pushNow = { color: moverPiece.color, at: { r: move.toR, c: move.toC },
+        pushed: move.line.map(function (d) { return { r: d.r + move.dirR, c: d.c + move.dirC }; }) };
+      if (lastPush && lastPush.color !== moverPiece.color &&
+          lastPush.pushed.some(function (q) { return q.r === move.fromR && q.c === move.fromC; }) &&
+          move.line.some(function (d) { return d.r === lastPush.at.r && d.c === lastPush.at.c; })) {
+        var ar = lastPush.at.r + move.dirR, ac = lastPush.at.c + move.dirC;
+        if (!drop(ar, ac) && board[ar][ac] && board[move.toR][move.toC]) {
+          banNow = { board: board, fromR: ar, fromC: ac, tr: move.toR, tc: move.toC };
+        }
+      }
+    }
+    lastPush = banNow ? null : pushNow;
+    SHOVE_BAN = banNow;
     var burnedOne = moveFallen && fx.falls.some(function (f) { return f.burn && f.p === moveFallen; });
     recordFalls(moverPiece, move, moveFallen, burnedOne, cr ? cr.fallen : null);
     scoreMove(move, moverPiece, moveFallen, burnedOne, stonesBefore, fxDelay(fx));
@@ -3313,6 +3351,8 @@ if (typeof document !== "undefined") {
       ply = snap.ply; RING = snap.ring; moveLog.length = snap.log;
       lastMove = snap.lastMove;
       seen = Object.assign({}, snap.seen);
+      lastPush = snap.lastPush || null;
+      SHOVE_BAN = snap.shoveBan ? { board: board, fromR: snap.shoveBan.fromR, fromC: snap.shoveBan.fromC, tr: snap.shoveBan.tr, tc: snap.shoveBan.tc } : null;
       armyRestore(snap.army); if (snap.score) { score = { w: snap.score.w, b: snap.score.b }; }
       if (snap.gstats) { gstats = JSON.parse(snap.gstats); }
     } while (vsComputer && snap.turn !== "w" && undoStack.length);
