@@ -5201,7 +5201,7 @@ if (typeof document !== "undefined") {
   function stopEndTheme() { if (endSrc) { try { endSrc.stop(); } catch (e) {} endSrc = null; } stopIntro(); }
   /* Intro: "The Empress Has Fallen" played backwards as each game begins,
      swelling up toward the first move. */
-  var introBuf = null, introSrc = null, introGain = null;
+  var introBuf = null, introSrc = null, introGain = null, introHall = null;
   function stopIntro() {
     if (introSrc) { var s0 = introSrc, g0 = introGain; introSrc = null;
       try { var n = g0.context.currentTime; g0.gain.cancelScheduledValues(n); g0.gain.setValueAtTime(g0.gain.value, n); g0.gain.linearRampToValueAtTime(0, n + 0.4); s0.stop(n + 0.45); } catch (e) {} }
@@ -5214,7 +5214,15 @@ if (typeof document !== "undefined") {
       var src = S.ctx.createBufferSource(); src.buffer = rb;
       var g = S.ctx.createGain(), t = S.ctx.currentTime + 0.05;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.8, t + 0.6);
-      src.connect(g); g.connect(S.ctx.destination); src.start(t);
+      /* Drenched in a huge cathedral reverb: mostly wet, a little dry. */
+      if (!introHall) {
+        var sr = S.ctx.sampleRate, n = Math.floor(sr * 6.5), ib = S.ctx.createBuffer(2, n, sr), pre = Math.floor(sr * 0.045);
+        for (var ch = 0; ch < 2; ch++) { var d = ib.getChannelData(ch); for (var i = pre; i < n; i++) { d[i] = (Math.random() * 2 - 1) * Math.pow(1 - (i - pre) / (n - pre), 1.7); } }
+        introHall = S.ctx.createConvolver(); introHall.buffer = ib;
+        var wet = S.ctx.createGain(); wet.gain.value = 0.9; introHall.connect(wet); wet.connect(S.ctx.destination);
+      }
+      var dry = S.ctx.createGain(); dry.gain.value = 0.6;
+      src.connect(g); g.connect(dry); dry.connect(S.ctx.destination); g.connect(introHall); src.start(t);
       introSrc = src; introGain = g;
       src.onended = function () { if (introSrc === src) { introSrc = null; } };
     }
