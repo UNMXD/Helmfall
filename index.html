@@ -4811,27 +4811,25 @@ if (typeof document !== "undefined") {
     });
     tone(S, t, "sine", 180, 90, 0.08, 0.35, 1, 0.2, 0.1);
   }
-  /* Ascended: a choir of voices ("aah") swelling into a bright chord,
-     with a rising harp sparkle, all washed in the hall. */
+  /* Ascended: a slow little harp noodle that climbs, turns, and lands on a
+     shimmering chord, with a soft choir breath underneath. */
+  function harpNote(S, t, f, vol, ring) {
+    tone(S, t, "sine", f, f, ring, vol * 0.16, 0.7, 0.4, 0.6);
+    tone(S, t, "triangle", f * 2, f * 2, ring * 0.45, vol * 0.05, 0.7, 0.4, 0.6);
+    tone(S, t, "sine", f * 3.01, f * 3.01, ring * 0.25, vol * 0.025, 0.6, 0.4, 0.6);
+  }
   function angelic(S, t) {
-    var voice = function (f, at, len, vol) {
-      var bus = S.ctx.createGain(); bus.gain.setValueAtTime(0.0001, at);
-      bus.gain.linearRampToValueAtTime(vol, at + 0.35); bus.gain.setValueAtTime(vol, at + len * 0.6);
-      bus.gain.exponentialRampToValueAtTime(0.0001, at + len);
-      send(S, bus, 0.55, 0.4, 1);
-      [[800, 6, 1], [1150, 8, 0.6], [2900, 10, 0.25]].forEach(function (fm) {
-        var bp = S.ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = fm[0]; bp.Q.value = fm[1];
-        var g = S.ctx.createGain(); g.gain.value = fm[2] * 3; bp.connect(g); g.connect(bus);
-        [-7, 0, 6].forEach(function (cents) {
-          var o = S.ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f * Math.pow(2, cents / 1200);
-          var vib = S.ctx.createOscillator(), vg = S.ctx.createGain(); vib.frequency.value = 5 + Math.random(); vg.gain.value = f * 0.004;
-          vib.connect(vg); vg.connect(o.frequency); o.connect(bp);
-          o.start(at); o.stop(at + len + 0.1); vib.start(at); vib.stop(at + len + 0.1);
-        });
-      });
-    };
-    [261.6, 329.6, 392, 523.3, 659.3].forEach(function (f) { voice(f, t, 2.6, 0.13); });
-    [523.3, 659.3, 784, 1046.5, 1318.5, 1568].forEach(function (f, i) { chimeNote(S, t + 0.15 + i * 0.07, f, 1.6); });
+    var D5 = 587.3, notes = [
+      [0.00, 587.3], [0.16, 740.0], [0.32, 880.0], [0.48, 830.6],
+      [0.64, 880.0], [0.80, 1108.7], [0.98, 987.8], [1.16, 1174.7]];
+    notes.forEach(function (n) { harpNote(S, t + n[0], n[1], 1.9, 1.4); });
+    [587.3, 740.0, 880.0, 1174.7, 1480].forEach(function (f, i) { harpNote(S, t + 1.42 + i * 0.035, f, 1.4, 2.6); });
+    [293.7, 440, 587.3].forEach(function (f) {
+      var o = S.ctx.createOscillator(); o.type = "sine"; o.frequency.value = f;
+      var g = S.ctx.createGain(); g.gain.setValueAtTime(0.0001, t + 1.2);
+      g.gain.linearRampToValueAtTime(0.035, t + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+      o.connect(g); send(S, g, 0.5, 0.4, 1); o.start(t + 1.2); o.stop(t + 3.7);
+    });
   }
   function cornerDread(S, t) {
     /* Heartbeat, bell and a quick climb, about 0.4 s, then the reverb. */
