@@ -159,3 +159,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 ## Templar Recall (2026-12-16)
 - When a side has exactly one Templar left, he may once per game swap with his own Empress from anywhere (move kind "swap" with recall:true; piece gets recalled:true). Menu label "Recall"; callout "Recalled!". Rules + piece guide updated.
 - Sim, 100 games: W 58 / B 42 / D 0, ~50 moves each; Recall used 20 times.
+
+## Icon action menu (2026-12-16)
+- The choice bar shows icons instead of words (ACT_ICON): move arrow, shove (arrow into block), pull (magnet), swap (two arrows), shoot (target, red), sacrifice (skull, purple), jump (arc), recall (crown in a portal ring, violet). aria-labels keep the words for screen readers. Buttons 50x44.
