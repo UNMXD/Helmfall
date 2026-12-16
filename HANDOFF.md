@@ -195,3 +195,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Title song fades out when a game starts (then the reversed intro plays); resumes on Main menu.
 - No more Empress-name question on first launch: a random name is assigned (still editable in Your army).
 - Title art now fills the space above the menu (height clamp(300px, 100svh - 330px, 620px), cover, anchored bottom so SPYRE stays whole) and fades in at the top, so no hard edge on tall phones.
+- Title art is now a flex child that fills from the very top of the screen down to the menu (no top gap on any phone). Title song plays once (no loop, not resumed on Main menu).
