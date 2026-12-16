@@ -1147,7 +1147,8 @@ function applyMove(board, move) {
   }
   if (move.kind === "shoot") {
     var pr = move.targetR + (move.dist === 0 ? 0 : move.dirR), pc = move.targetC + (move.dist === 0 ? 0 : move.dirC);
-    if (!drop(pr, pc) && nb[pr][pc]) { var t = {}; for (var k2 in nb[pr][pc]) { t[k2] = nb[pr][pc][k2]; } t.pinned = true; nb[pr][pc] = t; }
+    /* The Empress never moves anyway, so an arrow shoves her but doesn't pin her. */
+    if (!drop(pr, pc) && nb[pr][pc] && nb[pr][pc].type !== "queen") { var t = {}; for (var k2 in nb[pr][pc]) { t[k2] = nb[pr][pc][k2]; } t.pinned = true; nb[pr][pc] = t; }
   }
   return res;
 }

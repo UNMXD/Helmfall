@@ -114,3 +114,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Both Empresses falling together in the collapse is now a draw (was: mover loses). Callout Ruin!. Note: engine winnerOf still returns w if both gone (AI-search only, extremely rare).
 - Icons: Wall is wider (4 merlons); Brute redrawn as an ogre (massive arms and fists, small sunk head, stubby legs, no maul).
 - Brute can no longer move enemy Walls (own Wall anywhere in his row of 3 is still fine). Earlier sim of this exact rule: 50/49/1, ~53.5 moves each.
+- An arrow shoves the Empress but never pins her (pin meant nothing on her; it only produced a misleading Pinned! callout).
