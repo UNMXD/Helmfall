@@ -226,3 +226,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Pull/Shove icons enlarged (48 px in 62x54 buttons), bolder strokes, wider gaps between dots and arrows.
 - Clock: 10:00 each from the start (runs from White's first move, no increment); at the collapse both reset to 5:00 regardless of time left, then +3 s per move. Optional menu Clock still overrides.
 - Title: Timed (10 | 5+3) / Untimed toggle under PLAY, remembered in localStorage spyre_timed. Untimed = no clocks at all (announcement subline drops the time). Applies to every mode.
+- Title PLAY button: just "Play" (no "vs the computer" line).
