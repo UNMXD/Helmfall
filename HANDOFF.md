@@ -223,3 +223,4 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Opening lore shortened to: "In the beginning, the tower. On the tower, the Spyre." / "Every age has ended the same way." / "In fire..." (each on its own line; title at ~10 s).
 - Opening lore is now one line in two beats: "In an age before memory," / "atop a tower of ash..." (title at ~8.6 s).
 - Choice menu: Pull and Shove icons are dot-and-arrow glyphs rotated to the actual direction the target piece will move (flip-aware). Recall icon = crown in a dashed ring (option B). Swap unchanged (option C).
+- Pull/Shove icons enlarged (48 px in 62x54 buttons), bolder strokes, wider gaps between dots and arrows.
