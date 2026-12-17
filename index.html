@@ -713,6 +713,16 @@
   .ring.shoot::after { background: rgba(0,0,0,0.16); }
   .ring.both::after { border-color: rgba(0,0,0,0.16); }
   .peek.dot, .peek.ring { opacity: 0.6; }
+  /* Action badges on target pieces (same icons as the pop-up). */
+  .ring.tgt { border: 3px solid rgba(0,0,0,0.28) !important; border-radius: 50% !important; overflow: visible; }
+  .ring.tgt::after { display: none !important; }
+  .ring.tgt .bdg { position: absolute; bottom: -6%; width: 40%; height: 40%; border-radius: 50%; background: #f6ead8;
+    box-shadow: 0 0 0 1.5px #2a1d1d, 0 1px 3px rgba(0,0,0,0.4); color: #2a1d1d; display: flex; align-items: center; justify-content: center; z-index: 6; }
+  .ring.tgt .bdg.b0 { right: -6%; }
+  .ring.tgt .bdg.b1 { left: -6%; }
+  .ring.tgt .bdg > span { display: flex; width: 74%; height: 74%; }
+  .ring.tgt .bdg svg { width: 100%; height: 100%; }
+  .peek.ring.tgt .bdg { opacity: 0.85; }
   /* Recall target: a glowing gold ring spinning around the Empress. */
   .ring.recallMark { width: 98%; height: 98%; border: 4px dashed #ffd23f !important; border-radius: 50% !important; z-index: 3;
     box-shadow: 0 0 10px 2px rgba(255, 205, 60, 0.85), inset 0 0 10px 2px rgba(255, 205, 60, 0.6);
@@ -1029,10 +1039,11 @@
      gold-white for the Light, violet for the Darkness, a burning gem. */
   .piece.w.queen { --gem: #12d873; }
   .piece.b.queen { --gem: #c46cff; }
-  @keyframes queenGlow { 0%, 100% { filter: drop-shadow(0 0 1px #c8ffe0) drop-shadow(0 0 4px #22d878) drop-shadow(0 0 9px #22d878); }
-    50% { filter: drop-shadow(0 0 2px #c8ffe0) drop-shadow(0 0 8px #22d878) drop-shadow(0 0 18px #22d878) drop-shadow(0 0 26px #10b860); } }
-  @keyframes queenGlowB { 0%, 100% { filter: drop-shadow(0 0 1px #e6b4ff) drop-shadow(0 0 4px #be5aff) drop-shadow(0 0 9px #be5aff); }
-    50% { filter: drop-shadow(0 0 2px #e6b4ff) drop-shadow(0 0 8px #be5aff) drop-shadow(0 0 18px #be5aff) drop-shadow(0 0 26px #a040ff); } }
+  /* Crisp white outline first, then a softer glow outside it. */
+  @keyframes queenGlow { 0%, 100% { filter: drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff) drop-shadow(0 0 3px #22d878) drop-shadow(0 0 6px rgba(34,216,120,0.6)); }
+    50% { filter: drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff) drop-shadow(0 0 5px #22d878) drop-shadow(0 0 11px rgba(34,216,120,0.65)); } }
+  @keyframes queenGlowB { 0%, 100% { filter: drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff) drop-shadow(0 0 3px #be5aff) drop-shadow(0 0 6px rgba(190,90,255,0.6)); }
+    50% { filter: drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff) drop-shadow(0 0 5px #be5aff) drop-shadow(0 0 11px rgba(190,90,255,0.65)); } }
   .piece.b.queen > svg > g { animation-name: queenGlowB; }
   .piece.b.queen.cornered > svg > g { animation: queenPanic 0.28s linear infinite, queenGlowB 1s ease-in-out infinite !important; }
   /* The gem burns: a bright flare over the crown's heart. Emerald on the
@@ -3544,7 +3555,7 @@ if (typeof document !== "undefined") {
     renderArcs();
     if (setupMode) { lastMovesEl.textContent = ""; } else { renderLog(); }
     renderChoice();
-    var markers = {};
+    var markers = {}, badges = {};
     if (selected && leapTargets.length) {
       leapTargets.forEach(function (x) { markers[x.r + "," + x.c] = "leapmark"; });
     }
@@ -3562,8 +3573,22 @@ if (typeof document !== "undefined") {
       else { return; }
       /* A Gargoyle beside its own Wall can both pull it (dashed) and
          push it (solid) on the same square: show a double ring. */
+      /* Pieces you can act on: one plain ring, plus badges with the same
+         icons as the pop-up buttons, so you see exactly what each does. */
+      var bic = m.kind === "push" ? "shove" : m.kind === "pull" ? "pull" : m.kind === "sacrifice" ? "sacrifice" :
+        m.kind === "shoot" ? "shoot" : (m.kind === "swap" && !m.recall) ? "swap" : null;
+      if (bic) {
+        marker = "ring tgt";
+        var rot = 0;
+        if (bic === "shove" || bic === "pull") {
+          var bvr = bic === "shove" ? m.dirR : m.fromR - m.targetR, bvc = bic === "shove" ? m.dirC : m.fromC - m.targetC;
+          rot = Math.round(Math.atan2(bvr, bvc) * 180 / Math.PI + (bic === "shove" ? 90 : -90) + (boardEl.classList.contains("flipped") ? 180 : 0));
+        }
+        var bl = badges[key] = badges[key] || [];
+        if (!bl.some(function (x) { return x.ic === bic; })) { bl.push({ ic: bic, rot: rot }); }
+      }
       marker += peekTag;
-      if (markers[key] && markers[key] !== marker) { markers[key] = "ring both" + peekTag; }
+      if (markers[key] && markers[key] !== marker && markers[key].indexOf("recallMark") < 0) { markers[key] = (bic ? "ring tgt" : "ring both") + peekTag; }
       else { markers[key] = marker; }
     });
     for (var r = 0; r < 9; r++) {
@@ -3627,10 +3652,14 @@ if (typeof document !== "undefined") {
             els.piece.innerHTML = "";
           }
         }
-        var marker = markers[r + "," + c] || "";
-        if (st.marker !== marker) {
-          st.marker = marker;
+        var marker = markers[r + "," + c] || "", bd = badges[r + "," + c] || [];
+        var mkey = marker + "|" + bd.map(function (x) { return x.ic + x.rot; }).join(",");
+        if (st.marker !== mkey) {
+          st.marker = mkey;
           els.marker.className = marker;
+          els.marker.innerHTML = bd.map(function (x, i) {
+            return '<span class="bdg b' + i + '"><span style="transform: rotate(' + x.rot + 'deg)">' + ACT_ICON[x.ic] + "</span></span>";
+          }).join("");
         }
       }
     }

@@ -339,3 +339,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Pop-up icons: shove = arrow up off a bar, pull = arrow down onto a bar, swap = up/down arrows (user design, filled). Rotation offset +90/-90 so they point the way the piece goes. Skull got teeth. "Last stand" renamed back to "Sacrifice" everywhere (button, card, hints, stats, log).
 
 - Recall target: spinning, glowing gold dashed ring (.ring.recallMark) on the Empress when a Templar can Recall (not adjacent; adjacent stays the normal swap marker).
+
+- Target markers: pieces you can act on get one plain ring + small badges (same icons as pop-up: shove/pull rotated to direction, swap, sacrifice, shoot) in the square's bottom corners. Replaces dotted-square / dashed-inner-ring code.
+- Empress glow toned down (3-5px + 6-11px) with a crisp white outline between crown and glow.
