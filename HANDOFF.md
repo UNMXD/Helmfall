@@ -364,3 +364,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Reverted target badges: back to the soft grey ring on every actionable piece; the pop-up menu (with the new bar/swap/skull icons) only appears when a square has 2+ actions. Single actions happen on tap.
 
 - Gargoyle sacrifice callout and points label now say "Sacrifice!" / "SACRIFICE" (match the voice line).
+
+- Last-move marker during the collapse countdown is now square styling (.sq.lastHot: gold fill + gold/white inset frame) under the pieces, instead of an svg over them (which tinted and covered the piece). svg#lastMark retired.
