@@ -329,3 +329,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 ## Easy/Hard + arrow blink fix (2026-12-16)
 - Title: Easy / Hard toggle (localStorage spyre_diff, default Easy). Hard = 3 deep + danger look-ahead. Easy = 2 deep, no look-ahead, window 35 (30% of moves 120) so it often settles for a decent move. Easy lost 10-30 to a 2-deep Hard stand-in.
 - Arrow: the white path flash no longer lights the target square (it covered the hit piece, which looked like a blink).
+
+- Edge ring: kept the original glow (pulsing test reverted). While the ring is lit, the last move's two squares are redrawn on top of it with a gold fill and gold frame (svg#lastMark, z 5) so the last move is always visible.
