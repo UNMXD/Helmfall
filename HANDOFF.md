@@ -333,3 +333,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Edge ring: kept the original glow (pulsing test reverted). While the ring is lit, the last move's two squares are redrawn on top of it with a gold fill and gold frame (svg#lastMark, z 5) so the last move is always visible.
 
 - Shot lag fix: the bot search (synchronous) started 60 ms after the player move and froze the rAF-driven arrow on phones. scheduleBot now waits animWait() (arrow flight + 450 ms, else 500 ms) before searching; total pause unchanged. 6x CPU-throttle test: arrow frames 3 -> 12.
+
+- Last stand pop-up button is now a skull (ACT_ICON.sacrifice). How to play "The buttons that pop up" lists only the buttons the pop-up can actually show (survey of 12,000 positions: shove, pull, swap, last stand). Removed Move/Shoot/Jump/Recall rows; those are single-tap moves explained in the piece cards.
