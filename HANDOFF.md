@@ -344,3 +344,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Empress glow toned down (3-5px + 6-11px) with a crisp white outline between crown and glow.
 
 - Empress white outline halved (0.6px).
+
+- Empress outline: replaced 4 chained offset drop-shadows (uneven) with an SVG dilate filter #qOut (radius 0.75), even on all sides.
