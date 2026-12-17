@@ -350,3 +350,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Comeback callouts (tideCheck after each move, state in gstats.tide so undo restores it): a side that has been 2+ pieces down (non-Empress pieces on board) gets "Balance restored!" (silver, harp stinger) on reaching even, and "The tide has turned!" (sea blue, level stinger) on going 1+ ahead. Each once per side per game.
 
 - Petrify flash: on the "Petrified!" callout, a full-screen white double-flicker (0.55s, z 34 under the callout) with a large slate Wraith silhouette looming through it. Skipped with reduced motion.
+
+- Announcer voice (Bobby): Pinned / Petrified / Sacrifice lines, trimmed, pitched to 0.9, lowpassed, light grit, ~0.75s dark convolution reverb; 64k mono mp3 base64 in VO_SRC, played via voice(kind) in showCallout at gain 0.5 (pin, stone, sac). Pin now gets a red flash with a looming Archer (mirrors the petrify flash).
