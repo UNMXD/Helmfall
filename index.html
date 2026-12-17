@@ -4011,6 +4011,16 @@ if (typeof document !== "undefined") {
     clockLast = Date.now();
     scheduleBot();
   }
+  /* The bot's search blocks the page, so start it only after the last
+     move's animation (arrow flight, slides, falls) has played. On phones
+     the search froze the arrow mid-air. Its total pause is unchanged. */
+  function animWait() {
+    var m = lastMove;
+    if (m && m.kind === "shoot" && m.targetR != null) {
+      return 160 + Math.max(Math.abs(m.targetR - m.fromR), Math.abs(m.targetC - m.fromC)) * 55 + 450;
+    }
+    return 500;
+  }
   function scheduleBot() {
     if (!botTurnNow() || gameOver) { return; }
     var seq = moveSeq, wantDelay = watchMode ? Math.max(700, thinkDelay()) : thinkDelay(), t0 = Date.now();
@@ -4044,7 +4054,7 @@ if (typeof document !== "undefined") {
       /* Its real thinking time counts toward the human-feeling pause. */
       var rest = Math.max(0, wantDelay - (Date.now() - t0));
       if (move) { setTimeout(function () { if (gameOver || seq !== moveSeq || !botTurnNow()) { return; } doMove(move); }, rest); }
-    }, 60);
+    }, animWait());
   }
 
   /* Vs computer, undo takes back the last full round (your move and the

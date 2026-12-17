@@ -331,3 +331,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Arrow: the white path flash no longer lights the target square (it covered the hit piece, which looked like a blink).
 
 - Edge ring: kept the original glow (pulsing test reverted). While the ring is lit, the last move's two squares are redrawn on top of it with a gold fill and gold frame (svg#lastMark, z 5) so the last move is always visible.
+
+- Shot lag fix: the bot search (synchronous) started 60 ms after the player move and froze the rAF-driven arrow on phones. scheduleBot now waits animWait() (arrow flight + 450 ms, else 500 ms) before searching; total pause unchanged. 6x CPU-throttle test: arrow frames 3 -> 12.
