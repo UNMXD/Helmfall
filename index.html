@@ -154,7 +154,17 @@
   .pzc.solved .n { background: #2fa36b; } .pzc.solved .n::after { content: "\2713"; }
   .pzc.solved .n span { display: none; }
   .pzg { margin: 0 0 18px; }
-  .pzg-h { display: flex; gap: 14px; align-items: center; margin: 0 0 8px; }
+  .pzg { background: #1d1012; border-radius: 14px; margin: 0 0 10px; }
+  .pzg-h { display: flex; gap: 14px; align-items: center; padding: 10px 12px; list-style: none; cursor: pointer; }
+  .pzg-h::-webkit-details-marker { display: none; }
+  .pzg-h::after { content: "+"; margin-left: auto; font-size: 26px; color: #d9a27a; }
+  .pzg[open] .pzg-h::after { content: "\2013"; }
+  .pzg-list { padding: 0 10px 8px; }
+  .pzg-list .pzc { background: #2a1a1c; }
+  .pz-learn { display: flex; flex-direction: column; align-items: flex-start; width: 100%; text-align: left; border: 0; border-radius: 12px; margin: 6px 0 12px; padding: 12px 14px;
+    background: linear-gradient(135deg, #3b1760, #5c22a0); color: #fff; font: inherit; cursor: pointer; box-shadow: 0 0 14px rgba(170,90,255,0.3); }
+  .pz-learn b { font-size: 15px; } .pz-learn span { font-size: 13px; color: #e2c8ff; margin-top: 2px; }
+  #howtoPanel { z-index: 62 !important; }
   .pzg-ico { position: relative; flex: none; width: 64px; height: 64px; background: #f0d9b5; border-radius: 12px; }
   .pzg-ico .piece { inset: 6%; }
   .pzg-h b { display: block; font-family: "Grenze", Georgia, serif; font-size: 26px; }
@@ -1189,8 +1199,8 @@
       <button type="button" id="titlePass">Pass and play</button>
       <button type="button" id="titleOnline">Play online</button>
       <button type="button" id="titleWatch">Watch</button>
-      <button type="button" id="titlePuzzles">Puzzles</button>
       <button type="button" id="titleHow">How to play</button>
+      <button type="button" id="titlePuzzles">Puzzles</button>
     </div>
   </div>
 </div>
@@ -1269,7 +1279,8 @@
 <div id="puzzlePanel" hidden role="dialog" aria-label="Puzzles">
   <div class="pz-in">
     <p class="howto-top"><b>Puzzles</b> <button type="button" id="puzzleClose">close</button></p>
-    <p class="pz-sub">You play Dawn (white). Find the move.</p>
+    <button type="button" id="pzLearn" class="pz-learn"><b>New here? Learn the moves first</b><span>Open How to play &rsaquo;</span></button>
+    <p class="pz-sub">You play Dawn (white). Pick a piece to see its puzzles.</p>
     <div id="puzzleList"></div>
   </div>
 </div>
@@ -5401,10 +5412,10 @@ if (typeof document !== "undefined") {
     var done = puzzleSolved(), COL = { Easy: "#3f8fd0", Medium: "#e0a43a", Hard: "#d0573f" }, k = 0;
     document.getElementById("puzzleList").innerHTML = PUZZLE_GROUPS.map(function (g) {
       var solved = g.puzzles.filter(function (pz) { return done[pz.type + ":" + pz.name]; }).length;
-      return '<section class="pzg"><div class="pzg-h"><span class="pzg-ico">' + miniPiece(g.type, "w") + '</span><span><b>' + NAME[g.type] + '</b><small>' + solved + " / " + g.puzzles.length + ' solved</small></span></div>' +
+      return '<details class="pzg"><summary class="pzg-h"><span class="pzg-ico">' + miniPiece(g.type, "w") + '</span><span><b>' + NAME[g.type] + '</b><small>' + solved + " / " + g.puzzles.length + ' solved</small></span></summary><div class="pzg-list">' +
         g.puzzles.map(function (pz) { var i = k++;
           return '<button type="button" class="pzc' + (done[pz.type + ":" + pz.name] ? " solved" : "") + '" data-i="' + i + '" style="--pc:' + COL[pz.level] + '"><span class="n"><span>' + pz.level[0] +
-            '</span></span><span><b>' + pz.name + '</b><small>' + pz.text + '</small></span><span class="tag">' + pz.level + "</span></button>"; }).join("") + "</section>";
+            '</span></span><span><b>' + pz.name + '</b><small>' + pz.text + '</small></span><span class="tag">' + pz.level + "</span></button>"; }).join("") + "</div></details>";
     }).join("");
   }
   function openPuzzles() { renderPuzzleList(); document.getElementById("puzzlePanel").hidden = false; }
@@ -5465,6 +5476,7 @@ if (typeof document !== "undefined") {
     }
   }
   document.getElementById("titlePuzzles").addEventListener("click", openPuzzles);
+  document.getElementById("pzLearn").addEventListener("click", function () { document.getElementById("howto").click(); });
   document.getElementById("puzzleClose").addEventListener("click", function () { document.getElementById("puzzlePanel").hidden = true; });
   document.getElementById("puzzleList").addEventListener("click", function (ev) { var b = ev.target.closest(".pzc"); if (b) { caveRock(); startPuzzle(Number(b.getAttribute("data-i"))); } });
   document.getElementById("pzbRetry").addEventListener("click", function () { if (puzzleMode) { startPuzzle(puzzleMode.i); } });

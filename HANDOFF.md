@@ -312,3 +312,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Piece puzzles (2026-12-16)
 - Puzzles grouped by piece (Vanguard, Brute, Archer, Gargoyle, Wraith, Templar, Wall), big icon + solved count, Easy/Medium/Hard: 19 puzzles, all engine-checked (train6/pp.js + pz2.js). Goal types: win, fall (knock a piece off), stone:N, pinq (pin the Empress), save (survive the reply).
+
+## Puzzle dropdowns (2026-12-16)
+- Each piece is a tap-to-open dropdown with its puzzles inside. Purple "New here? Learn the moves first" button at the top opens How to play. Title order: How to play above Puzzles.
