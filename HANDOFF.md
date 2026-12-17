@@ -366,3 +366,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Gargoyle sacrifice callout and points label now say "Sacrifice!" / "SACRIFICE" (match the voice line).
 
 - Last-move marker during the collapse countdown is now square styling (.sq.lastHot: gold fill + gold/white inset frame) under the pieces, instead of an svg over them (which tinted and covered the piece). svg#lastMark retired.
+
+- Gold last-move frame (.sq.lastHot) now shows all game, not just during the collapse countdown.

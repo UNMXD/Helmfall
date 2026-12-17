@@ -3639,8 +3639,8 @@ if (typeof document !== "undefined") {
       if (markers[key] && markers[key] !== marker && markers[key].indexOf("recallMark") < 0) { markers[key] = (bic ? "ring tgt" : "ring both") + peekTag; }
       else { markers[key] = marker; }
     });
-    /* While the collapse ring is lit, the last move gets a bold gold frame on its squares (under the pieces). */
-    var lastHot = RING < MAX_RING && !setupMode && viewIndex === null && crumbleLeft(ply) > 0 && crumbleLeft(ply) <= 10;
+    /* The last move gets a bold gold frame on its squares (under the pieces). */
+    var lastHot = !setupMode; /* bold gold last-move frame all game */
     for (var r = 0; r < 9; r++) {
       for (var c = 0; c < 9; c++) {
         var p = board[r][c];
