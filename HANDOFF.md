@@ -372,3 +372,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Last-move highlight two-tone: faint yellow (.sq.lastFrom) where it started, bold gold frame (.sq.lastHot) where it ended. Shots: Archer + target's old square faint, knocked-to square bold.
 - Screen flashes (pin red, petrify white-blue) no longer show a silhouette.
 - pinTrail(): a pinned piece knocked back leaves 3 fading red glowing silhouettes along its path.
+
+- Spyre lightning (spyreStrike): once the Spyre is open, violet-white jagged bolts strike down into it with a board flash and synthesized thunder. Big 3-bolt strike on Banished, Into the Spyre and Empress falls; small strikes at random every 9-25s. Off with reduced motion.

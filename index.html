@@ -48,6 +48,20 @@
   .pinTrail .piece > svg > g, .pinTrail .piece > svg > g * { fill: #ff3b24 !important; stroke: #ff7a5c !important; animation: none !important; }
   .pinTrail .piece::after { display: none; }
   @keyframes pinTrailFade { 0% { opacity: var(--o); } 100% { opacity: 0; } }
+  /* Spyre lightning */
+  .spyreBolt { position: absolute; left: 38.9%; width: 22.2%; top: -6%; height: 56.5%; z-index: 7; pointer-events: none; animation: boltFlick 0.42s linear forwards; }
+  #board.flipped .spyreBolt { top: auto; bottom: -6%; transform: rotate(180deg); }
+  .spyreBolt svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  .spyreBolt .glow { fill: none; stroke: #b46bff; stroke-width: 9; stroke-linejoin: round; opacity: 0.55; filter: blur(3px); vector-effect: non-scaling-stroke; }
+  .spyreBolt .core { fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .spyreBolt .thin { stroke-width: 1.4; }
+  .spyreBolt .glow.thin { stroke-width: 5; }
+  .spyreBolt.big .core { stroke-width: 3.4; }
+  .spyreBolt .hit { position: absolute; left: 25%; width: 50%; bottom: -8%; height: 20%; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, rgba(210,160,255,0.9) 30%, rgba(160,80,255,0) 70%); }
+  .spyreSky { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(220,180,255,0.35), rgba(120,60,200,0.12) 55%, rgba(0,0,0,0) 80%); animation: boltFlick 0.42s linear forwards; }
+  .spyreSky.big { background: radial-gradient(circle at 50% 50%, rgba(235,210,255,0.55), rgba(140,70,220,0.22) 60%, rgba(40,0,80,0.1) 100%); }
+  @keyframes boltFlick { 0% { opacity: 0; } 6% { opacity: 1; } 18% { opacity: 0.15; } 26% { opacity: 1; } 45% { opacity: 0.8; } 100% { opacity: 0; } }
   @keyframes petFlash { 0% { opacity: 0; } 5% { opacity: 1; } 13% { opacity: 0.35; } 20% { opacity: 0.95; } 55% { opacity: 0.45; } 100% { opacity: 0; } }
   @keyframes pfLoom { 0% { opacity: 0; transform: translate(-50%, -46%) scale(0.92); } 12% { opacity: 0.55; }
     45% { opacity: 0.4; transform: translate(-50%, -50%) scale(1.04); } 100% { opacity: 0; transform: translate(-50%, -53%) scale(1.1); } }
@@ -2999,6 +3013,7 @@ if (typeof document !== "undefined") {
     el.hidden = false;
     var voKey = title === "Cornered!" ? "corner" : kind;
     voice(voKey);
+    if (kind === "fall" || kind === "burn" || kind === "queen" && /fallen|Spyre feeds|chosen/.test(title)) { setTimeout(function () { spyreStrike(true); }, 60); }
     if ((kind === "stone" || kind === "pin") && !reduceMotion) {
       var pf = document.createElement("div");
       pf.className = "petFlash" + (kind === "pin" ? " pinFlash" : "");
@@ -6739,6 +6754,62 @@ if (typeof document !== "undefined") {
     for (var i = 0; i < bin.length; i++) { arr[i] = bin.charCodeAt(i); }
     S.ctx.decodeAudioData(arr.buffer, function (buf) { voBuf[kind] = buf; play(buf); }, function () {});
   }
+  /* ---- Spyre lightning ----
+     Once the Spyre is open, jagged violet-white bolts slam down into it:
+     on big moments (Banished, Into the Spyre, an Empress falling) and now
+     and then on their own. Each strike is a split second, with a crack of
+     thunder. */
+  function spyreOpen() { var e = document.getElementById("pyreFx"); return PYRE_LIT && e && !e.hidden && !setupMode; }
+  function boltPath(x0, y0, y1, jag, seg) {
+    var pts = [[x0, y0]], n = seg, x = x0;
+    for (var i = 1; i < n; i++) { x = x0 + (Math.random() - 0.5) * jag * 2; pts.push([x, y0 + (y1 - y0) * i / n]); }
+    pts.push([x0 + (Math.random() - 0.5) * jag * 0.4, y1]);
+    return pts;
+  }
+  function spyreStrike(big) {
+    if (reduceMotion || !spyreOpen() || viewIndex !== null) { return; }
+    var el = document.createElement("div");
+    el.className = "spyreBolt" + (big ? " big" : "");
+    var W = 100, H = 400, bolts = big ? 3 : 1, svg = "";
+    for (var b = 0; b < bolts; b++) {
+      var main = boltPath(50 + (Math.random() - 0.5) * 20, 0, H - 30, big ? 22 : 16, 9);
+      var d = "M" + main.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join(" L");
+      svg += "<path class='glow' d='" + d + "'/><path class='core' d='" + d + "'/>";
+      /* a fork or two off the main bolt */
+      for (var f = 0; f < (big ? 2 : 1); f++) {
+        var k = 2 + Math.floor(Math.random() * 5), st = main[k];
+        var fork = boltPath(st[0], st[1], st[1] + 70 + Math.random() * 60, 18, 4).map(function (q, i) { return [q[0] + i * (Math.random() < 0.5 ? -8 : 8), q[1]]; });
+        var fd = "M" + fork.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join(" L");
+        svg += "<path class='glow thin' d='" + fd + "'/><path class='core thin' d='" + fd + "'/>";
+      }
+    }
+    el.innerHTML = "<svg viewBox='0 0 " + W + " " + H + "' preserveAspectRatio='none'>" + svg + "</svg><i class='hit'></i>";
+    boardEl.appendChild(el);
+    var flash = document.createElement("div"); flash.className = "spyreSky" + (big ? " big" : "");
+    boardEl.appendChild(flash);
+    setTimeout(function () { el.remove(); flash.remove(); }, 700);
+    thunder(big);
+  }
+  function thunder(big) {
+    if (!soundOn) { return; }
+    var S = sfxCtx(); if (!S) { return; }
+    var t = S.ctx.currentTime + 0.01, ctx = S.ctx;
+    /* sharp crack */
+    var c = noiseSrc(S, t, 0.12), hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1800;
+    var cg = env(S, t, big ? 0.32 : 0.2, 0.002, 0.12); c.connect(hp); hp.connect(cg); send(S, cg, 0.7, 0.4);
+    /* rolling rumble */
+    var r = noiseSrc(S, t + 0.03, big ? 1.6 : 1.0), lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 220;
+    var rg = env(S, t + 0.03, big ? 0.5 : 0.3, 0.05, big ? 1.5 : 0.9); r.connect(lp); lp.connect(rg); send(S, rg, 0.8, 0.3, 0.4);
+  }
+  var strikeTimer = null;
+  function scheduleIdleStrike() {
+    clearTimeout(strikeTimer);
+    strikeTimer = setTimeout(function () {
+      if (spyreOpen() && !gameOver && !document.hidden) { spyreStrike(false); }
+      scheduleIdleStrike();
+    }, 9000 + Math.random() * 16000);
+  }
+  scheduleIdleStrike();
   function stinger(kind) {
     if (!soundOn) { return; }
     var S = sfxCtx(); if (!S) { return; }
