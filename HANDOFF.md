@@ -352,3 +352,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Petrify flash: on the "Petrified!" callout, a full-screen white double-flicker (0.55s, z 34 under the callout) with a large slate Wraith silhouette looming through it. Skipped with reduced motion.
 
 - Announcer voice (Bobby): Pinned / Petrified / Sacrifice lines, trimmed, pitched to 0.9, lowpassed, light grit, ~0.75s dark convolution reverb; 64k mono mp3 base64 in VO_SRC, played via voice(kind) in showCallout at gain 0.5 (pin, stone, sac). Pin now gets a red flash with a looming Archer (mirrors the petrify flash).
+
+- Voice lines leveled (30 ms RMS envelope gain, so quiet syllables like "-trified" are not lost); playback gain 0.38.
