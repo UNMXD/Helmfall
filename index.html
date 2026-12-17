@@ -49,7 +49,7 @@
   .pinTrail .piece::after { display: none; }
   @keyframes pinTrailFade { 0% { opacity: var(--o); } 100% { opacity: 0; } }
   /* Spyre lightning */
-  .spyreBolt { position: absolute; left: 38.9%; width: 22.2%; top: -6%; height: 56.5%; z-index: 7; pointer-events: none; animation: boltFlick 0.42s linear forwards; }
+  .spyreBolt { position: absolute; left: 38.9%; width: 22.2%; top: -6%; height: 56.5%; z-index: 7; pointer-events: none; animation: boltFlick 0.2s linear forwards; }
   #board.flipped .spyreBolt { top: auto; bottom: -6%; transform: rotate(180deg); }
   .spyreBolt svg { width: 100%; height: 100%; overflow: visible; display: block; }
   .spyreBolt .glow { fill: none; stroke: #b46bff; stroke-width: 9; stroke-linejoin: round; opacity: 0.55; filter: blur(3px); vector-effect: non-scaling-stroke; }
@@ -59,9 +59,9 @@
   .spyreBolt.big .core { stroke-width: 3.4; }
   .spyreBolt .hit { position: absolute; left: 25%; width: 50%; bottom: -8%; height: 20%; border-radius: 50%;
     background: radial-gradient(circle, #fff 0%, rgba(210,160,255,0.9) 30%, rgba(160,80,255,0) 70%); }
-  .spyreSky { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(220,180,255,0.35), rgba(120,60,200,0.12) 55%, rgba(0,0,0,0) 80%); animation: boltFlick 0.42s linear forwards; }
+  .spyreSky { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(220,180,255,0.22), rgba(120,60,200,0.07) 55%, rgba(0,0,0,0) 80%); animation: boltFlick 0.2s linear forwards; }
   .spyreSky.big { background: radial-gradient(circle at 50% 50%, rgba(235,210,255,0.55), rgba(140,70,220,0.22) 60%, rgba(40,0,80,0.1) 100%); }
-  @keyframes boltFlick { 0% { opacity: 0; } 6% { opacity: 1; } 18% { opacity: 0.15; } 26% { opacity: 1; } 45% { opacity: 0.8; } 100% { opacity: 0; } }
+  @keyframes boltFlick { 0% { opacity: 0; } 8% { opacity: 1; } 30% { opacity: 0.2; } 45% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes petFlash { 0% { opacity: 0; } 5% { opacity: 1; } 13% { opacity: 0.35; } 20% { opacity: 0.95; } 55% { opacity: 0.45; } 100% { opacity: 0; } }
   @keyframes pfLoom { 0% { opacity: 0; transform: translate(-50%, -46%) scale(0.92); } 12% { opacity: 0.55; }
     45% { opacity: 0.4; transform: translate(-50%, -50%) scale(1.04); } 100% { opacity: 0; transform: translate(-50%, -53%) scale(1.1); } }
@@ -6787,7 +6787,7 @@ if (typeof document !== "undefined") {
     boardEl.appendChild(el);
     var flash = document.createElement("div"); flash.className = "spyreSky" + (big ? " big" : "");
     boardEl.appendChild(flash);
-    setTimeout(function () { el.remove(); flash.remove(); }, 700);
+    setTimeout(function () { el.remove(); flash.remove(); }, 320);
     thunder(big);
   }
   function thunder(big) {

@@ -374,3 +374,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - pinTrail(): a pinned piece knocked back leaves 3 fading red glowing silhouettes along its path.
 
 - Spyre lightning (spyreStrike): once the Spyre is open, violet-white jagged bolts strike down into it with a board flash and synthesized thunder. Big 3-bolt strike on Banished, Into the Spyre and Empress falls; small strikes at random every 9-25s. Off with reduced motion.
+
+- Lightning strikes shortened to 0.2s with a lighter flash.
