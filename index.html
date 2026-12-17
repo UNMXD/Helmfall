@@ -1678,7 +1678,8 @@ function baseMoves(board, color) {
             if (!target) { continue; }
             if (target.color === color) {
               var fr = tr + dr, fc = tc + dc;
-              if (target.type !== "wall" &&
+              /* Only at range: the ally must be at least one empty square away. */
+              if (target.type !== "wall" && Math.max(Math.abs(tr - r), Math.abs(tc - c)) >= 2 &&
                   inside(fr, fc) && !drop(fr, fc) && !board[fr][fc]) {
                 moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "shoot", friendly: true,
                              targetR: tr, targetC: tc, dirR: dr, dirC: dc, dist: 1,
