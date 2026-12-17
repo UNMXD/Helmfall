@@ -3003,7 +3003,8 @@ if (typeof document !== "undefined") {
     if (kind === "recall") { var ci = el.querySelector(".co-in"); ci.classList.add("recall"); goldDust(ci, 34, 0.5, 0.5, 0.42, 0.18); }
     /* Same size and same weight whoever it happens to. Only the sound for
        cornering THEIR Empress differs: a strike, not your own dread. */
-    stinger(kind === "spyre" ? "spyre" : kind === "recall" || kind === "balance" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
+    /* Moments with a voice line play just the voice. */
+    if (!VO_SRC[kind]) stinger(kind === "spyre" ? "spyre" : kind === "recall" || kind === "balance" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
     if (false) { /* big moments no longer shake the board */
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);

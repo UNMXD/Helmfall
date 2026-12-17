@@ -354,3 +354,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Announcer voice (Bobby): Pinned / Petrified / Sacrifice lines, trimmed, pitched to 0.9, lowpassed, light grit, ~0.75s dark convolution reverb; 64k mono mp3 base64 in VO_SRC, played via voice(kind) in showCallout at gain 0.5 (pin, stone, sac). Pin now gets a red flash with a looming Archer (mirrors the petrify flash).
 
 - Voice lines leveled (30 ms RMS envelope gain, so quiet syllables like "-trified" are not lost); playback gain 0.38.
+
+- Callouts with a voice line (pin, stone, sac) skip the stinger: voice only.
