@@ -1733,7 +1733,7 @@ function baseMoves(board, color) {
       if (p.type === "mage") {
         for (i = 0; i < ALL_DIRS.length; i++) {
           dr = ALL_DIRS[i][0]; dc = ALL_DIRS[i][1];
-          for (var k = 1; inside(r + dr * k, c + dc * k); k++) {
+          for (var k = 1; k <= 4 && inside(r + dr * k, c + dc * k); k++) { /* range: 4 squares */
             var mt = board[r + dr * k][c + dc * k];
             if (!mt) { continue; }
             if (k >= 2 && mt.type !== "mage" && !shielded(mt) && !(mt.type === "wall" && mt.color !== color) &&

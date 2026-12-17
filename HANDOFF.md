@@ -411,3 +411,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - **Archer**: friendly push removed (own pieces block the arrow again).
 - Puzzles: Walls replaced by Templars; Brute Force and Through the Ranks redesigned; new Mage group (Draw Them In, Rescue, Into the Fire). All 21 checked solvable. How to play: Templar and Archer diagrams updated, Mage section added, Wall section removed.
 - Balance (70-80 bot games each): old army median 69 moves, 8 capped draws; layout A median 55, 4 draws, W37/B29; layout B median 64, 12 draws. Removing the Mage: short side 48%; removing a Templar: 42%.
+
+- Mage pull range limited to 4 squares.
