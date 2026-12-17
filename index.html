@@ -728,7 +728,6 @@
   .ring.both::after { border-color: rgba(0,0,0,0.16); }
   .peek.dot, .peek.ring { opacity: 0.6; }
   /* Action badges on target pieces (same icons as the pop-up). */
-  .ring.tgt { border: 3px solid rgba(0,0,0,0.28) !important; border-radius: 50% !important; overflow: visible; }
   .ring.tgt::after { display: none !important; }
   .ring.tgt .bdg { position: absolute; bottom: -6%; width: 40%; height: 40%; border-radius: 50%; background: #f6ead8;
     box-shadow: 0 0 0 1.5px #2a1d1d, 0 1px 3px rgba(0,0,0,0.4); color: #2a1d1d; display: flex; align-items: center; justify-content: center; z-index: 6; }
@@ -3699,7 +3698,7 @@ if (typeof document !== "undefined") {
             els.piece.innerHTML = "";
           }
         }
-        var marker = markers[r + "," + c] || "", bd = badges[r + "," + c] || [];
+        var marker = markers[r + "," + c] || "", bd = []; /* no badges: soft ring, menu only when there is a choice */
         var mkey = marker + "|" + bd.map(function (x) { return x.ic + x.rot; }).join(",");
         if (st.marker !== mkey) {
           st.marker = mkey;

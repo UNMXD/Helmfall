@@ -360,3 +360,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - "Forsaken!" renamed "Banished!" (piece off the edge). Voice lines added: Banished (fall) and Cornered (queen callout titled Cornered!, keyed "corner"). Voice-only on those too.
 
 - Cornered wins for the Empress: a shot that pins an Empress and leaves her cornered skips the "Pinned!" callout (and its red flash/voice); only "Cornered!" plays.
+
+- Reverted target badges: back to the soft grey ring on every actionable piece; the pop-up menu (with the new bar/swap/skull icons) only appears when a square has 2+ actions. Single actions happen on tap.
