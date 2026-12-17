@@ -399,3 +399,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Friendly push aim line: straight, stops at the near edge of the ally square with the flat bar on that edge.
 
 - Friendly push only at range: the ally must be at least one empty square away (no push on adjacent allies).
+
+- Removed the sped-up voice takes; every voice line plays at its normal speed.
