@@ -401,3 +401,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Friendly push only at range: the ally must be at least one empty square away (no push on adjacent allies).
 
 - Removed the sped-up voice takes; every voice line plays at its normal speed.
+
+- Spyre pit: dark crust with jagged crack network (SVG mask) showing flowing orange/violet lava (animated gradient), a soft blurred under-glow along the cracks, and slow churning blobs beneath. Pit no longer hue-shifted (embers still are). Light column fades less (core 0.6-0.95, glow 0.5-0.85).
