@@ -527,6 +527,8 @@
   #overPts { margin: -2px 0 12px; font-weight: 700; color: #b8860b; }
   .fxGhost .piece { position: absolute; inset: 1%; animation: none; }
   .fxArrow { position: absolute; left: 0; top: 0; z-index: 7; pointer-events: none; transform-origin: 50% 50%; }
+  .fxTrail.push { background: linear-gradient(90deg, rgba(120,210,255,0), rgba(140,220,255,0.8) 45%, rgba(220,245,255,0.95)) !important; box-shadow: 0 0 4px rgba(120,210,255,0.6) !important; }
+  .ring.nudge { border: 3px dotted #6fd0ff !important; border-radius: 50% !important; }
   /* Dotted arcs previewing where a selected Archer can shoot. */
   #arcLayer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; }
   .fxArrow svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -1667,9 +1669,21 @@ function baseMoves(board, color) {
              behind it) and pinned. Walls can't be shot. */
           for (; inside(tr, tc); tr += dr, tc += dc) {
             target = board[tr][tc];
-            /* Your own pieces block the arrow. */
+            /* Your own pieces block the arrow, but you can loose a blunt,
+               friendly arrow that nudges that ally one square along the line
+               (out of danger). No pin. Not off the edge or into the Spyre,
+               not a Wall, not a pinned or petrified ally. */
             if (!target) { continue; }
-            if (target.color === color) { break; }
+            if (target.color === color) {
+              var fr = tr + dr, fc = tc + dc;
+              if (target.type !== "wall" && !target.pinned && !haunted(board, tr, tc, color) &&
+                  inside(fr, fc) && !drop(fr, fc) && !board[fr][fc]) {
+                moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "shoot", friendly: true,
+                             targetR: tr, targetC: tc, dirR: dr, dirC: dc, dist: 1,
+                             line: [{ r: tr, c: tc, type: target.type, color: target.color }], falls: false });
+              }
+              break;
+            }
             /* A petrified piece is stone: the arrow can't pin it, and it blocks the shot. */
             if (haunted(board, tr, tc, target.color)) { break; }
             if (target.color !== color && target.type !== "wall" &&
@@ -1859,7 +1873,7 @@ function applyMove(board, move) {
     var pr = move.targetR + (move.dist === 0 ? 0 : move.dirR), pc = move.targetC + (move.dist === 0 ? 0 : move.dirC);
     /* A pinned Empress can't be moved by her own side next turn: no Recall,
        no swap, no friendly shove or pull. Her escape is cut off. */
-    if (!drop(pr, pc) && nb[pr][pc]) { var t = {}; for (var k2 in nb[pr][pc]) { t[k2] = nb[pr][pc][k2]; } t.pinned = true; nb[pr][pc] = t; }
+    if (!move.friendly && !drop(pr, pc) && nb[pr][pc]) { var t = {}; for (var k2 in nb[pr][pc]) { t[k2] = nb[pr][pc][k2]; } t.pinned = true; nb[pr][pc] = t; }
   }
   return res;
 }
@@ -2443,7 +2457,7 @@ if (typeof document !== "undefined") {
   }
   var barCache = {};
   /* The one accent color in the game: shot lines. Swap here to taste. */
-  var SHOT_COLOR = "#d62b2b";
+  var SHOT_COLOR = "#d62b2b", PUSH_COLOR = "#6fd0ff"; /* red = attack, light blue = friendly push */
   var arcLayer = null, arcKey = "";
   function renderArcs() {
     if (!arcLayer) { return; }
@@ -2477,6 +2491,14 @@ if (typeof document !== "undefined") {
       var p0 = { x: (m.fromC + 0.5) * S, y: (m.fromR + 0.5) * S };
       var p2 = { x: (m.targetC + 0.5) * S, y: (m.targetR + 0.5) * S };
       var p1 = arcControl(p0, p2);
+      if (m.friendly) {
+        /* Friendly push: soft light-blue dots, ending in a flat bar. */
+        var ang = Math.atan2(p2.y - p1.y, p2.x - p1.x), nx = -Math.sin(ang) * 1.9, ny = Math.cos(ang) * 1.9;
+        html += '<path d="M' + p0.x + " " + p0.y + " Q" + p1.x + " " + p1.y + " " + p2.x + " " + p2.y +
+          '" fill="none" stroke="' + PUSH_COLOR + '" stroke-opacity="0.95" stroke-width="1" stroke-dasharray="0.05 1.9" stroke-linecap="round"/>' +
+          '<path d="M' + (p2.x - nx) + " " + (p2.y - ny) + " L" + (p2.x + nx) + " " + (p2.y + ny) + '" stroke="' + PUSH_COLOR + '" stroke-width="1.1" stroke-linecap="round"/>';
+        return;
+      }
       html += '<path d="M' + p0.x + " " + p0.y + " Q" + p1.x + " " + p1.y + " " + p2.x + " " + p2.y +
         '" fill="none" stroke="' + SHOT_COLOR + '" stroke-opacity="0.85" stroke-width="0.8" stroke-dasharray="1.6 1.4" stroke-linecap="round"/>' +
         '<circle cx="' + p2.x + '" cy="' + p2.y + '" r="1.4" fill="' + SHOT_COLOR + '"/>';
@@ -2917,7 +2939,7 @@ if (typeof document !== "undefined") {
     (crumbled || []).forEach(function (f) { G[f.color].lost++; });
     var after = stoneSet(board);
     Object.keys(after).forEach(function (k) { if (!stonesBefore[k] && after[k].color === o) { G[c].stone++; } });
-    if (move.kind === "shoot") {
+    if (move.kind === "shoot" && !move.friendly) {
       for (var r = 0; r < 9; r++) { for (var cc = 0; cc < 9; cc++) {
         var p = board[r][cc]; if (p && p.pinned && p.color === o) { G[c].pin++; r = 9; break; }
       } }
@@ -2952,7 +2974,7 @@ if (typeof document !== "undefined") {
     Object.keys(after).forEach(function (k) { if (!stonesBefore[k] && after[k].color !== c) { fresh++; } });
     /* A shot can both pin and (by knocking it next to a Wraith) petrify:
        score both. */
-    if (move.kind === "shoot" && move.dist !== undefined) {
+    if (move.kind === "shoot" && !move.friendly && move.dist !== undefined) {
       pinScan: for (var r = 0; r < 9; r++) { for (var cc = 0; cc < 9; cc++) {
         var p = board[r][cc]; if (p && p.pinned && p.color !== c && p.type === "queen") { addPts(c, PTS_PIN_EMPRESS, "EMPRESS PINNED", delay); break pinScan; }
         if (p && p.pinned && p.color !== c) { addPts(c, PTS_PIN, "PINNED", delay); break pinScan; }
@@ -3145,7 +3167,7 @@ if (typeof document !== "undefined") {
     if (fallen) { callout("fall", "Banished!", whose(fallen) + " falls from the tower.", sm); return; }
     /* A shot announces the pin, even if the target was also knocked next
        to a Wraith and turned to stone. */
-    if (move.kind === "shoot") {
+    if (move.kind === "shoot" && !move.friendly) {
       for (var r = 0; r < 9; r++) { for (var c = 0; c < 9; c++) {
         var p = board[r][c];
         /* If the shot leaves her Empress cornered, "Cornered!" says it all:
@@ -3199,7 +3221,7 @@ if (typeof document !== "undefined") {
   function fallText(mover, move, fallen, burned) {
     if (!fallen) { return ""; }
     if (move.kind === "sacrifice") { return " " + pName(mover) + " sacrificed himself and took " + pName(fallen) + " down with him."; }
-    var verb = move.kind === "shoot" ? " shot " : move.kind === "pull" ? " dragged " : " shoved ";
+    var verb = move.kind === "shoot" && move.friendly ? " nudged " : move.kind === "shoot" ? " shot " : move.kind === "pull" ? " dragged " : " shoved ";
     return " " + pName(mover) + verb + pName(fallen) + (burned ? " into the Spyre." : " off the edge.");
   }
   var gameCounted = false;
@@ -3666,7 +3688,7 @@ if (typeof document !== "undefined") {
     shown.forEach(function (m) {
       var key, marker;
       if (m.kind === "move") { key = m.toR + "," + m.toC; marker = "dot"; }
-      else if (m.kind === "shoot") { key = m.targetR + "," + m.targetC; marker = "ring shoot"; }
+      else if (m.kind === "shoot") { key = m.targetR + "," + m.targetC; marker = m.friendly ? "ring nudge" : "ring shoot"; }
       else if (m.kind === "push") { key = m.toR + "," + m.toC; marker = "ring"; }
       else if (m.kind === "pull") { key = m.targetR + "," + m.targetC; marker = "ring pull"; }
       else if (m.kind === "swap") { key = m.toR + "," + m.toC; marker = m.recall ? "ring recallMark" : "ring swap"; }
@@ -3999,7 +4021,7 @@ if (typeof document !== "undefined") {
     }
     var moverType = board[move.fromR][move.fromC].type, moverPiece = board[move.fromR][move.fromC];
     var stonesBefore = stoneSet(board);
-    if (move.kind === "shoot" && move.dist !== 0 && !reduceMotion && board[move.targetR] && board[move.targetR][move.targetC]) {
+    if (move.kind === "shoot" && !move.friendly && move.dist !== 0 && !reduceMotion && board[move.targetR] && board[move.targetR][move.targetC]) {
       pinTrail(board[move.targetR][move.targetC], move);
     }
     var fx = planFx(move, board);
@@ -4117,7 +4139,7 @@ if (typeof document !== "undefined") {
         else { say("fall", true); }
         return;
       }
-      if (move.kind === "shoot") { say("pin"); }
+      if (move.kind === "shoot" && !move.friendly) { say("pin"); }
       else if (move.charge) { say("charge"); }
       else if (move.kind === "swap") { say("swap"); }
       else if (move.jump) { say("jump"); }
@@ -4612,7 +4634,7 @@ if (typeof document !== "undefined") {
       slide(m.fromR, m.fromC, m.toR, m.toC);
       moveLine(m.line, m.dirR, m.dirC, 0);
     } else if (m.kind === "shoot") {
-      fx.arrow = { r1: m.fromR, c1: m.fromC, r2: m.targetR, c2: m.targetC };
+      fx.arrow = { r1: m.fromR, c1: m.fromC, r2: m.targetR, c2: m.targetC, friendly: !!m.friendly };
       var dist = Math.max(Math.abs(m.targetR - m.fromR), Math.abs(m.targetC - m.fromC));
       if (m.dist === 0) { /* pinned in place, no push */ }
       else if (m.dist === 2 && !m.falls) {
@@ -5019,9 +5041,13 @@ if (typeof document !== "undefined") {
       var p2 = { x: (A.c2 + 0.5) * S, y: (A.r2 + 0.5) * S };
       var p1 = arcControl(p0, p2);
       var ar = document.createElement("div");
-      ar.className = "fxArrow";
-      ar.innerHTML = '<svg viewBox="0 0 40 12"><path d="M3 6 H29" stroke="#000" stroke-width="2.6"/>' +
-        '<path d="M28 1 L39 6 L28 11 Z" fill="#000"/><path d="M3 6 L7 1.5 M3 6 L7 10.5 M7 6 L11 1.5 M7 6 L11 10.5" stroke="#000" stroke-width="1.8"/></svg>';
+      ar.className = "fxArrow" + (A.friendly ? " push" : "");
+      ar.innerHTML = A.friendly
+        ? '<svg viewBox="0 0 40 12"><path d="M3 6 H33" stroke="#0e3a52" stroke-width="3.6"/><path d="M3 6 H33" stroke="#8fe0ff" stroke-width="1.8"/>' +
+          '<rect x="32.5" y="0.6" width="5" height="10.8" rx="1" fill="#8fe0ff" stroke="#0e3a52" stroke-width="1.3"/>' +
+          '<path d="M3 6 L7 1.5 M3 6 L7 10.5 M7 6 L11 1.5 M7 6 L11 10.5" stroke="#0e3a52" stroke-width="1.8"/></svg>'
+        : '<svg viewBox="0 0 40 12"><path d="M3 6 H29" stroke="#000" stroke-width="2.6"/>' +
+          '<path d="M28 1 L39 6 L28 11 Z" fill="#000"/><path d="M3 6 L7 1.5 M3 6 L7 10.5 M7 6 L11 1.5 M7 6 L11 10.5" stroke="#000" stroke-width="1.8"/></svg>';
       var w = S * 0.9, h = S * 0.27;
       ar.style.width = w + "px"; ar.style.height = h + "px";
       boardEl.appendChild(ar);
@@ -5038,7 +5064,7 @@ if (typeof document !== "undefined") {
           (ang * 180 / Math.PI) + "deg)";
         /* Fading trail behind the arrow. */
         var tr = document.createElement("div");
-        tr.className = "fxTrail";
+        tr.className = "fxTrail" + (A.friendly ? " push" : "");
         var tl = w * 0.55;
         tr.style.width = tl + "px";
         tr.style.transform = "translate(" + (x - Math.cos(ang) * w * 0.42 - tl / 2) + "px," + (y - Math.sin(ang) * w * 0.42 - 1.5) + "px) rotate(" + (ang * 180 / Math.PI) + "deg)";

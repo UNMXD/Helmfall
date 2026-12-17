@@ -391,3 +391,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Spyre pillar breathes: core opacity 0.28-0.85 and scaleX 0.7-1.08 over 2.6s, glow 0.25-0.75; see-through; lightning kept.
 - Performance (iPad stutter in the collapse countdown): removed SVG blur filter on the doom-ring halo, removed crawling dash sparks, flicker now animates the whole svg layer (composited), removed mix-blend-mode on the full-board Spyre light layers and pillar, added will-change.
 - iPad portrait: board fills the width (main max-width min(94vw, 100dvh-300px)); the side-by-side layout is now landscape only.
+
+- Friendly push (Archer): an Archer can shoot a blunt arrow at the first ally in a line, nudging it 1 square along the line. No pin, no points. Not onto an occupied square, off the edge or into the Spyre; not a Wall, pinned ally or petrified ally. Move = kind "shoot" with friendly:true (dist 1). Visuals: light-blue dotted aim line ending in a flat bar (PUSH_COLOR #6fd0ff), dotted blue target ring (.ring.nudge), flat-headed light-blue arrow and trail. All 19 puzzles still solvable.
