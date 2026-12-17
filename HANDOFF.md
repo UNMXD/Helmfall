@@ -393,3 +393,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - iPad portrait: board fills the width (main max-width min(94vw, 100dvh-300px)); the side-by-side layout is now landscape only.
 
 - Friendly push (Archer): an Archer can shoot a blunt arrow at the first ally in a line, nudging it 1 square along the line. No pin, no points. Not onto an occupied square, off the edge or into the Spyre; not a Wall, pinned ally or petrified ally. Move = kind "shoot" with friendly:true (dist 1). Visuals: light-blue dotted aim line ending in a flat bar (PUSH_COLOR #6fd0ff), dotted blue target ring (.ring.nudge), flat-headed light-blue arrow and trail. All 19 puzzles still solvable.
+
+- Friendly push can now move petrified allies (knocked away from the Wraith = free again) and pinned allies (they move but stay pinned this turn). Puzzles still all solvable.

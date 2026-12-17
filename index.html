@@ -1672,11 +1672,13 @@ function baseMoves(board, color) {
             /* Your own pieces block the arrow, but you can loose a blunt,
                friendly arrow that nudges that ally one square along the line
                (out of danger). No pin. Not off the edge or into the Spyre,
-               not a Wall, not a pinned or petrified ally. */
+               not a Wall. It CAN move a pinned or petrified ally: a stone
+               ally knocked away from the Wraith is free again; a pinned ally
+               moves but stays pinned this turn. */
             if (!target) { continue; }
             if (target.color === color) {
               var fr = tr + dr, fc = tc + dc;
-              if (target.type !== "wall" && !target.pinned && !haunted(board, tr, tc, color) &&
+              if (target.type !== "wall" &&
                   inside(fr, fc) && !drop(fr, fc) && !board[fr][fc]) {
                 moves.push({ fromR: r, fromC: c, toR: tr, toC: tc, kind: "shoot", friendly: true,
                              targetR: tr, targetC: tc, dirR: dr, dirC: dc, dist: 1,
