@@ -368,3 +368,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Last-move marker during the collapse countdown is now square styling (.sq.lastHot: gold fill + gold/white inset frame) under the pieces, instead of an svg over them (which tinted and covered the piece). svg#lastMark retired.
 
 - Gold last-move frame (.sq.lastHot) now shows all game, not just during the collapse countdown.
+
+- Last-move highlight two-tone: faint yellow (.sq.lastFrom) where it started, bold gold frame (.sq.lastHot) where it ended. Shots: Archer + target's old square faint, knocked-to square bold.
+- Screen flashes (pin red, petrify white-blue) no longer show a silhouette.
+- pinTrail(): a pinned piece knocked back leaves 3 fading red glowing silhouettes along its path.
