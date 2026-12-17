@@ -2494,11 +2494,15 @@ if (typeof document !== "undefined") {
       var p2 = { x: (m.targetC + 0.5) * S, y: (m.targetR + 0.5) * S };
       var p1 = arcControl(p0, p2);
       if (m.friendly) {
-        /* Friendly push: soft light-blue dots, ending in a flat bar. */
-        var ang = Math.atan2(p2.y - p1.y, p2.x - p1.x), nx = -Math.sin(ang) * 1.9, ny = Math.cos(ang) * 1.9;
-        html += '<path d="M' + p0.x + " " + p0.y + " Q" + p1.x + " " + p1.y + " " + p2.x + " " + p2.y +
+        /* Friendly push: a straight line of soft light-blue dots that stops at
+           the near edge of the ally's square, capped with a flat bar there. */
+        var ux = m.dirC, uy = m.dirR, L = Math.sqrt(ux * ux + uy * uy);
+        var e = { x: (m.targetC + 0.5 - ux * 0.5) * S, y: (m.targetR + 0.5 - uy * 0.5) * S };
+        var st = { x: (m.fromC + 0.5 + ux * 0.3) * S, y: (m.fromR + 0.5 + uy * 0.3) * S };
+        var nx = -uy / L * S * 0.22, ny = ux / L * S * 0.22;
+        html += '<path d="M' + st.x + " " + st.y + " L" + e.x + " " + e.y +
           '" fill="none" stroke="' + PUSH_COLOR + '" stroke-opacity="0.95" stroke-width="1" stroke-dasharray="0.05 1.9" stroke-linecap="round"/>' +
-          '<path d="M' + (p2.x - nx) + " " + (p2.y - ny) + " L" + (p2.x + nx) + " " + (p2.y + ny) + '" stroke="' + PUSH_COLOR + '" stroke-width="1.1" stroke-linecap="round"/>';
+          '<path d="M' + (e.x - nx) + " " + (e.y - ny) + " L" + (e.x + nx) + " " + (e.y + ny) + '" stroke="' + PUSH_COLOR + '" stroke-width="1.3" stroke-linecap="round"/>';
         return;
       }
       html += '<path d="M' + p0.x + " " + p0.y + " Q" + p1.x + " " + p1.y + " " + p2.x + " " + p2.y +
