@@ -3059,7 +3059,7 @@ if (typeof document !== "undefined") {
     if (how === "burn") {
       /* The Spyre victory: she is devoured, and the Spyre sleeps. */
       voidEnding = true;
-      callout("fed", head0, "The Empress was devoured by the Spyre. It sleeps... until it hungers for another.");
+      callout("fed", head0, "Devoured by the Spyre. It sleeps... for now.");
       setTimeout(function () { document.body.classList.add("spyreDim"); }, 2600);
     }
     else if (how === "leap") { callout("queen", "The Empress has chosen...", nm); }
@@ -3067,7 +3067,7 @@ if (typeof document !== "undefined") {
       /* Lost to the void (off the edge or in a collapse): a win, but the
          Spyre's call goes unanswered. It flares once, hungry, then goes dark. */
       voidEnding = true;
-      callout("void", head0, "The Empress is lost to the void... but the Spyre will wake again.");
+      callout("void", head0, "Lost to the void. The Spyre will wake again.");
       if (spyreOpen()) { spyreStrike(true); setTimeout(function () { document.body.classList.add("spyreDim"); }, 500); }
     }
   }
