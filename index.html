@@ -3093,6 +3093,9 @@ if (typeof document !== "undefined") {
     if (move.kind === "shoot") {
       for (var r = 0; r < 9; r++) { for (var c = 0; c < 9; c++) {
         var p = board[r][c];
+        /* If the shot leaves her Empress cornered, "Cornered!" says it all:
+           skip "Pinned!" for her. */
+        if (p && p.pinned && p.type === "queen" && p.color !== mover.color && isCornered(board, p.color)) { return; }
         if (p && p.pinned && p.color !== mover.color) {
           callout("pin", "Pinned!", p.type === "queen" ? whose(p) + " is pinned. No one can rescue her next turn." : p.type === "wraith" ? whose(p) + " is pinned. Its spell is broken until your next move." : whose(p) + " is pinned in place.", !hitsMe(p));
           return;

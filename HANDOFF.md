@@ -358,3 +358,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Callouts with a voice line (pin, stone, sac) skip the stinger: voice only.
 
 - "Forsaken!" renamed "Banished!" (piece off the edge). Voice lines added: Banished (fall) and Cornered (queen callout titled Cornered!, keyed "corner"). Voice-only on those too.
+
+- Cornered wins for the Empress: a shot that pins an Empress and leaves her cornered skips the "Pinned!" callout (and its red flash/voice); only "Cornered!" plays.
