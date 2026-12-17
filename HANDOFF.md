@@ -380,3 +380,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Endings: Empress lost off the edge/collapse -> "VICTORY." / "DEFEAT." / "<SIDE> WINS." with "The Empress is lost to the void... but the Spyre will wake again." (Spyre flares then goes dark). Empress into the Spyre -> same headline with "The Empress was devoured by the Spyre. It sleeps... until it hungers for another." (Spyre dims after). Both hold ~4.8s and the stats card waits 6.2s (voidEnding flag).
 
 - Ending lines shortened: "Lost to the void. The Spyre will wake again." / "Devoured by the Spyre. It sleeps... for now."
+
+- New Wraith art: Bobby's vector hooded ghost (art_Wraith_source.svg) fitted into the piece icon (ICONS.wraith). Colors are mapped to side variables: body = --fill (Dawn cream #fcf1d4), outline/face = --line, trim = --wacc/--wacc2 (Dawn gold, Dusk violet #8d4cc0/#4e1f7a), highlights = --wlite. No base (it floats).
