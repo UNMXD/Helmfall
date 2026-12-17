@@ -403,3 +403,11 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Removed the sped-up voice takes; every voice line plays at its normal speed.
 
 - Spyre pit: dark crust with jagged crack network (SVG mask) showing flowing orange/violet lava (animated gradient), a soft blurred under-glow along the cracks, and slow churning blobs beneath. Pit no longer hue-shifted (embers still are). Light column fades less (core 0.6-0.95, glow 0.5-0.85).
+
+## Army change: Mage replaces the Wall (Dec 17)
+- Wall removed from the standard formation; the **Mage** stands front-centre (layout A). Test formation "hauntB" (Templar front-centre, Mage beside the Empress) kept in FORMATIONS.
+- **Mage**: steps 1 any direction; never shoves. Ranged pull (move kind "draw"): first piece in any of 8 lines, at least 1 empty square away, moves 1 square toward him. Not a Mage, not a Templar, not a petrified piece. Enemies can be drawn into a drop (the Spyre); allies never. Visuals: jagged lightning aim line (zigPath, MAGE_COLOR #b98bff), dashed violet target ring (.ring.draw), lightning zap on cast (mageZap). Icon: hooded figure with a gem-topped staff (--mgem: cyan Dawn, violet Dusk). AI features map the Mage to the old Wall slots.
+- **Templar**: unbreakable shield (shielded()): can't be pushed, pulled, charged, dragged over or knocked back; an arrow pins him in place (dist 0). Swaps only with his own Empress; Recall once each, unchanged.
+- **Archer**: friendly push removed (own pieces block the arrow again).
+- Puzzles: Walls replaced by Templars; Brute Force and Through the Ranks redesigned; new Mage group (Draw Them In, Rescue, Into the Fire). All 21 checked solvable. How to play: Templar and Archer diagrams updated, Mage section added, Wall section removed.
+- Balance (70-80 bot games each): old army median 69 moves, 8 capped draws; layout A median 55, 4 draws, W37/B29; layout B median 64, 12 draws. Removing the Mage: short side 48%; removing a Templar: 42%.
