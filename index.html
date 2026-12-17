@@ -62,6 +62,11 @@
   .spyreSky { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: radial-gradient(circle at 50% 50%, rgba(220,180,255,0.22), rgba(120,60,200,0.07) 55%, rgba(0,0,0,0) 80%); animation: boltFlick 0.2s linear forwards; }
   .spyreSky.big { background: radial-gradient(circle at 50% 50%, rgba(235,210,255,0.55), rgba(140,70,220,0.22) 60%, rgba(40,0,80,0.1) 100%); }
   @keyframes boltFlick { 0% { opacity: 0; } 8% { opacity: 1; } 30% { opacity: 0.2; } 45% { opacity: 1; } 100% { opacity: 0; } }
+  #pyreFx, #pyreEm, #spyreLight { transition: opacity 2.6s ease-in; }
+  body.spyreDim #pyreFx, body.spyreDim #pyreEm, body.spyreDim #spyreLight { opacity: 0 !important; }
+  #callout .co-in .co-s:empty { display: none; }
+  #callout .co-in.void { animation-duration: 4.8s !important; }
+  #callout .co-in.void .co-s { font-size: 17px; max-width: 86%; margin: 8px auto 0; line-height: 1.3; color: #ece6f6; text-shadow: 0 2px 6px #000; }
   @keyframes petFlash { 0% { opacity: 0; } 5% { opacity: 1; } 13% { opacity: 0.35; } 20% { opacity: 0.95; } 55% { opacity: 0.45; } 100% { opacity: 0; } }
   @keyframes pfLoom { 0% { opacity: 0; transform: translate(-50%, -46%) scale(0.92); } 12% { opacity: 0.55; }
     45% { opacity: 0.4; transform: translate(-50%, -50%) scale(1.04); } 100% { opacity: 0; transform: translate(-50%, -53%) scale(1.1); } }
@@ -2475,15 +2480,16 @@ if (typeof document !== "undefined") {
     });
     arcLayer.innerHTML = html;
   }
-  var overDismissed = false, overSince = null, OVER_WAIT = 2900, gameCountedAny = false, holdOver = false;
+  var voidEnding = false, overDismissed = false, overSince = null, OVER_WAIT = 2900, gameCountedAny = false, holdOver = false;
   function renderOver() {
     if (holdOver || puzzleMode) { document.getElementById("overShade").hidden = true; return; }
     var el = document.getElementById("overShade");
     var show = gameOver && !setupMode && viewIndex === null && !overDismissed;
     /* Let the final moment play out before the card covers the board. */
     if (!gameOver) { overSince = null; }
-    else if (overSince === null) { overSince = Date.now(); setTimeout(renderOver, OVER_WAIT + 30); }
-    if (show && Date.now() - overSince < OVER_WAIT) { show = false; }
+    else if (overSince === null) { overSince = Date.now(); setTimeout(renderOver, OVER_WAIT + 30); setTimeout(renderOver, 6230); }
+    var ow = voidEnding ? 6200 : OVER_WAIT; /* the void ending plays out fully before the stats card */
+    if (show && Date.now() - overSince < ow) { show = false; }
     if (show) {
       document.getElementById("overStats").innerHTML = statsHtml();
       var mine = myColor(), banner = document.getElementById("overBanner");
@@ -2756,7 +2762,7 @@ if (typeof document !== "undefined") {
     }
     SHOVE_BAN = null; lastPush = null; forceSpyre = false; holdOver = false;
     partedPieces.forEach(function (el) { el.style.transition = el.style.transform = el.style.filter = el.style.zIndex = ""; }); partedPieces = []; boardEl.classList.remove("hush");
-    RING = 0; ply = 0; moveLog = []; gameCounted = false; score = { w: 0, b: 0 }; gstats = freshStats(); stopEndTheme();
+    document.body.classList.remove("spyreDim"); voidEnding = false; RING = 0; ply = 0; moveLog = []; gameCounted = false; score = { w: 0, b: 0 }; gstats = freshStats(); stopEndTheme();
     if (navigator.userActivation ? navigator.userActivation.isActive : true) { setTimeout(introTheme, 0); } gameCountedAny = false; endWinner = null;
     rivalNames = genNames("");
     resetClock();
@@ -2955,7 +2961,7 @@ if (typeof document !== "undefined") {
   }
   /* ---- Callouts ---- */
   var CO_COLOR = { spyre: "#c58aff", pin: "#ff3d1f", stone: "#7fe3c6", fall: "#b48cff", burn: "#d29aff", sac: "#d84cff",
-    queen: "#ff2424", crumble: "#d8b46a", level: "#ffd24a", recall: "#fff2b8", balance: "#e8f3ff", tide: "#38d0e8" };
+    queen: "#ff2424", crumble: "#d8b46a", level: "#ffd24a", recall: "#fff2b8", balance: "#e8f3ff", tide: "#38d0e8", void: "#c9c3d6", fed: "#c58aff" };
   var CO_GRAD = {
     pin:     ["#ffc2a8", "#ff3b24", "#8c0a0a"],
     stone:   ["#eafff8", "#5ee3c2", "#16756a"],
@@ -2968,7 +2974,9 @@ if (typeof document !== "undefined") {
     spyre:   ["#ffffff", "#c58aff", "#4a148f"],
     recall:  ["#ffffff", "#fff2b8", "#d9a521"],
     balance: ["#ffffff", "#dfe9f5", "#6f86a3"],
-    tide:    ["#e8fdff", "#2ec8e6", "#0b4f86"]
+    tide:    ["#e8fdff", "#2ec8e6", "#0b4f86"],
+    void:    ["#f4f1f8", "#a79fb8", "#3b3548"],
+    fed:     ["#ffffff", "#c58aff", "#4a148f"]
   };
   var coTimer = null;
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -3004,7 +3012,7 @@ if (typeof document !== "undefined") {
       g[0] + " 8%," + g[1] + " 52%," + g[2] + ' 96%)"><div class="co-t"></div><div class="co-s"></div></div>';
     el.querySelector(".co-t").textContent = title;
     if (title.length > 12) { el.querySelector(".co-t").classList.add("long"); }
-    el.querySelector(".co-s").textContent = ""; /* the title says it all */
+    el.querySelector(".co-s").textContent = kind === "void" || kind === "fed" ? (sub || "") : ""; /* the title says it all, except the void ending */
     /* Centered on the board, not the top of the screen. */
     var br = boardEl.getBoundingClientRect();
     el.style.top = Math.round(br.top + br.height / 2 - 59) + "px";
@@ -3013,7 +3021,7 @@ if (typeof document !== "undefined") {
     el.hidden = false;
     var voKey = title === "Cornered!" ? "corner" : kind;
     voice(voKey);
-    if (kind === "fall" || kind === "burn" || kind === "queen" && /fallen|Spyre feeds|chosen/.test(title)) { setTimeout(function () { spyreStrike(true); }, 60); }
+    if (kind === "fall" || kind === "burn" || kind === "fed" || kind === "queen" && /fallen|Spyre feeds|chosen/.test(title)) { setTimeout(function () { spyreStrike(true); }, 60); }
     if ((kind === "stone" || kind === "pin") && !reduceMotion) {
       var pf = document.createElement("div");
       pf.className = "petFlash" + (kind === "pin" ? " pinFlash" : "");
@@ -3022,16 +3030,17 @@ if (typeof document !== "undefined") {
       setTimeout(function () { pf.remove(); }, 650);
     }
     if (kind === "spyre") { el.querySelector(".co-in").classList.add("spyre"); }
+    if (kind === "void" || kind === "fed") { el.querySelector(".co-in").classList.add("void"); }
     if (kind === "recall") { var ci = el.querySelector(".co-in"); ci.classList.add("recall"); goldDust(ci, 34, 0.5, 0.5, 0.42, 0.18); }
     /* Same size and same weight whoever it happens to. Only the sound for
        cornering THEIR Empress differs: a strike, not your own dread. */
     /* Moments with a voice line play just the voice. */
-    if (!VO_SRC[voKey]) stinger(kind === "spyre" ? "spyre" : kind === "recall" || kind === "balance" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
+    if (!VO_SRC[voKey]) stinger(kind === "spyre" || kind === "fed" ? "spyre" : kind === "recall" || kind === "balance" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
     if (false) { /* big moments no longer shake the board */
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
     }
-    clearTimeout(coTimer); coTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; }, kind === "spyre" ? 3600 : kind === "recall" ? 1650 : 1500);
+    clearTimeout(coTimer); coTimer = setTimeout(function () { el.hidden = true; el.innerHTML = ""; }, kind === "void" || kind === "fed" ? 4800 : kind === "spyre" ? 3600 : kind === "recall" ? 1650 : 1500);
   }
   function stoneSet(b) {
     var out = {};
@@ -3045,9 +3054,22 @@ if (typeof document !== "undefined") {
   }
   function queenCallout(q, how) {
     var nm = pName(q);
-    if (how === "burn") { callout("spyre", "The Spyre feeds...", nm); }
+    var mc0 = online && online.ready ? online.myColor : (vsComputer && !watchMode ? "w" : null);
+    var head0 = mc0 ? (q.color === mc0 ? "DEFEAT." : "VICTORY.") : colorName(opponent(q.color)).toUpperCase() + " WINS.";
+    if (how === "burn") {
+      /* The Spyre victory: she is devoured, and the Spyre sleeps. */
+      voidEnding = true;
+      callout("fed", head0, "The Empress was devoured by the Spyre. It sleeps... until it hungers for another.");
+      setTimeout(function () { document.body.classList.add("spyreDim"); }, 2600);
+    }
     else if (how === "leap") { callout("queen", "The Empress has chosen...", nm); }
-    else { callout("queen", "The Empress has fallen...", nm); }
+    else {
+      /* Lost to the void (off the edge or in a collapse): a win, but the
+         Spyre's call goes unanswered. It flares once, hungry, then goes dark. */
+      voidEnding = true;
+      callout("void", head0, "The Empress is lost to the void... but the Spyre will wake again.");
+      if (spyreOpen()) { spyreStrike(true); setTimeout(function () { document.body.classList.add("spyreDim"); }, 500); }
+    }
   }
   /* Big moments are for what happens to YOU. In pass-and-play and when
      watching, both sides count. */
@@ -4214,7 +4236,7 @@ if (typeof document !== "undefined") {
     armyRestore(snap.army); if (snap.score) { score = { w: snap.score.w, b: snap.score.b }; }
     if (snap.gstats) { gstats = JSON.parse(snap.gstats); }
     selected = null; selectedMoves = []; pendingChoice = null;
-    gameOver = false; clockOver = false; clockLast = Date.now(); overDismissed = false;
+    gameOver = false; clockOver = false; clockLast = Date.now(); overDismissed = false; voidEnding = false; document.body.classList.remove("spyreDim");
     render(colorName(turn) + " to move", remoteTurnNow() ? "Waiting for " + passNames[turn] + "..." : "Tap a " + colorName(turn) + " piece.");
     return true;
   }
@@ -4266,7 +4288,7 @@ if (typeof document !== "undefined") {
     selected = null;
     selectedMoves = [];
     pendingChoice = null;
-    gameOver = false; clockOver = false; clockLast = Date.now(); overDismissed = false;
+    gameOver = false; clockOver = false; clockLast = Date.now(); overDismissed = false; voidEnding = false; document.body.classList.remove("spyreDim");
     render(colorName(turn) + " to move", "Tap a " + colorName(turn) + " piece.");
   }
 

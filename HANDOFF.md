@@ -376,3 +376,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Spyre lightning (spyreStrike): once the Spyre is open, violet-white jagged bolts strike down into it with a board flash and synthesized thunder. Big 3-bolt strike on Banished, Into the Spyre and Empress falls; small strikes at random every 9-25s. Off with reduced motion.
 
 - Lightning strikes shortened to 0.2s with a lighter flash.
+
+- Endings: Empress lost off the edge/collapse -> "VICTORY." / "DEFEAT." / "<SIDE> WINS." with "The Empress is lost to the void... but the Spyre will wake again." (Spyre flares then goes dark). Empress into the Spyre -> same headline with "The Empress was devoured by the Spyre. It sleeps... until it hungers for another." (Spyre dims after). Both hold ~4.8s and the stats card waits 6.2s (voidEnding flag).
