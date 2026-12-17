@@ -342,3 +342,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 - Target markers: pieces you can act on get one plain ring + small badges (same icons as pop-up: shove/pull rotated to direction, swap, sacrifice, shoot) in the square's bottom corners. Replaces dotted-square / dashed-inner-ring code.
 - Empress glow toned down (3-5px + 6-11px) with a crisp white outline between crown and glow.
+
+- Empress white outline halved (0.6px).

@@ -1040,10 +1040,10 @@
   .piece.w.queen { --gem: #12d873; }
   .piece.b.queen { --gem: #c46cff; }
   /* Crisp white outline first, then a softer glow outside it. */
-  @keyframes queenGlow { 0%, 100% { filter: drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff) drop-shadow(0 0 3px #22d878) drop-shadow(0 0 6px rgba(34,216,120,0.6)); }
-    50% { filter: drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff) drop-shadow(0 0 5px #22d878) drop-shadow(0 0 11px rgba(34,216,120,0.65)); } }
-  @keyframes queenGlowB { 0%, 100% { filter: drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff) drop-shadow(0 0 3px #be5aff) drop-shadow(0 0 6px rgba(190,90,255,0.6)); }
-    50% { filter: drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff) drop-shadow(0 0 5px #be5aff) drop-shadow(0 0 11px rgba(190,90,255,0.65)); } }
+  @keyframes queenGlow { 0%, 100% { filter: drop-shadow(0.6px 0 0 #fff) drop-shadow(-0.6px 0 0 #fff) drop-shadow(0 0.6px 0 #fff) drop-shadow(0 -0.6px 0 #fff) drop-shadow(0 0 3px #22d878) drop-shadow(0 0 6px rgba(34,216,120,0.6)); }
+    50% { filter: drop-shadow(0.6px 0 0 #fff) drop-shadow(-0.6px 0 0 #fff) drop-shadow(0 0.6px 0 #fff) drop-shadow(0 -0.6px 0 #fff) drop-shadow(0 0 5px #22d878) drop-shadow(0 0 11px rgba(34,216,120,0.65)); } }
+  @keyframes queenGlowB { 0%, 100% { filter: drop-shadow(0.6px 0 0 #fff) drop-shadow(-0.6px 0 0 #fff) drop-shadow(0 0.6px 0 #fff) drop-shadow(0 -0.6px 0 #fff) drop-shadow(0 0 3px #be5aff) drop-shadow(0 0 6px rgba(190,90,255,0.6)); }
+    50% { filter: drop-shadow(0.6px 0 0 #fff) drop-shadow(-0.6px 0 0 #fff) drop-shadow(0 0.6px 0 #fff) drop-shadow(0 -0.6px 0 #fff) drop-shadow(0 0 5px #be5aff) drop-shadow(0 0 11px rgba(190,90,255,0.65)); } }
   .piece.b.queen > svg > g { animation-name: queenGlowB; }
   .piece.b.queen.cornered > svg > g { animation: queenPanic 0.28s linear infinite, queenGlowB 1s ease-in-out infinite !important; }
   /* The gem burns: a bright flare over the crown's heart. Emerald on the
