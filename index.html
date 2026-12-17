@@ -713,6 +713,13 @@
   .ring.shoot::after { background: rgba(0,0,0,0.16); }
   .ring.both::after { border-color: rgba(0,0,0,0.16); }
   .peek.dot, .peek.ring { opacity: 0.6; }
+  /* Recall target: a glowing gold ring spinning around the Empress. */
+  .ring.recallMark { width: 98%; height: 98%; border: 4px dashed #ffd23f !important; border-radius: 50% !important; z-index: 3;
+    box-shadow: 0 0 10px 2px rgba(255, 205, 60, 0.85), inset 0 0 10px 2px rgba(255, 205, 60, 0.6);
+    animation: recallSpin 3s linear infinite, recallGlow 1.4s ease-in-out infinite alternate; }
+  .ring.recallMark.peek { opacity: 0.85; }
+  @keyframes recallSpin { to { transform: rotate(360deg); } }
+  @keyframes recallGlow { from { filter: brightness(0.9); } to { filter: brightness(1.35) drop-shadow(0 0 4px #fff3b0); } }
   #howtoPanel { color: #000; }
   #howtoPanel .dot { width: 26%; height: 26%; background: #000; }
   #howtoPanel .ring { width: 88%; height: 88%; border-width: 3px; border-color: #000; }
@@ -3549,7 +3556,7 @@ if (typeof document !== "undefined") {
       else if (m.kind === "shoot") { key = m.targetR + "," + m.targetC; marker = "ring shoot"; }
       else if (m.kind === "push") { key = m.toR + "," + m.toC; marker = "ring"; }
       else if (m.kind === "pull") { key = m.targetR + "," + m.targetC; marker = "ring pull"; }
-      else if (m.kind === "swap") { key = m.toR + "," + m.toC; marker = "ring swap"; }
+      else if (m.kind === "swap") { key = m.toR + "," + m.toC; marker = m.recall ? "ring recallMark" : "ring swap"; }
       /* The sacrifice is a pull over the cliff: same dashed ring. */
       else if (m.kind === "sacrifice") { key = m.targetR + "," + m.targetC; marker = "ring pull"; }
       else { return; }
