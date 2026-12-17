@@ -137,6 +137,13 @@
   #pyreFx.igniting { animation: igniteIn 0.6s cubic-bezier(.2,.9,.3,1.3); }
   @keyframes igniteIn { 0% { transform: scale(0.2); opacity: 0; } 60% { transform: scale(1.35); opacity: 1; } 100% { transform: scale(1); } }
   #callout[hidden] { display: none; }
+  /* Turned to stone: the tile under the piece becomes a cracked grey
+     slab, and the piece gets a thin white outline. */
+  .sq.stoneTile { background-color: #a3a39c !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23555550' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M0 34 L22 40 L31 58 L52 61 L60 80 L58 100'/%3E%3Cpath d='M31 58 L18 75 L22 100'/%3E%3Cpath d='M100 22 L78 30 L70 47 L52 61'/%3E%3Cpath d='M70 47 L88 64 L100 66'/%3E%3Cpath d='M44 0 L46 18 L60 28 L78 30'/%3E%3C/g%3E%3Cg fill='%23ffffff' opacity='0.12'%3E%3Ccircle cx='15' cy='15' r='3'/%3E%3Ccircle cx='80' cy='85' r='4'/%3E%3Ccircle cx='40' cy='85' r='2'/%3E%3Ccircle cx='88' cy='12' r='2'/%3E%3C/g%3E%3C/svg%3E") !important;
+    background-size: 100% 100% !important; box-shadow: inset 0 0 0 2px rgba(60,60,56,0.55), inset 0 2px 6px rgba(255,255,255,0.25); transition: background-color 0.4s; }
+  .sq.dk.stoneTile { background-color: #8c8c85 !important; }
+  #howtoPanel .mini i.stoneTile { background: #a3a39c !important; box-shadow: inset 0 0 0 1px rgba(60,60,56,0.6); }
+  .piece.haunted svg { filter: url(#stoneTex) drop-shadow(1.4px 0 0 #fff) drop-shadow(-1.4px 0 0 #fff) drop-shadow(0 1.4px 0 #fff) drop-shadow(0 -1.4px 0 #fff) !important; }
   /* ---- Puzzles ---- */
   #puzzlePanel { position: fixed; inset: 0; z-index: 61; overflow-y: auto; color: #f3e6da;
     background: radial-gradient(120% 60% at 50% 0%, #3a1418 0%, #120809 55%, #0a0506 100%); }
@@ -555,7 +562,6 @@
   .piece.b > svg > g { filter: drop-shadow(0 0 0.8px rgba(245,228,208,0.95)) drop-shadow(0 0 1.6px rgba(245,228,208,0.75)); }
   /* Archer arrow faces the opponent. The icon is drawn pointing north
      (White's forward), so only Black's is turned (transform only). */
-  .piece.b.archer svg { transform: rotate(180deg); }
   .dot, .ring, .xmark {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
     pointer-events: none; border-radius: 50%;
@@ -960,7 +966,7 @@
   #board.noflipanim { transition: none !important; }
   #board.flipped { transform: rotate(180deg); }
   #board.flipped .piece svg, #board.flipped #choice svg { transform: rotate(180deg); }
-  #board.flipped .piece.b.archer svg { transform: none; }
+
   #board.flipped .coord { transform: rotate(180deg); }
   @media (prefers-reduced-motion: reduce) { #board { transition: none; } }
   #onlineScreen { position: fixed; inset: 0; z-index: 55; background: #000000; display: flex; padding-top: max(24px, env(safe-area-inset-top, 0px));
@@ -2170,19 +2176,16 @@ if (typeof document !== "undefined") {
      sword-visor helm Vanguard. */
   var DETAIL = ' fill="none" stroke="var(--detail)" stroke-width="1.6"/>';
   var ICONS = {
-    /* Archer: no base. Bow held level with its arc bulging north, a
-       straight string behind it, and an arrow through the middle
-       pointing north (forward). Black's svg is turned 180 so its arrow
-       points toward White. */
+    /* Archer: a hooded archer in side view, holding an upright bow out
+       in front, not shooting. Nothing in it points at a target, so it
+       never looks like it's aiming the wrong way. Stands on a base. */
     archer:
-      '<path d="M4 25.5 C9 13 31 13 36 25.5 L33.4 26.8 ' +
-      'C29 17.4 11 17.4 6.6 26.8 Z"/>' +
-      '<path d="M5.2 26.2 H34.8" fill="none" stroke="var(--line)" ' +
-      'stroke-width="1.5"/>' +
-      '<path d="M18.7 10.5 h2.6 V33 h-2.6 Z"/>' +
-      '<path d="M20 2.5 L26.2 11.8 H13.8 Z"/>' +
-      '<path d="M18.7 33 L14.6 37.4 V31.6 L18.7 27.4 Z"/>' +
-      '<path d="M21.3 33 L25.4 37.4 V31.6 L21.3 27.4 Z"/>',
+      '<path d="M12.2 13.2 C9.8 18.6 9.2 24.4 10 30.6 H21.6 C21.6 25 20.6 19 18.2 13.8 Z"/>' +
+      '<path d="M10.4 10.8 C10.4 6.6 12.8 4.2 15.6 4.4 C18.2 4.6 19.4 6.8 18.8 9.2 L17.2 9.8 C17.4 12 16.2 13.6 14.2 13.6 C12 13.6 10.4 12.8 10.4 10.8 Z"/>' +
+      '<path d="M16.6 16 L26.4 13.4" stroke-width="2.6"/>' +
+      '<path d="M25.4 2.6 C32.8 8.4 32.8 21.6 25.4 27.4" fill="none" stroke-width="2.6"/>' +
+      '<path d="M25.4 2.6 L25.4 27.4" fill="none" stroke-width="0.9"/>' +
+      '<path d="M19.8 16.6 L19.8 30.6" fill="none" stroke="var(--detail)" stroke-width="1.2"/>',
     /* Gargoyle: a winged statue perched on the corner squares, like a
        rook on a tower corner. Scalloped bat wings raised behind a
        crouching body, horned head, haunches at the base. Same icon
@@ -2284,7 +2287,7 @@ if (typeof document !== "undefined") {
   function pieceSvg(type) {
     /* Every piece stands on a base except the Archer, which is just
        its bow and arrow. */
-    var base = type === "archer" || type === "gargoyle" || type === "wall" ? "" :
+    var base = type === "gargoyle" || type === "wall" ? "" :
       '<path d="M12.5 30.8 h15 l2.6 4.2 H9.9 Z"/>' +
       '<path d="M11.4 33.1 h17.2"' + DETAIL;
     return '<svg viewBox="1 1 38 38" aria-hidden="true">' +
@@ -3539,6 +3542,7 @@ if (typeof document !== "undefined") {
             (RING < MAX_RING && onRing && !setupMode && crumbleLeft(ply) <= 10 ? crackCls(crumbleLeft(ply), r, c) : "")) +
           ((r + c) % 2 ? " dk" : "") +
           (selected && selected.r === r && selected.c === c ? " selected" : "") +
+          (p && p.type !== "queen" && !setupMode && haunted(board, r, c, p.color) ? " stoneTile" : "") +
           (peek && peek.r === r && peek.c === c ? " peeked" : "") +
           (tt && tt.r === r && tt.c === c ? " teeter" : "") +
           (PYRE_LIT && Date.now() >= pyreRevealAt && !setupMode ? " ld" + Math.max(Math.abs(r - 4), Math.abs(c - 4)) : "") +
@@ -5939,7 +5943,7 @@ if (typeof document !== "undefined") {
         /* "stone" and "pinned" draw the piece exactly as the game shows it
            (stone texture / red pulse) instead of a marker. */
         var look = g && (g[0] === "stone" ? " haunted" : g[0] === "pinned" ? " pinned" : "");
-        cells += '<i' + (g && g[3] ? ' class="' + g[3] + '"' : "") + ">" + (g && g[1] ? miniPiece(g[1], g[2] + (look || "")) : "") +
+        cells += '<i' + ((g && g[3]) || look === " haunted" ? ' class="' + ((g && g[3]) || "") + (look === " haunted" ? " stoneTile" : "") + '"' : "") + ">" + (g && g[1] ? miniPiece(g[1], g[2] + (look || "")) : "") +
           (g && g[0] && !look ? '<span class="' + g[0] + '"></span>' : "") + "</i>";
       }
     }
@@ -5952,7 +5956,7 @@ if (typeof document !== "undefined") {
     brute: "The muscle. Shoves a piece, or a row of two, one square.",
     archer: "Shoots down a line. The target is knocked back and pinned.",
     gargoyle: "Jumps over pieces, pulls enemies close, and can take one down with him.",
-    wraith: "Leaps in an L. Enemies right beside it turn to stone.",
+    wraith: "Leaps in an L. Enemies right beside it turn to stone, and their tile turns grey.",
     wall: "A moving shield. Stops arrows, and enemies can never move it."
   };
   var GUIDE_ORDER = ["queen", "highguard", "infantry", "brute", "archer", "gargoyle", "wraith", "wall"];

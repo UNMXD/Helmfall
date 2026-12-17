@@ -318,3 +318,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Brain round 6 (2026-12-16)
 - 34 features (8 new for current rules). Self-play 1,500 games depth 2 -> fit -> round 6 brain. Beat round 4 69-27-4 (100 games, depth 2). Now built in. brains/helmfall_brain_round6.json.
+
+## Archer B + stone tiles (2026-12-16)
+- Archer icon: hooded archer in side view holding an upright bow (no arrow pointing anywhere), on a base; no 180 rotation for Black. Used everywhere pieceSvg is (board, bars, How to play, puzzles, menus).
+- Petrified: the tile under the piece becomes a cracked grey slab (.sq.stoneTile, also in How to play diagrams), piece keeps stone texture plus a thin white outline.
