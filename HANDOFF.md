@@ -362,3 +362,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Cornered wins for the Empress: a shot that pins an Empress and leaves her cornered skips the "Pinned!" callout (and its red flash/voice); only "Cornered!" plays.
 
 - Reverted target badges: back to the soft grey ring on every actionable piece; the pop-up menu (with the new bar/swap/skull icons) only appears when a square has 2+ actions. Single actions happen on tap.
+
+- Gargoyle sacrifice callout and points label now say "Sacrifice!" / "SACRIFICE" (match the voice line).
