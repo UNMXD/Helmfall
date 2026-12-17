@@ -384,3 +384,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - New Wraith art: Bobby's vector hooded ghost (art_Wraith_source.svg) fitted into the piece icon (ICONS.wraith). Colors are mapped to side variables: body = --fill (Dawn cream #fcf1d4), outline/face = --line, trim = --wacc/--wacc2 (Dawn gold, Dusk violet #8d4cc0/#4e1f7a), highlights = --wlite. No base (it floats).
 
 - Wraith outer outline thickened (stroke 30 source units on the silhouette and wisp paths only, not the face).
+
+- Voice lines: 1.4x time-stretched copies (atempo, same pitch) in VO_FAST; used when a line starts within 1.8s of the previous one.
