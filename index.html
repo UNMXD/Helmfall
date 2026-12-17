@@ -842,7 +842,10 @@
     text-shadow: 0 0 10px rgba(255,180,60,0.8), 0 0 22px rgba(255,130,30,0.5); }
   #titleScreen .tsPlay small { font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; color: #c9a86a; }
   @keyframes tsGlow { 0%,100% { filter: drop-shadow(0 0 6px rgba(255,170,50,0.45)); } 50% { filter: drop-shadow(0 0 16px rgba(255,170,50,0.9)); } }
-  #titleScreen #tsMode { display: flex; gap: 0; border: 1px solid #8a6a32; border-radius: 999px; overflow: hidden; margin-top: -4px; }
+  #titleScreen #tsMode, #titleScreen #tsDiff { display: flex; gap: 0; border: 1px solid #8a6a32; border-radius: 999px; overflow: hidden; margin-top: -4px; }
+  #titleScreen #tsDiff { margin-top: 6px; }
+  #titleScreen #tsDiff button { padding: 7px 18px; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #a8916a; }
+  #titleScreen #tsDiff button.on { background: rgba(200,150,60,0.22); color: #fff0cc; text-shadow: 0 0 8px rgba(255,180,60,0.6); }
   #titleScreen #tsMode button { padding: 7px 14px; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #a8916a; }
   #titleScreen #tsMode button small { font-size: 11px; letter-spacing: 0.08em; opacity: 0.85; margin-left: 4px; }
   #titleScreen #tsMode button.on { background: rgba(200,150,60,0.22); color: #fff0cc; text-shadow: 0 0 8px rgba(255,180,60,0.6); }
@@ -1200,6 +1203,10 @@
     <div id="tsMode" role="group" aria-label="Clock">
       <button type="button" data-timed="1">Timed <small>10 | 5+3</small></button>
       <button type="button" data-timed="0">Untimed</button>
+    </div>
+    <div id="tsDiff" class="tsToggle" role="group" aria-label="Computer">
+      <button type="button" data-diff="easy">Easy</button>
+      <button type="button" data-diff="hard">Hard</button>
     </div>
     <div class="tsList">
       <button type="button" id="titlePass">Pass and play</button>
@@ -4022,7 +4029,15 @@ if (typeof document !== "undefined") {
           if (opts.length) { move = opts[Math.floor(Math.random() * opts.length)]; }
         }
       }
-      if (!move) { move = simPickMove(board, turn, seen, 3, 2, Math.random); }
+      if (!move) {
+        if (botDiff === "easy" && !watchMode) {
+          SEARCH_EXT = false;
+          move = simPickMove(board, turn, seen, 2, Math.random() < 0.3 ? 120 : 35, Math.random);
+          SEARCH_EXT = true;
+        } else {
+          move = simPickMove(board, turn, seen, 3, 2, Math.random);
+        }
+      }
       /* Its real thinking time counts toward the human-feeling pause. */
       var rest = Math.max(0, wantDelay - (Date.now() - t0));
       if (move) { setTimeout(function () { if (gameOver || seq !== moveSeq || !botTurnNow()) { return; } doMove(move); }, rest); }
@@ -4784,7 +4799,9 @@ if (typeof document !== "undefined") {
       (function () {
         var sr = Math.sign(A.r2 - A.r1), sc = Math.sign(A.c2 - A.c1);
         var n = Math.max(Math.abs(A.r2 - A.r1), Math.abs(A.c2 - A.c1));
-        for (var k = 1; k <= n; k++) {
+        /* Light the empty squares it flies over, not the target's square:
+           the flash sits on top and made the hit piece blink. */
+        for (var k = 1; k < n; k++) {
           (function (k) {
             setTimeout(function () {
               var d = document.createElement("div");
@@ -5872,6 +5889,22 @@ if (typeof document !== "undefined") {
     /* Try to start on its own; browsers that block sound until a tap
        get a quiet "Tap to begin" instead. */
     setTimeout(function () { playSong().then(run, function () { tap.hidden = false; }); }, 0);
+  })();
+  /* Computer strength. Hard: 3 moves deep + danger look-ahead, always a
+     near-best move. Easy: 2 moves deep, no danger look-ahead, and it
+     often settles for a decent move instead of the best one. */
+  var botDiff = "easy";
+  try { botDiff = localStorage.getItem("spyre_diff") === "hard" ? "hard" : "easy"; } catch (e) {}
+  (function () {
+    var box = document.getElementById("tsDiff");
+    function paint() { box.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-diff") === botDiff); }); }
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) { return; }
+      botDiff = b.getAttribute("data-diff");
+      try { localStorage.setItem("spyre_diff", botDiff); } catch (err) {}
+      paint();
+    });
+    paint();
   })();
   var musicResume = false;
   (function () {

@@ -325,3 +325,7 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Danger look-ahead (2026-12-16)
 - SEARCH_EXT: at search leaves, if the side to move can throw the enemy Empress off right now (only moves near her, skipped when no drop within 2 squares), score it as a win. Beat the same brain without it 43-24-13 (80 games, depth 2). ~3x slower per move, so the bot now counts its real thinking time toward its human-feeling pause.
+
+## Easy/Hard + arrow blink fix (2026-12-16)
+- Title: Easy / Hard toggle (localStorage spyre_diff, default Easy). Hard = 3 deep + danger look-ahead. Easy = 2 deep, no look-ahead, window 35 (30% of moves 120) so it often settles for a decent move. Easy lost 10-30 to a 2-deep Hard stand-in.
+- Arrow: the white path flash no longer lights the target square (it covered the hit piece, which looked like a blink).
