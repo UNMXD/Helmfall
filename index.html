@@ -32,6 +32,18 @@
      lines (never on the board), then drifting up as it fades. */
   #callout { position: fixed; top: env(safe-area-inset-top, 0px); left: 50%; width: min(100%, 560px);
     transform: translateX(-50%); height: 118px; z-index: 35; pointer-events: none; }
+  /* Petrify: an instant lightning-white flash with a Wraith looming in it. */
+  .petFlash { position: fixed; inset: 0; z-index: 34; pointer-events: none;
+    background: radial-gradient(ellipse at 50% var(--fy, 50%), rgba(255,255,255,0.97) 0%, rgba(228,240,255,0.9) 45%, rgba(190,210,235,0.8) 100%);
+    animation: petFlash 0.55s linear forwards; }
+  .petFlash .pfW { position: absolute; left: 50%; top: var(--fy, 50%); width: min(92vw, 520px); aspect-ratio: 1;
+    transform: translate(-50%, -50%) scale(1); animation: pfLoom 0.55s ease-out forwards; }
+  .petFlash .pfW svg { width: 100%; height: 100%; display: block; }
+  .petFlash .pfW g { fill: #2d3a46 !important; stroke: #2d3a46 !important; }
+  .petFlash .pfW g * { fill: #2d3a46 !important; stroke: #2d3a46 !important; }
+  @keyframes petFlash { 0% { opacity: 0; } 5% { opacity: 1; } 13% { opacity: 0.35; } 20% { opacity: 0.95; } 55% { opacity: 0.45; } 100% { opacity: 0; } }
+  @keyframes pfLoom { 0% { opacity: 0; transform: translate(-50%, -46%) scale(0.92); } 12% { opacity: 0.55; }
+    45% { opacity: 0.4; transform: translate(-50%, -50%) scale(1.04); } 100% { opacity: 0; transform: translate(-50%, -53%) scale(1.1); } }
   /* Doomed squares crack open and redden before the collapse. */
   .sq.crk::before { content: ""; position: absolute; inset: 0; pointer-events: none;
     background-size: 100% 100%; transition: box-shadow 0.8s, background-color 0.8s; }
@@ -2976,6 +2988,14 @@ if (typeof document !== "undefined") {
     el.style.left = Math.round(br.left + br.width / 2) + "px";
     el.style.width = Math.round(Math.min(br.width + 40, window.innerWidth)) + "px";
     el.hidden = false;
+    if (kind === "stone" && !reduceMotion) {
+      var pf = document.createElement("div");
+      pf.className = "petFlash";
+      pf.style.setProperty("--fy", Math.round(br.top + br.height / 2) + "px");
+      pf.innerHTML = '<div class="pfW">' + pieceSvg("wraith") + "</div>";
+      document.body.appendChild(pf);
+      setTimeout(function () { pf.remove(); }, 650);
+    }
     if (kind === "spyre") { el.querySelector(".co-in").classList.add("spyre"); }
     if (kind === "recall") { var ci = el.querySelector(".co-in"); ci.classList.add("recall"); goldDust(ci, 34, 0.5, 0.5, 0.42, 0.18); }
     /* Same size and same weight whoever it happens to. Only the sound for

@@ -348,3 +348,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Empress outline: replaced 4 chained offset drop-shadows (uneven) with an SVG dilate filter #qOut (radius 0.75), even on all sides.
 
 - Comeback callouts (tideCheck after each move, state in gstats.tide so undo restores it): a side that has been 2+ pieces down (non-Empress pieces on board) gets "Balance restored!" (silver, harp stinger) on reaching even, and "The tide has turned!" (sea blue, level stinger) on going 1+ ahead. Each once per side per game.
+
+- Petrify flash: on the "Petrified!" callout, a full-screen white double-flicker (0.55s, z 34 under the callout) with a large slate Wraith silhouette looming through it. Skipped with reduced motion.
