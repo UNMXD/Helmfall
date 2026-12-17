@@ -2848,7 +2848,7 @@ if (typeof document !== "undefined") {
     }, reduceMotion ? 0 : delay || 0);
   }
   /* Per-game stats for the end screen. */
-  function freshStats() { var z = function () { return { kills: 0, by: {}, pyre: 0, stone: 0, pin: 0, sac: 0, lost: 0 }; }; return { w: z(), b: z() }; }
+  function freshStats() { var z = function () { return { kills: 0, by: {}, pyre: 0, stone: 0, pin: 0, sac: 0, lost: 0 }; }; return { w: z(), b: z(), tide: { down: { w: 0, b: 0 }, bal: { w: 0, b: 0 }, turn: { w: 0, b: 0 } } }; }
   var gstats = freshStats();
   function tally(move, mover, fallen, burned, stonesBefore, crumbled) {
     if (!mover) { return; }
@@ -2920,7 +2920,7 @@ if (typeof document !== "undefined") {
   }
   /* ---- Callouts ---- */
   var CO_COLOR = { spyre: "#c58aff", pin: "#ff3d1f", stone: "#7fe3c6", fall: "#b48cff", burn: "#d29aff", sac: "#d84cff",
-    queen: "#ff2424", crumble: "#d8b46a", level: "#ffd24a", recall: "#fff2b8" };
+    queen: "#ff2424", crumble: "#d8b46a", level: "#ffd24a", recall: "#fff2b8", balance: "#e8f3ff", tide: "#38d0e8" };
   var CO_GRAD = {
     pin:     ["#ffc2a8", "#ff3b24", "#8c0a0a"],
     stone:   ["#eafff8", "#5ee3c2", "#16756a"],
@@ -2931,7 +2931,9 @@ if (typeof document !== "undefined") {
     crumble: ["#fff3c8", "#e3b552", "#7c4f17"],
     level:   ["#fffbe0", "#ffd24a", "#a8650c"],
     spyre:   ["#ffffff", "#c58aff", "#4a148f"],
-    recall:  ["#ffffff", "#fff2b8", "#d9a521"]
+    recall:  ["#ffffff", "#fff2b8", "#d9a521"],
+    balance: ["#ffffff", "#dfe9f5", "#6f86a3"],
+    tide:    ["#e8fdff", "#2ec8e6", "#0b4f86"]
   };
   var coTimer = null;
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -2978,7 +2980,7 @@ if (typeof document !== "undefined") {
     if (kind === "recall") { var ci = el.querySelector(".co-in"); ci.classList.add("recall"); goldDust(ci, 34, 0.5, 0.5, 0.42, 0.18); }
     /* Same size and same weight whoever it happens to. Only the sound for
        cornering THEIR Empress differs: a strike, not your own dread. */
-    stinger(kind === "spyre" ? "spyre" : kind === "recall" ? "recall" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
+    stinger(kind === "spyre" ? "spyre" : kind === "recall" || kind === "balance" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
     if (false) { /* big moments no longer shake the board */
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
@@ -3033,6 +3035,21 @@ if (typeof document !== "undefined") {
     boardEl.appendChild(g);
     goldDust(g, 14, 0.5, 0.65, 0.4, 0.2);
     setTimeout(function () { g.remove(); }, 2600);
+  }
+  /* Comebacks: once a side has been 2 pieces down, getting back to even
+     shows "Balance restored!", and pulling ahead shows "The tide has
+     turned!". Each can happen once per side per game, so they stay rare. */
+  function tideCheck() {
+    var n = { w: 0, b: 0 };
+    for (var r = 0; r < 9; r++) { for (var c = 0; c < 9; c++) { var p = board[r][c]; if (p && p.type !== "queen") { n[p.color]++; } } }
+    var T = gstats.tide || (gstats.tide = { down: { w: 0, b: 0 }, bal: { w: 0, b: 0 }, turn: { w: 0, b: 0 } });
+    ["w", "b"].forEach(function (x) {
+      var o = x === "w" ? "b" : "w", lead = n[x] - n[o];
+      if (lead <= -2) { T.down[x] = 1; return; }
+      if (!T.down[x]) { return; }
+      if (lead >= 1 && !T.turn[x]) { T.turn[x] = 1; T.bal[x] = 1; callout("tide", "The tide has turned!", ""); }
+      else if (lead === 0 && !T.bal[x]) { T.bal[x] = 1; callout("balance", "Balance restored!", ""); }
+    });
   }
   function moveCallout(move, mover, fallen, burned, stonesBefore, crumbled) {
     if (fallen && fallen.type === "queen") { queenCallout(fallen, burned ? "burn" : "fall"); return; }
@@ -3958,6 +3975,7 @@ if (typeof document !== "undefined") {
     tally(move, moverPiece, moveFallen, burnedOne, stonesBefore, cr ? cr.fallen : null);
     coDelayNext = fxDelay(fx);
     moveCallout(move, moverPiece, moveFallen, burnedOne, stonesBefore, cr ? cr.fallen : null);
+    if (!winnerOf(board)) { tideCheck(); }
     coDelayNext = 0;
     var winner = winnerOf(board);
     if (winner) { countGame(winner); }
