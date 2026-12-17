@@ -322,3 +322,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 ## Archer B + stone tiles (2026-12-16)
 - Archer icon: hooded archer in side view holding an upright bow (no arrow pointing anywhere), on a base; no 180 rotation for Black. Used everywhere pieceSvg is (board, bars, How to play, puzzles, menus).
 - Petrified: the tile under the piece becomes a cracked grey slab (.sq.stoneTile, also in How to play diagrams), piece keeps stone texture plus a thin white outline.
+
+## Danger look-ahead (2026-12-16)
+- SEARCH_EXT: at search leaves, if the side to move can throw the enemy Empress off right now (only moves near her, skipped when no drop within 2 squares), score it as a win. Beat the same brain without it 43-24-13 (80 games, depth 2). ~3x slower per move, so the bot now counts its real thinking time toward its human-feeling pause.
