@@ -1955,7 +1955,7 @@ function simEmpressThreat(board, q, qcolor) {
 var FEAT_N = 34;
 var ARCHER_HITS_ARCHER = true;
 var OPENING_BOOK = {"6,6,5,5": [["2,6,4,6", "move"], ["2,4,3,5", "move"], ["1,3,2,3", "swap"]], "7,1,8,1": [["1,7,6,2", "shoot"], ["1,3,2,2", "swap"], ["1,5,2,6", "swap"]], "7,3,8,2": [["2,7,3,7", "move"], ["1,3,1,4", "swap"], ["1,5,2,6", "push"]]};
-var EVAL_W = [180.75, 48.86, 408.75, 139.96, -150.06, 49.95, -2.59, 6.05, 171.35, 52.26, -238.36, -530.8, 32.74, 24.66, 127.25, 118.98, 34.51, 42.53, 0.31, 3.0, 5.94, 34.63, 0, 0, 0, -90, 0, 48.86, 0, 0, 0, 0, 0, 0]; /* built-in brain: round 4, 12,000 self-play games, current rules (Dec 14) */
+var EVAL_W = [263.53,  381.76,  313.86,  0.0,  -126.27,  290.14,  -24.75,  -17.29,  -97.2,  123.45,  -68.11,  -471.44,  34.49,  89.24,  352.03,  192.3,  164.28,  146.33,  0.19,  1.6,  -1.97,  118.58,  194.97,  -94.03,  20.46,  -197.43,  450.08,  527.83,  -80.06,  -13.08,  -65.59,  82.27,  161.98,  45.76]; /* built-in brain: round 6, 1,500 self-play games on today's rules (Dec 16). Beat round 4 69-27 (4 draws) at depth 2. */
 var FEAT_TYPES = ["archer", "gargoyle", "highguard", "spear", "wall", "infantry"];
 function simFeatures(board) {
   var f = new Array(FEAT_N).fill(0), wq = null, bq = null, pieces = [];

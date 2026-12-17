@@ -315,3 +315,6 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 
 ## Puzzle dropdowns (2026-12-16)
 - Each piece is a tap-to-open dropdown with its puzzles inside. Purple "New here? Learn the moves first" button at the top opens How to play. Title order: How to play above Puzzles.
+
+## Brain round 6 (2026-12-16)
+- 34 features (8 new for current rules). Self-play 1,500 games depth 2 -> fit -> round 6 brain. Beat round 4 69-27-4 (100 games, depth 2). Now built in. brains/helmfall_brain_round6.json.
