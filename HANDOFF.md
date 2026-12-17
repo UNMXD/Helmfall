@@ -335,3 +335,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Shot lag fix: the bot search (synchronous) started 60 ms after the player move and froze the rAF-driven arrow on phones. scheduleBot now waits animWait() (arrow flight + 450 ms, else 500 ms) before searching; total pause unchanged. 6x CPU-throttle test: arrow frames 3 -> 12.
 
 - Last stand pop-up button is now a skull (ACT_ICON.sacrifice). How to play "The buttons that pop up" lists only the buttons the pop-up can actually show (survey of 12,000 positions: shove, pull, swap, last stand). Removed Move/Shoot/Jump/Recall rows; those are single-tap moves explained in the piece cards.
+
+- Pop-up icons: shove = arrow up off a bar, pull = arrow down onto a bar, swap = up/down arrows (user design, filled). Rotation offset +90/-90 so they point the way the piece goes. Skull got teeth. "Last stand" renamed back to "Sacrifice" everywhere (button, card, hints, stats, log).
