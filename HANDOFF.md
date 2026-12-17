@@ -356,3 +356,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Voice lines leveled (30 ms RMS envelope gain, so quiet syllables like "-trified" are not lost); playback gain 0.38.
 
 - Callouts with a voice line (pin, stone, sac) skip the stinger: voice only.
+
+- "Forsaken!" renamed "Banished!" (piece off the edge). Voice lines added: Banished (fall) and Cornered (queen callout titled Cornered!, keyed "corner"). Voice-only on those too.
