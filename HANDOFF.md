@@ -521,3 +521,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - App icon recut from title-art.webp (crop 85,149 690px) so the whole SPYRE word sits inside the rounded square; 180px app-icon.png (+512px copy).
 
 - Blocked arrows shown again: faint dotted path to the edge of the Templar/Wall square, a white shield bar where it stops, and a red X.
+
+- Recall no longer costs the Templar his life (replaces the earlier rule). Engine swap+recall: the Empress and Templar trade places and the Templar gets recalled:true, so each Templar has one Recall per game. Only the Mage trades a life (Raise the dead). UI: selecting a used Templar shows a grey, still ring on his Empress (.ring.recallMark.used) and the label says "Recall used". recallFx now lands both pieces.

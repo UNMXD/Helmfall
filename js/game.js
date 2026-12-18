@@ -990,7 +990,7 @@ if (typeof document !== "undefined") {
   }
   /* A column of holy light on a square, as if the piece was beamed there. */
   /* Recall: a column of light comes down on both squares and pulls the
-     Templar and the Empress up. Only she comes back down, on his square. */
+     Templar and the Empress up. They come back down on each other's squares. */
   var RECALL_MS = 2100, rcLand = null; /* redraws keep her landing animation running */
   function recallFx(R, S) {
     var land = squareEls[R.t.r][R.t.c].piece;
@@ -998,7 +998,7 @@ if (typeof document !== "undefined") {
     if (reduceMotion) { if (land) { land.classList.add("beamIn"); setTimeout(function () { land.classList.remove("beamIn"); }, 620); } return; }
     [R.t, R.q].forEach(function (x) {
       if (!x) { return; }
-      var isLand = x === R.t;
+      var isLand = x === R.t || (x === R.q && !R.raise);
       var col = document.createElement("div");
       col.className = "rcCol" + (isLand ? " land" : "") + (R.raise ? " raise" : "");
       col.style.left = (x.c * S) + "px"; col.style.top = (x.r * S) + "px"; col.style.width = col.style.height = S + "px";
@@ -1015,6 +1015,8 @@ if (typeof document !== "undefined") {
         setTimeout(function () { g.remove(); }, 1500);
       }
     });
+    var land2 = R.q && !R.raise ? squareEls[R.q.r][R.q.c].piece : null;
+    if (land2 && land2.firstChild) { land2.classList.remove("rcDown"); void land2.offsetWidth; land2.classList.add("rcDown"); setTimeout(function () { land2.classList.remove("rcDown"); }, RECALL_MS); }
     if (land && land.firstChild) {
       rcLand = { r: R.t.r, c: R.t.c, until: Date.now() + RECALL_MS };
       land.classList.remove("rcDown"); void land.offsetWidth; land.classList.add("rcDown");
@@ -1665,6 +1667,12 @@ if (typeof document !== "undefined") {
       leapTargets.forEach(function (x) { markers[x.r + "," + x.c] = "leapmark"; });
     }
     var shown = selectedMoves.length ? selectedMoves : peekMoves;
+    /* A Templar who has used his Recall: a grey, still ring on his Empress. */
+    if (selected && !setupMode) {
+      var sp = board[selected.r] && board[selected.r][selected.c];
+      var sq0 = sp && sp.type === "highguard" && sp.recalled ? queenPos(board, sp.color) : null;
+      if (sq0 && Math.max(Math.abs(sq0.r - selected.r), Math.abs(sq0.c - selected.c)) > 1) { markers[sq0.r + "," + sq0.c] = "ring recallMark used"; }
+    }
     var peekTag = selectedMoves.length ? "" : " peek";
     shown.forEach(function (m) {
       var key, marker;
@@ -1866,6 +1874,7 @@ if (typeof document !== "undefined") {
   function recallNote(p) {
     if (!p || p.type !== "highguard") { return ""; }
     var q = queenPos(board, p.color);
+    if (p.recalled) { return ". Recall used: he already brought her back once."; }
     if (q && board[q.r][q.c].pinned) { return ". No Recall this turn: your Empress is pinned by an arrow."; }
     return "";
   }
@@ -4297,7 +4306,7 @@ if (typeof document !== "undefined") {
   }
   var GUIDE_LINE = {
     queen: "Your ruler. She never moves on her own, so protect her.",
-    highguard: "Her bodyguard. His shield blocks arrows: he can't be shot or pinned. Shoves, swaps only with the Empress, and can Recall her to his square, dying in her place.",
+    highguard: "Her bodyguard. His shield blocks arrows: he can't be shot or pinned. Shoves, swaps only with the Empress, and once per game can Recall her: they trade places from anywhere on the board. Once used, his Recall ring shows grey.",
     infantry: "Spear knight. Moves 1 or 2 squares in a line and charges into enemies.",
     brute: "The muscle. Shoves a piece, or a row of two, one square.",
     archer: "Shoots down a line. The target is knocked back and pinned. Templars block arrows.",

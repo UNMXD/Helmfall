@@ -181,7 +181,7 @@ function baseMoves(board, color) {
       var i, dr, dc, tr, tc, target;
       var seen = {};
       /* Templar Recall: each Templar can bring his own Empress to his square
-         from anywhere on the board; he dies doing it (so once each). A pinned or petrified
+         from anywhere on the board, once per game each: they trade places and he is marked as used. A pinned or petrified
          Templar can't (he can't act at all), so shut them down to stop it.
          (Beside her it's just his normal swap.) */
       if (p.type === "highguard" && !p.recalled) {
@@ -564,8 +564,9 @@ function applyMoveRaw(board, move) {
   }
   if (move.kind === "swap") {
     next[move.fromR][move.fromC] = next[move.toR][move.toC];
-    /* Recall: the Empress takes his square and the Templar gives his life (he is gone). */
-    next[move.toR][move.toC] = move.recall ? null : mover;
+    /* Recall: they trade places, and this Templar's one Recall is used up. */
+    if (move.recall) { var used = {}; for (var kk in mover) { used[kk] = mover[kk]; } used.recalled = true; next[move.toR][move.toC] = used; }
+    else { next[move.toR][move.toC] = mover; }
     return { board: next, fallen: null };
   }
   if (move.kind === "raise") {
