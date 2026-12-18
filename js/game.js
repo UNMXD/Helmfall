@@ -876,11 +876,11 @@ if (typeof document !== "undefined") {
     }
     if (kind === "spyre") { el.querySelector(".co-in").classList.add("spyre"); }
     if (kind === "void" || kind === "fed") { el.querySelector(".co-in").classList.add("void"); }
-    if (kind === "recall") { var ci = el.querySelector(".co-in"); ci.classList.add("recall"); goldDust(ci, 34, 0.5, 0.5, 0.42, 0.18); }
+    if (kind === "recall" || kind === "foresight") { var ci = el.querySelector(".co-in"); ci.classList.add("recall"); goldDust(ci, 34, 0.5, 0.5, 0.42, 0.18); }
     /* Same size and same weight whoever it happens to. Only the sound for
        cornering THEIR Empress differs: a strike, not your own dread. */
     /* Moments with a voice line play just the voice. */
-    if (!VO_SRC[voKey]) stinger(title === "Cast the Empress into the Spyre!" ? "smash" : kind === "spyre" || kind === "fed" ? "spyre" : kind === "recall" || kind === "balance" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
+    if (!VO_SRC[voKey]) stinger(title === "Cast the Empress into the Spyre!" ? "smash" : kind === "spyre" || kind === "fed" ? "spyre" : kind === "recall" || kind === "balance" || kind === "foresight" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
     if (false) { /* big moments no longer shake the board */
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
@@ -4708,7 +4708,7 @@ if (typeof document !== "undefined") {
   /* Announcer voice lines (Bobby's recordings: pitched down a touch,
      short dark reverb), played with the callout. */
   /* Voice lines live in assets/voice/. Each is fetched once at load so it plays on time. */
-  var VO_SRC = { pin: "assets/voice/pinned.mp3", stone: "assets/voice/petrified.mp3", sac: "assets/voice/sacrifice.mp3", fall: "assets/voice/banished.mp3", corner: "assets/voice/cornered.mp3" };
+  var VO_SRC = { pin: "assets/voice/pinned.mp3", stone: "assets/voice/petrified.mp3", sac: "assets/voice/sacrifice.mp3", fall: "assets/voice/banished.mp3", corner: "assets/voice/cornered.mp3", recall: "assets/voice/recall.mp3" };
   var voRaw = {}, voBuf = {};
   if (typeof fetch === "function") { Object.keys(VO_SRC).forEach(function (k) { voRaw[k] = fetch(VO_SRC[k]).then(function (r) { return r.arrayBuffer(); }).catch(function () { return null; }); }); }
   function voice(kind) {
@@ -4865,7 +4865,7 @@ if (typeof document !== "undefined") {
     var mage = board[r][c], me = turn, undone = lastMove, top = undoStack[undoStack.length - 1];
     var REWIND = 1.5;
     selected = null; selectedMoves = []; pendingChoice = null;
-    callout("recall", "Foresight!", "The Mage turns back time.");
+    callout("foresight", "Foresight!", "The Mage turns back time.");
     if (soundOn) { var S = sfxCtx(); if (S) { musicRewind(S, REWIND); rewindSound(S, REWIND); } }
     /* he evaporates: rises, glows and scatters into motes */
     var Ssq = boardEl.clientWidth / 9, fl = boardEl.classList.contains("flipped");
