@@ -429,3 +429,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Mage protection spell: allies orthogonally beside an active Mage (not pinned/petrified) cannot be petrified or pinned. Shown as a glowing blue plus outline (outer edge only; same-side Mages merge). Two adjacent Mages protect each other. Guide/tooltips updated.
 
 - Protection spell is petrify-only now: warded allies can still be pinned by arrows.
+
+- Protection spell now covers only the squares directly left and right of the Mage (3-square blue bar outline). Mage keeps shove and pull.
