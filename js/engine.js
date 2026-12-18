@@ -145,6 +145,21 @@ function initialBoard() {
   return board;
 }
 function cloneBoard(board) { return board.map(function (row) { return row.slice(); }); }
+/* Raise: the Mage brings back one of his side's fallen pieces onto his own
+   square and is gone himself. The fallen are worked out from the board: the
+   starting army minus what is still standing. Never the Empress (her fall
+   ends the game) or a Mage. RAISE_POOL overrides this (puzzles, setups). */
+var RAISE_POOL = null, RAISE_SEQ = 0;
+function fallenTypes(board, color) {
+  if (RAISE_POOL) { return (RAISE_POOL[color] || []).slice(); }
+  var start = {}, out = [];
+  BACK_ROW.concat(GUARD_ROW).forEach(function (t) { if (t) { start[t] = (start[t] || 0) + 1; } });
+  for (var t in start) {
+    if (t === "queen" || t === "mage") { continue; }
+    if (countType(board, color, t) < start[t]) { out.push(t); }
+  }
+  return out;
+}
 
 var PROMOTION = false; /* cut to keep the game lean; flip to true to bring it back */
 var PROMOTE_TO = ["highguard", "spear", "archer", "gargoyle", "mage", "infantry"]; /* plus trial pieces in their formations */
@@ -329,6 +344,10 @@ function baseMoves(board, color) {
             break;
           }
         }
+        /* Raise: one move per kind of fallen piece. */
+        fallenTypes(board, color).forEach(function (ft) {
+          moves.push({ fromR: r, fromC: c, toR: r, toC: c, kind: "raise", raise: ft });
+        });
         /* Spell Break: the closest piece in each line, if it's his own and pinned or petrified. */
         for (i = 0; i < ALL_DIRS.length; i++) {
           dr = ALL_DIRS[i][0]; dc = ALL_DIRS[i][1];
@@ -547,6 +566,10 @@ function applyMoveRaw(board, move) {
     next[move.fromR][move.fromC] = next[move.toR][move.toC];
     /* Recall: the Empress takes his square and the Templar gives his life (he is gone). */
     next[move.toR][move.toC] = move.recall ? null : mover;
+    return { board: next, fallen: null };
+  }
+  if (move.kind === "raise") {
+    next[move.fromR][move.fromC] = { type: move.raise, color: mover.color, id: "rz" + (RAISE_SEQ++) };
     return { board: next, fallen: null };
   }
   if (move.kind === "cleanse") {
@@ -947,7 +970,7 @@ function simPickMove(board, color, seen, depth, window, rng) {
 /* Foresight: after a move is reversed, that exact move can't be played
    again from the same position. */
 var FORESIGHT_BAN = null;
-function moveId(m) { return m.kind + ":" + m.fromR + m.fromC + ">" + m.toR + m.toC + "@" + (m.targetR == null ? "" : m.targetR + "" + m.targetC); }
+function moveId(m) { return m.kind + ":" + m.fromR + m.fromC + ">" + m.toR + m.toC + "@" + (m.targetR == null ? "" : m.targetR + "" + m.targetC) + (m.raise ? "^" + m.raise : ""); }
 function playableMoves(board, color, seen) {
   var ban = FORESIGHT_BAN && FORESIGHT_BAN.board === boardKey(board, color) ? FORESIGHT_BAN.move : null;
   return legalMoves(board, color).filter(function (m) {
@@ -957,7 +980,7 @@ function playableMoves(board, color, seen) {
   });
 }
 
-var HELMFALL = { setExt: function (v) { SEARCH_EXT = !!v; }, haunted: haunted, setPyre: function (v) { PYRE_LIT = !!v; }, PYRE_AT: 60, simFeatures: simFeatures, setW: function (w) { EVAL_W = w.slice(); }, getW: function () { return EVAL_W.slice(); }, setSearchPly: function (v) { SEARCH_PLY = v; }, crumble: crumble, setRing: function (v) { RING = v; },
+var HELMFALL = { setRaisePool: function (p) { RAISE_POOL = p; }, fallenTypes: fallenTypes, setExt: function (v) { SEARCH_EXT = !!v; }, haunted: haunted, setPyre: function (v) { PYRE_LIT = !!v; }, PYRE_AT: 60, simFeatures: simFeatures, setW: function (w) { EVAL_W = w.slice(); }, getW: function () { return EVAL_W.slice(); }, setSearchPly: function (v) { SEARCH_PLY = v; }, crumble: crumble, setRing: function (v) { RING = v; },
   getRing: function () { return RING; }, CRUMBLE_EVERY: CRUMBLE_EVERY, MAX_RING: MAX_RING,
   legalMoves: legalMoves, playableMoves: playableMoves, applyMove: applyMove,
   initialBoard: initialBoard, emptyBoard: emptyBoard, winnerOf: winnerOf,

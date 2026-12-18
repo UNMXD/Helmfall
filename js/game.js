@@ -465,7 +465,7 @@ if (typeof document !== "undefined") {
      ~  swap   !  sacrifice.  + a piece fell,  # the Empress fell. */
   var LETTER = { queen: "E", wall: "W", mage: "M", highguard: "T", spear: "S",
     archer: "A", gargoyle: "G", wraith: "R", infantry: "V", brute: "B" };
-  var SIGN = { move: "-", push: ">", shoot: "*", pull: "<", draw: "<<", swap: "~", sacrifice: "!" };
+  var SIGN = { move: "-", push: ">", shoot: "*", pull: "<", draw: "<<", swap: "~", sacrifice: "!", raise: "^" };
   function sqName(r, c) { return "abcdefghi"[c] + (9 - r); }
   function notate(move, type, fallen) {
     var tr = move.targetR !== undefined ? move.targetR : move.toR;
@@ -473,6 +473,7 @@ if (typeof document !== "undefined") {
     var n = LETTER[type] + sqName(move.fromR, move.fromC) + SIGN[move.kind] +
       sqName(tr, tc);
     if (move.promote) { n += "=" + LETTER[move.promote]; }
+    if (move.raise) { n += "=" + LETTER[move.raise]; }
     if (fallen) { n += fallen.type === "queen" ? "#" : "+"; }
     return n;
   }
@@ -804,7 +805,7 @@ if (typeof document !== "undefined") {
     setTimeout(function () { g.remove(); }, 1400);
   }
   /* ---- Callouts ---- */
-  var CO_COLOR = { spyre: "#c58aff", pin: "#ff3d1f", stone: "#7fe3c6", fall: "#b48cff", burn: "#d29aff", sac: "#d84cff",
+  var CO_COLOR = { raise: "#c27dff", spyre: "#c58aff", pin: "#ff3d1f", stone: "#7fe3c6", fall: "#b48cff", burn: "#d29aff", sac: "#d84cff",
     queen: "#ff2424", crumble: "#d8b46a", level: "#ffd24a", recall: "#fff2b8", balance: "#e8f3ff", tide: "#38d0e8", void: "#c9c3d6", fed: "#c58aff" };
   var CO_GRAD = {
     pin:     ["#ffc2a8", "#ff3b24", "#8c0a0a"],
@@ -817,6 +818,7 @@ if (typeof document !== "undefined") {
     level:   ["#fffbe0", "#ffd24a", "#a8650c"],
     spyre:   ["#ffffff", "#c58aff", "#4a148f"],
     recall:  ["#ffffff", "#fff2b8", "#d9a521"],
+    raise:   ["#fbeeff", "#c27dff", "#4b1488"],
     balance: ["#ffffff", "#dfe9f5", "#6f86a3"],
     tide:    ["#e8fdff", "#2ec8e6", "#0b4f86"],
     void:    ["#f4f1f8", "#a79fb8", "#3b3548"],
@@ -837,6 +839,7 @@ if (typeof document !== "undefined") {
     if (fx.arrow) { d = Math.max(d, arrowTime(fx.arrow) + 60); }
     if (fx.zap) { d = Math.max(d, 420); }
     if (fx.recall) { d = Math.max(d, 1450); } /* "Recalled!" when she lands */
+    if (fx.raise) { d = Math.max(d, 1750); } /* "Risen!" when he is up */
     fx.slides.forEach(function (sl) { d = Math.max(d, sl.delay + 200); });
     fx.falls.forEach(function (f) { d = Math.max(d, f.delay + (f.burn ? 550 : 450)); });
     return d;
@@ -882,7 +885,7 @@ if (typeof document !== "undefined") {
     /* Same size and same weight whoever it happens to. Only the sound for
        cornering THEIR Empress differs: a strike, not your own dread. */
     /* Moments with a voice line play just the voice. */
-    if (!VO_SRC[voKey]) stinger(title === "Cast the Empress into the Spyre!" ? "smash" : kind === "spyre" || kind === "fed" ? "spyre" : kind === "recall" ? "recall" : kind === "foresight" ? "foresight" : kind === "balance" ? "angel" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
+    if (!VO_SRC[voKey] && kind !== "raise") stinger(title === "Cast the Empress into the Spyre!" ? "smash" : kind === "spyre" || kind === "fed" ? "spyre" : kind === "recall" ? "recall" : kind === "foresight" ? "foresight" : kind === "balance" ? "angel" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
     if (false) { /* big moments no longer shake the board */
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
@@ -949,9 +952,10 @@ if (typeof document !== "undefined") {
     if (soundOn) { var SA = sfxCtx(); if (SA) { recallBeamUp(SA, SA.ctx.currentTime + 0.02); } }
     if (reduceMotion) { if (land) { land.classList.add("beamIn"); setTimeout(function () { land.classList.remove("beamIn"); }, 620); } return; }
     [R.t, R.q].forEach(function (x) {
+      if (!x) { return; }
       var isLand = x === R.t;
       var col = document.createElement("div");
-      col.className = "rcCol" + (isLand ? " land" : "");
+      col.className = "rcCol" + (isLand ? " land" : "") + (R.raise ? " raise" : "");
       col.style.left = (x.c * S) + "px"; col.style.top = (x.r * S) + "px"; col.style.width = col.style.height = S + "px";
       col.innerHTML = "<i></i><u></u><b></b>";
       boardEl.appendChild(col);
@@ -970,6 +974,56 @@ if (typeof document !== "undefined") {
       rcLand = { r: R.t.r, c: R.t.c, until: Date.now() + RECALL_MS };
       land.classList.remove("rcDown"); void land.offsetWidth; land.classList.add("rcDown");
       setTimeout(function () { land.classList.remove("rcDown"); }, RECALL_MS);
+    }
+  }
+  /* Raise the dead: a violet rune circle burns into the square, the Mage
+     crumbles into drifting violet dust, and the fallen piece claws up out of
+     the ground in dark purple light, then takes its own colors. */
+  var RAISE_MS = 2300;
+  function raiseFx(R, S) {
+    var land = squareEls[R.r][R.c].piece;
+    if (soundOn) { var SA = sfxCtx(); if (SA) { darkRaise(SA, SA.ctx.currentTime + 0.02); } }
+    if (reduceMotion) { return; }
+    var box = document.createElement("div");
+    box.className = "rdBox";
+    box.style.left = (R.c * S) + "px"; box.style.top = (R.r * S) + "px"; box.style.width = box.style.height = S + "px";
+    box.innerHTML = "<i class='rdGlow'></i><i class='rdRune'></i><i class='rdRune b'></i><i class='rdPillar'></i>";
+    boardEl.appendChild(box);
+    setTimeout(function () { box.remove(); }, RAISE_MS + 200);
+    /* the Mage: violet, then he comes apart from the top down into motes */
+    if (R.p) {
+      var g = document.createElement("div");
+      g.className = "fxGhost rdDis";
+      g.style.left = (R.c * S) + "px"; g.style.top = (R.r * S) + "px"; g.style.width = g.style.height = S + "px";
+      g.innerHTML = '<span class="piece ' + R.p.color + " " + R.p.type + '">' + pieceSvg(R.p.type) + "</span>";
+      boardEl.appendChild(g);
+      setTimeout(function () { g.remove(); }, 1300);
+      for (var i = 0; i < 34; i++) {
+        var m = document.createElement("i");
+        m.className = "rdMote" + (i % 3 === 0 ? " dk" : "");
+        var fy = 0.18 + (i / 34) * 0.66; /* top of him goes first */
+        m.style.left = (25 + Math.random() * 50) + "%"; m.style.top = (fy * 100) + "%";
+        m.style.setProperty("--x", ((Math.random() - 0.5) * S * 0.9).toFixed(0) + "px");
+        m.style.setProperty("--y", ((boardEl.classList.contains("flipped") ? 1 : -1) * (0.4 + Math.random() * 0.9) * S).toFixed(0) + "px");
+        m.style.setProperty("--w", (0.25 + (i / 34) * 0.6 + Math.random() * 0.08).toFixed(2) + "s");
+        m.style.setProperty("--d", (0.7 + Math.random() * 0.6).toFixed(2) + "s");
+        box.appendChild(m);
+      }
+    }
+    /* rubble kicked up as the piece breaks through */
+    for (var k = 0; k < 12; k++) {
+      var rb = document.createElement("i");
+      rb.className = "rdRubble";
+      rb.style.left = (18 + Math.random() * 64) + "%";
+      rb.style.setProperty("--x", ((Math.random() - 0.5) * S * 0.7).toFixed(0) + "px");
+      rb.style.setProperty("--y", ((boardEl.classList.contains("flipped") ? 1 : -1) * (0.15 + Math.random() * 0.35) * S).toFixed(0) + "px");
+      rb.style.setProperty("--w", (1.05 + Math.random() * 0.25).toFixed(2) + "s");
+      box.appendChild(rb);
+    }
+    if (land && land.firstChild) {
+      rcLand = { r: R.r, c: R.c, until: Date.now() + RAISE_MS, cls: "rdRise" };
+      land.classList.remove("rdRise"); void land.offsetWidth; land.classList.add("rdRise");
+      setTimeout(function () { land.classList.remove("rdRise"); }, RAISE_MS);
     }
   }
   function lightColumn(r, c) {
@@ -1003,6 +1057,7 @@ if (typeof document !== "undefined") {
     if (cq) { queenCallout(cq, "crumble"); return; }
     if (crumbled) { callout("crumble", "Collapse!", crumbled.length ? crumbled.length + (crumbled.length === 1 ? " piece falls" : " pieces fall") + " into the void." : "The edge falls into the void."); return; }
     var sm = fallen && !hitsMe(fallen);
+    if (move.kind === "raise") { callout("raise", "Risen!", "", !hitsMe(mover)); return; }
     if (move.recall && !fallen) { callout("recall", "Recalled!", "", !hitsMe(mover)); return; }
     if (move.kind === "sacrifice" && fallen) {
       callout("sac", "Sacrifice!", "The Gargoyle takes " + whose(fallen).replace(/^Your/, "your").replace(/^Their/, "their") + " down with him.", sm); return;
@@ -1549,7 +1604,7 @@ if (typeof document !== "undefined") {
     renderOver();
     renderArcs();
     renderWards();
-    renderForesightBtn();
+    renderForesightBtn(); renderRaiseBtn();
     if (setupMode) { lastMovesEl.textContent = ""; } else { renderLog(); }
     renderChoice();
     var markers = {}, badges = {};
@@ -1645,7 +1700,7 @@ if (typeof document !== "undefined") {
             st.pop = st.pop === 1 ? 2 : 1;
             els.piece.style.setProperty("--idle", (-((r * 7 + c * 3) % 11) * 0.41).toFixed(2) + "s");
             els.piece.className = "piece " + p.color + " " + p.type + (isHaunted ? " haunted" : "") +
-              (rcLand && rcLand.r === r && rcLand.c === c && Date.now() < rcLand.until ? " rcDown" : "") +
+              (rcLand && rcLand.r === r && rcLand.c === c && Date.now() < rcLand.until ? " " + (rcLand.cls || "rcDown") : "") +
               (inDanger ? " danger" : "") + (isCorneredQ ? " cornered" : "") +
               " pop" + st.pop + (p.pinned ? " pinned" : "");
             /* A fresh pin shows when the arrow actually reaches the piece. */
@@ -2092,6 +2147,7 @@ if (typeof document !== "undefined") {
      the search froze the arrow mid-air. Its total pause is unchanged. */
   function animWait() {
     var m = lastMove;
+    if (m && m.kind === "raise") { return RAISE_MS + 300; }
     if (m && m.recall) { return RECALL_MS + 300; }
     if (m && m.kind === "shoot" && m.targetR != null) {
       return 160 + Math.max(Math.abs(m.targetR - m.fromR), Math.abs(m.targetC - m.fromC)) * 55 + 450;
@@ -2292,7 +2348,7 @@ if (typeof document !== "undefined") {
       } else {
         /* Icons, no words: what the move does at a glance. */
         var k = o.move.kind;
-        var ic = k === "push" ? "shove" : k === "pull" || k === "draw" ? "pull" : k === "swap" ? (o.move.recall ? "recall" : "swap") :
+        var ic = k === "raise" ? "raise_" + o.move.raise : k === "push" ? "shove" : k === "pull" || k === "draw" ? "pull" : k === "swap" ? (o.move.recall ? "recall" : "swap") :
           k === "shoot" ? "shoot" : k === "sacrifice" ? "sacrifice" : k === "cleanse" ? "cleanse" : o.move.jump ? "jump" : "move";
         /* Shove and pull point the way the piece will go. */
         var rot = "";
@@ -2324,7 +2380,17 @@ if (typeof document !== "undefined") {
       sacrifice: "<path d='M12 3C7.3 3 4 6.2 4 10.4c0 2.5 1.1 4.3 3 5.4V19c0 .8.6 1.4 1.4 1.4h7.2c.8 0 1.4-.6 1.4-1.4v-3.2c1.9-1.1 3-2.9 3-5.4C20 6.2 16.7 3 12 3z' stroke-width='2'/><circle cx='8.9' cy='11' r='2' fill='currentColor' stroke='none'/><circle cx='15.1' cy='11' r='2' fill='currentColor' stroke='none'/><path d='M12 13.6l-1 2h2z' fill='currentColor' stroke-width='1'/><path d='M7.2 17.4h9.6' stroke-width='1.4'/><path d='M9.6 17.4v3M12 17.4v3M14.4 17.4v3' stroke-width='1.4'/>",
       jump: "<path d='M3.5 18C5 9 15 6 19 15'/><path d='M14.5 14.5 19.5 16l1-5'/><path d='M3 21h18' stroke-width='1.6' opacity='0.5'/>",
       cleanse: "<path d='M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5M5.3 5.3l3.2 3.2M15.5 15.5l3.2 3.2M18.7 5.3l-3.2 3.2M8.5 15.5l-3.2 3.2' stroke-width='2'/><circle cx='12' cy='12' r='2.2' fill='currentColor' stroke='none'/>",
-      recall: "<circle cx='12' cy='12' r='9.5' stroke-width='1.8' stroke-dasharray='3 3'/><path d='M7.5 15h9l.9-5.6-3.1 2.2L12 8l-2.3 3.6-3.1-2.2z' fill='currentColor' stroke-width='1.4'/>"
+      recall: "<circle cx='12' cy='12' r='9.5' stroke-width='1.8' stroke-dasharray='3 3'/><path d='M7.5 15h9l.9-5.6-3.1 2.2L12 8l-2.3 3.6-3.1-2.2z' fill='currentColor' stroke-width='1.4'/>",
+      /* Raise: the button above the Mage, and one simple glyph per piece he can bring back. */
+      raise: "<path d='M12 17V5'/><path d='M7.5 9.5 12 5l4.5 4.5'/><path d='M4 20.5h16' stroke-width='2'/><path d='M5 14.5l1.2-.6M19 14.5l-1.2-.6M4.5 10l1.1.2M19.5 10l-1.1.2' stroke-width='1.6'/>",
+      raise_highguard: "<path d='M12 3l7 2.8V11c0 4.8-3 8.2-7 10-4-1.8-7-5.2-7-10V5.8z'/><path d='M12 8v8M8.8 11.5h6.4' stroke-width='2'/>",
+      raise_infantry: "<path d='M12 2.5l2 3.5v10h-4V6z' fill='currentColor' stroke-width='1.6'/><path d='M7 16h10M12 16v5.5' stroke-width='2.4'/>",
+      raise_brute: "<rect x='4' y='4' width='12' height='7' rx='1.2' fill='currentColor' stroke-width='1.6'/><path d='M10 11v10.5' stroke-width='3'/>",
+      raise_archer: "<path d='M7 3c7.5 3 7.5 15 0 18'/><path d='M7 3v18' stroke-width='1.4'/><path d='M3 12h17.5M17 8.5l3.5 3.5-3.5 3.5' stroke-width='2'/>",
+      raise_gargoyle: "<path d='M3 18c2-8.5 8-13 18-14-3 4-4 6.5-3 9.5-3-1-5.2 0-6 3-2-2-5.5-1.5-9 1.5z' fill='currentColor' stroke-width='1.4'/>",
+      raise_wraith: "<path d='M6 21V11a6 6 0 0 1 12 0v10l-3-2.5-3 2.5-3-2.5z' fill='currentColor' stroke-width='1.4'/><circle cx='9.7' cy='11' r='1.3' fill='#1a1220' stroke='none'/><circle cx='14.3' cy='11' r='1.3' fill='#1a1220' stroke='none'/>",
+      raise_spear: "<path d='M5 19L17 7' stroke-width='2.4'/><path d='M15 4.5l5-1.5-1.5 5z' fill='currentColor' stroke-width='1.6'/><path d='M3.5 20.5l2-2' stroke-width='2.4'/>",
+      raise_wall: "<rect x='3' y='5' width='18' height='14' rx='1'/><path d='M3 12h18M9 5v7M15 12v7' stroke-width='1.8'/>"
     };
     var out = {};
     Object.keys(d).forEach(function (k) { out[k] = d[k].indexOf("<svg") === 0 ? d[k] : S + d[k] + "</svg>"; });
@@ -2548,6 +2614,9 @@ if (typeof document !== "undefined") {
     } else if (m.kind === "pull") {
       slide(m.fromR, m.fromC, m.toR, m.toC);
       slide(m.targetR, m.targetC, m.fromR, m.fromC);
+    } else if (m.kind === "raise") {
+      /* Raise: the Mage crumbles to violet dust and the fallen piece rises out of the ground. */
+      fx.raise = { r: m.fromR, c: m.fromC, p: b[m.fromR][m.fromC] };
     } else if (m.kind === "swap" && m.recall) {
       /* Recall: no slide. Both dissolve into white light and reappear. */
       fx.recall = { t: { r: m.fromR, c: m.fromC, p: b[m.fromR][m.fromC] }, q: { r: m.toR, c: m.toC, p: b[m.toR][m.toC] } };
@@ -2885,6 +2954,7 @@ if (typeof document !== "undefined") {
       setTimeout(function () { el.style.transition = ""; el.classList.remove("anim"); }, 260 + sl.delay);
     });
     if (fx.recall) { recallFx(fx.recall, S); }
+    if (fx.raise) { raiseFx(fx.raise, S); }
     (fx.beams || []).forEach(function (bm) {
       if (bm.p) {
         var g = document.createElement("div");
@@ -3582,7 +3652,7 @@ if (typeof document !== "undefined") {
   /* ---- Puzzles: set positions, you play Dawn (white). Every puzzle was
      checked with this engine: "win" puzzles have exactly one winning
      move; the "save" puzzle has exactly one move that stops the threat. ---- */
-  var PUZZLE_GROUPS = [{"type": "infantry", "puzzles": [{"name": "Shove", "level": "Easy", "goal": "fall", "text": "Knock an enemy piece off the tower.", "hint": "A Gargoyle shoves the piece next to him.", "pieces": [["e2", "queen", "w"], ["e5", "queen", "b"], ["b6", "gargoyle", "w"], ["a6", "archer", "b"], ["d5", "highguard", "b"]]}, {"name": "The Charge", "level": "Medium", "goal": "win", "text": "Win in 1: throw the Dusk Empress off the tower.", "hint": "A Vanguard can charge 2 squares into a piece.", "pieces": [["e9", "queen", "b"], ["d9", "highguard", "b"], ["f9", "highguard", "b"], ["c8", "archer", "b"], ["g8", "archer", "b"], ["e7", "infantry", "w"], ["e2", "queen", "w"], ["d2", "highguard", "w"], ["f2", "highguard", "w"]]}, {"name": "Feed the Spyre", "level": "Hard", "goal": "win", "text": "Win in 1 after the collapse. The best win there is.", "hint": "Push her into the center.", "pieces": [["e6", "queen", "b"], ["d7", "highguard", "b"], ["f7", "highguard", "b"], ["d6", "highguard", "b"], ["f6", "brute", "b"], ["e7", "infantry", "w"], ["e3", "queen", "w"], ["d3", "highguard", "w"]], "ring": 1, "pyre": true, "ply": 43}]}, {"type": "brute", "puzzles": [{"name": "Heave", "level": "Easy", "goal": "fall", "text": "Knock an enemy piece off the tower.", "hint": "The Brute shoves the piece next to him.", "pieces": [["e2", "queen", "w"], ["e5", "queen", "b"], ["h8", "brute", "w"], ["h9", "archer", "b"], ["d5", "highguard", "b"]]}, {"name": "Brute Force", "level": "Medium", "goal": "win", "text": "Win in 1: a Vanguard stands in front of her. Doesn't matter.", "hint": "The Brute shoves a row of two.", "pieces": [["e9", "queen", "b"], ["e8", "infantry", "b"], ["d9", "gargoyle", "b"], ["f9", "gargoyle", "b"], ["d8", "highguard", "b"], ["e7", "brute", "w"], ["e2", "queen", "w"], ["d2", "highguard", "w"]]}, {"name": "Through the Ranks", "level": "Hard", "goal": "win", "text": "Win in 1: your own Mage is in the way.", "hint": "Your own piece can be part of the row he shoves.", "pieces": [["e9", "queen", "b"], ["d9", "highguard", "b"], ["f9", "highguard", "b"], ["d8", "brute", "b"], ["e8", "mage", "w"], ["e7", "brute", "w"], ["e2", "queen", "w"]]}]}, {"type": "archer", "puzzles": [{"name": "Pin Her", "level": "Easy", "goal": "pinq", "text": "Pin the Dusk Empress with an arrow.", "hint": "Shoot straight at her. A piece right behind her keeps her in place.", "pieces": [["e5", "queen", "b"], ["e6", "highguard", "b"], ["d6", "highguard", "b"], ["f6", "highguard", "b"], ["e2", "archer", "w"], ["c1", "queen", "w"]]}, {"name": "Arrow of Fate", "level": "Medium", "goal": "win", "text": "Win in 1: she's on the edge, but out of reach. Or is she?", "hint": "An arrow knocks the first piece it hits back one square.", "pieces": [["a5", "queen", "b"], ["a6", "highguard", "b"], ["a4", "highguard", "b"], ["b6", "highguard", "b"], ["c3", "brute", "b"], ["f5", "archer", "w"], ["e2", "queen", "w"], ["d2", "highguard", "w"], ["f2", "highguard", "w"]]}, {"name": "Corner Shot", "level": "Hard", "goal": "win", "text": "Win in 1: no straight line to her.", "hint": "Archers shoot diagonally too.", "pieces": [["a7", "queen", "b"], ["b7", "highguard", "b"], ["a8", "highguard", "b"], ["a6", "highguard", "b"], ["b8", "brute", "b"], ["d4", "archer", "w"], ["g7", "archer", "w"], ["e2", "queen", "w"]]}]}, {"type": "mage", "puzzles": [{"name": "Staff Strike", "level": "Easy", "goal": "fall", "text": "Knock an enemy piece off the tower.", "hint": "The Mage shoves the piece right beside him.", "pieces": [["e2", "queen", "w"], ["e8", "queen", "b"], ["h6", "mage", "w"], ["i6", "brute", "b"], ["c5", "highguard", "b"]]}, {"name": "Shoulder Him", "level": "Medium", "goal": "save", "text": "Survive: their Brute is about to shove your Empress off the edge.", "hint": "Shove him somewhere he can only push her along the edge.", "pieces": [["a5", "queen", "w"], ["b5", "brute", "b"], ["c4", "mage", "w"], ["e9", "queen", "b"]]}, {"name": "Spyre Strike", "level": "Hard", "goal": "win", "text": "Win in 1 after the collapse: she stands right above the Spyre.", "hint": "The Mage's shove works on her too.", "pieces": [["e6", "queen", "b"], ["d6", "highguard", "b"], ["f6", "highguard", "b"], ["e7", "mage", "w"], ["d7", "brute", "b"], ["f7", "archer", "b"], ["e2", "queen", "w"]], "ring": 1, "pyre": true, "ply": 43}]}, {"type": "gargoyle", "puzzles": [{"name": "Shove", "level": "Easy", "goal": "fall", "text": "Knock an enemy piece off the tower.", "hint": "A Gargoyle shoves the piece next to him.", "pieces": [["e2", "queen", "w"], ["e5", "queen", "b"], ["b6", "gargoyle", "w"], ["a6", "archer", "b"], ["d5", "highguard", "b"]]}, {"name": "Sacrifice!", "level": "Medium", "goal": "win", "text": "Win in 1: she's surrounded by guards. Give something up.", "hint": "A Gargoyle with the edge behind him can take an enemy down with him.", "pieces": [["d8", "queen", "b"], ["c8", "highguard", "b"], ["e8", "highguard", "b"], ["d7", "highguard", "b"], ["c7", "brute", "b"], ["e7", "brute", "b"], ["d9", "gargoyle", "w"], ["e2", "queen", "w"], ["d2", "highguard", "w"]]}, {"name": "Into the Light", "level": "Hard", "goal": "win", "text": "Win in 1 after the collapse. She's right next to your Gargoyle.", "hint": "The Spyre behind him counts like the edge.", "pieces": [["e7", "queen", "b"], ["d7", "highguard", "b"], ["f7", "highguard", "b"], ["d8", "highguard", "b"], ["f8", "brute", "b"], ["e6", "gargoyle", "w"], ["e3", "queen", "w"], ["d3", "highguard", "w"]], "ring": 1, "pyre": true, "ply": 43}]}, {"type": "wraith", "puzzles": [{"name": "Stone Gaze", "level": "Easy", "goal": "stone:1", "text": "Turn an enemy piece to stone.", "hint": "The Wraith leaps in an L. Enemies straight beside it turn to stone.", "pieces": [["e2", "queen", "w"], ["e8", "queen", "b"], ["b4", "wraith", "w"], ["d6", "brute", "b"], ["g6", "highguard", "b"]]}, {"name": "Two at Once", "level": "Medium", "goal": "stone:2", "text": "Turn two enemies to stone in one move.", "hint": "Find the square that touches both.", "pieces": [["e2", "queen", "w"], ["e8", "queen", "b"], ["b4", "wraith", "w"], ["c7", "brute", "b"], ["d6", "archer", "b"], ["g7", "highguard", "b"]]}, {"name": "Delivery", "level": "Hard", "goal": "stone:3", "text": "Turn three enemies to stone in one move.", "hint": "Your Wraith can't leap there. But someone can move it.", "pieces": [["e2", "queen", "w"], ["e9", "queen", "b"], ["d4", "wraith", "w"], ["d3", "brute", "w"], ["d6", "brute", "b"], ["c5", "archer", "b"], ["e5", "highguard", "b"]]}]}, {"type": "highguard", "puzzles": [{"name": "Bodyguard", "level": "Easy", "goal": "save", "text": "Survive: their Brute is about to shove your Empress off.", "hint": "A Templar shoves the piece next to him.", "pieces": [["e1", "queen", "w"], ["e2", "brute", "b"], ["f1", "highguard", "w"], ["g2", "highguard", "w"], ["e9", "queen", "b"]]}, {"name": "Holy Shove", "level": "Medium", "goal": "win", "text": "Win in 1.", "hint": "Templars shove too.", "pieces": [["e9", "queen", "b"], ["d9", "highguard", "b"], ["f8", "highguard", "b"], ["d8", "brute", "b"], ["e8", "highguard", "w"], ["e2", "queen", "w"]]}, {"name": "Recall!", "level": "Hard", "goal": "save", "text": "Survive: only one move saves her.", "hint": "A Templar can bring his Empress to his square from anywhere, giving his life.", "pieces": [["e9", "queen", "b"], ["d9", "highguard", "b"], ["e2", "brute", "b"], ["c4", "archer", "b"], ["e1", "queen", "w"], ["h6", "highguard", "w"], ["a5", "infantry", "w"]]}]}];
+  var PUZZLE_GROUPS = [{"type": "infantry", "puzzles": [{"name": "Shove", "level": "Easy", "goal": "fall", "text": "Knock an enemy piece off the tower.", "hint": "A Gargoyle shoves the piece next to him.", "pieces": [["e2", "queen", "w"], ["e5", "queen", "b"], ["b6", "gargoyle", "w"], ["a6", "archer", "b"], ["d5", "highguard", "b"]]}, {"name": "The Charge", "level": "Medium", "goal": "win", "text": "Win in 1: throw the Dusk Empress off the tower.", "hint": "A Vanguard can charge 2 squares into a piece.", "pieces": [["e9", "queen", "b"], ["d9", "highguard", "b"], ["f9", "highguard", "b"], ["c8", "archer", "b"], ["g8", "archer", "b"], ["e7", "infantry", "w"], ["e2", "queen", "w"], ["d2", "highguard", "w"], ["f2", "highguard", "w"]]}, {"name": "Feed the Spyre", "level": "Hard", "goal": "win", "text": "Win in 1 after the collapse. The best win there is.", "hint": "Push her into the center.", "pieces": [["e6", "queen", "b"], ["d7", "highguard", "b"], ["f7", "highguard", "b"], ["d6", "highguard", "b"], ["f6", "brute", "b"], ["e7", "infantry", "w"], ["e3", "queen", "w"], ["d3", "highguard", "w"]], "ring": 1, "pyre": true, "ply": 43}]}, {"type": "brute", "puzzles": [{"name": "Heave", "level": "Easy", "goal": "fall", "text": "Knock an enemy piece off the tower.", "hint": "The Brute shoves the piece next to him.", "pieces": [["e2", "queen", "w"], ["e5", "queen", "b"], ["h8", "brute", "w"], ["h9", "archer", "b"], ["d5", "highguard", "b"]]}, {"name": "Brute Force", "level": "Medium", "goal": "win", "text": "Win in 1: a Vanguard stands in front of her. Doesn't matter.", "hint": "The Brute shoves a row of two.", "pieces": [["e9", "queen", "b"], ["e8", "infantry", "b"], ["d9", "gargoyle", "b"], ["f9", "gargoyle", "b"], ["d8", "highguard", "b"], ["e7", "brute", "w"], ["e2", "queen", "w"], ["d2", "highguard", "w"]]}, {"name": "Through the Ranks", "level": "Hard", "goal": "win", "text": "Win in 1: your own Mage is in the way.", "hint": "Your own piece can be part of the row he shoves.", "pieces": [["e9", "queen", "b"], ["d9", "highguard", "b"], ["f9", "highguard", "b"], ["d8", "brute", "b"], ["e8", "mage", "w"], ["e7", "brute", "w"], ["e2", "queen", "w"]]}]}, {"type": "archer", "puzzles": [{"name": "Pin Her", "level": "Easy", "goal": "pinq", "text": "Pin the Dusk Empress with an arrow.", "hint": "Shoot straight at her. A piece right behind her keeps her in place.", "pieces": [["e5", "queen", "b"], ["e6", "highguard", "b"], ["d6", "highguard", "b"], ["f6", "highguard", "b"], ["e2", "archer", "w"], ["c1", "queen", "w"]]}, {"name": "Arrow of Fate", "level": "Medium", "goal": "win", "text": "Win in 1: she's on the edge, but out of reach. Or is she?", "hint": "An arrow knocks the first piece it hits back one square.", "pieces": [["a5", "queen", "b"], ["a6", "highguard", "b"], ["a4", "highguard", "b"], ["b6", "highguard", "b"], ["c3", "brute", "b"], ["f5", "archer", "w"], ["e2", "queen", "w"], ["d2", "highguard", "w"], ["f2", "highguard", "w"]]}, {"name": "Corner Shot", "level": "Hard", "goal": "win", "text": "Win in 1: no straight line to her.", "hint": "Archers shoot diagonally too.", "pieces": [["a7", "queen", "b"], ["b7", "highguard", "b"], ["a8", "highguard", "b"], ["a6", "highguard", "b"], ["b8", "brute", "b"], ["d4", "archer", "w"], ["g7", "archer", "w"], ["e2", "queen", "w"]]}]}, {"type": "mage", "puzzles": [{"name": "Staff Strike", "level": "Easy", "goal": "fall", "text": "Knock an enemy piece off the tower.", "hint": "The Mage shoves the piece right beside him.", "pieces": [["e2", "queen", "w"], ["e8", "queen", "b"], ["h6", "mage", "w"], ["i6", "brute", "b"], ["c5", "highguard", "b"]]}, {"name": "Rise of Stone", "level": "Medium", "goal": "stone:3", "text": "Turn three enemies to stone in one move.", "hint": "The Mage can bring back a fallen piece on his square. Which one turns its neighbors to stone?", "fallen": {"w": ["wraith", "brute", "archer"], "b": []}, "pieces": [["e2", "queen", "w"], ["e9", "queen", "b"], ["e5", "mage", "w"], ["e6", "brute", "b"], ["d5", "archer", "b"], ["f5", "infantry", "b"], ["c8", "highguard", "b"], ["g3", "infantry", "w"]]}, {"name": "Spyre Strike", "level": "Hard", "goal": "win", "text": "Win in 1 after the collapse: she stands right above the Spyre.", "hint": "The Mage's shove works on her too.", "pieces": [["e6", "queen", "b"], ["d6", "highguard", "b"], ["f6", "highguard", "b"], ["e7", "mage", "w"], ["d7", "brute", "b"], ["f7", "archer", "b"], ["e2", "queen", "w"]], "ring": 1, "pyre": true, "ply": 43}]}, {"type": "gargoyle", "puzzles": [{"name": "Shove", "level": "Easy", "goal": "fall", "text": "Knock an enemy piece off the tower.", "hint": "A Gargoyle shoves the piece next to him.", "pieces": [["e2", "queen", "w"], ["e5", "queen", "b"], ["b6", "gargoyle", "w"], ["a6", "archer", "b"], ["d5", "highguard", "b"]]}, {"name": "Sacrifice!", "level": "Medium", "goal": "win", "text": "Win in 1: she's surrounded by guards. Give something up.", "hint": "A Gargoyle with the edge behind him can take an enemy down with him.", "pieces": [["d8", "queen", "b"], ["c8", "highguard", "b"], ["e8", "highguard", "b"], ["d7", "highguard", "b"], ["c7", "brute", "b"], ["e7", "brute", "b"], ["d9", "gargoyle", "w"], ["e2", "queen", "w"], ["d2", "highguard", "w"]]}, {"name": "Into the Light", "level": "Hard", "goal": "win", "text": "Win in 1 after the collapse. She's right next to your Gargoyle.", "hint": "The Spyre behind him counts like the edge.", "pieces": [["e7", "queen", "b"], ["d7", "highguard", "b"], ["f7", "highguard", "b"], ["d8", "highguard", "b"], ["f8", "brute", "b"], ["e6", "gargoyle", "w"], ["e3", "queen", "w"], ["d3", "highguard", "w"]], "ring": 1, "pyre": true, "ply": 43}]}, {"type": "wraith", "puzzles": [{"name": "Stone Gaze", "level": "Easy", "goal": "stone:1", "text": "Turn an enemy piece to stone.", "hint": "The Wraith leaps in an L. Enemies straight beside it turn to stone.", "pieces": [["e2", "queen", "w"], ["e8", "queen", "b"], ["b4", "wraith", "w"], ["d6", "brute", "b"], ["g6", "highguard", "b"]]}, {"name": "Two at Once", "level": "Medium", "goal": "stone:2", "text": "Turn two enemies to stone in one move.", "hint": "Find the square that touches both.", "pieces": [["e2", "queen", "w"], ["e8", "queen", "b"], ["b4", "wraith", "w"], ["c7", "brute", "b"], ["d6", "archer", "b"], ["g7", "highguard", "b"]]}, {"name": "Delivery", "level": "Hard", "goal": "stone:3", "text": "Turn three enemies to stone in one move.", "hint": "Your Wraith can't leap there. But someone can move it.", "pieces": [["e2", "queen", "w"], ["e9", "queen", "b"], ["d4", "wraith", "w"], ["d3", "brute", "w"], ["d6", "brute", "b"], ["c5", "archer", "b"], ["e5", "highguard", "b"]]}]}, {"type": "highguard", "puzzles": [{"name": "Bodyguard", "level": "Easy", "goal": "save", "text": "Survive: their Brute is about to shove your Empress off.", "hint": "A Templar shoves the piece next to him.", "pieces": [["e1", "queen", "w"], ["e2", "brute", "b"], ["f1", "highguard", "w"], ["g2", "highguard", "w"], ["e9", "queen", "b"]]}, {"name": "Holy Shove", "level": "Medium", "goal": "win", "text": "Win in 1.", "hint": "Templars shove too.", "pieces": [["e9", "queen", "b"], ["d9", "highguard", "b"], ["f8", "highguard", "b"], ["d8", "brute", "b"], ["e8", "highguard", "w"], ["e2", "queen", "w"]]}, {"name": "Recall!", "level": "Hard", "goal": "save", "text": "Survive: only one move saves her.", "hint": "A Templar can bring his Empress to his square from anywhere, giving his life.", "pieces": [["e9", "queen", "b"], ["d9", "highguard", "b"], ["e2", "brute", "b"], ["c4", "archer", "b"], ["e1", "queen", "w"], ["h6", "highguard", "w"], ["a5", "infantry", "w"]]}]}];
   var PUZZLES = []; PUZZLE_GROUPS.forEach(function (g, gi) { g.puzzles.forEach(function (pz) { pz.group = gi; pz.type = g.type; PUZZLES.push(pz); }); });
   var puzzleMode = null, savedTimed = null;
   function puzzleSolved() { try { return JSON.parse(localStorage.getItem("spyre_puzzles") || "{}"); } catch (e) { return {}; } }
@@ -3612,6 +3682,7 @@ if (typeof document !== "undefined") {
     watchMode = false; vsComputer = true;
     document.getElementById("titleScreen").hidden = true;
     puzzleMode = { i: i, pz: pz, state: "play" };
+    RAISE_POOL = pz.fallen || { w: [], b: [] }; /* a puzzle lists any fallen pieces the Mage can raise */
     barCache.w = barCache.b = null;
     reset();
     document.getElementById("pzbName").textContent = NAME[pz.type] + " \u00b7 " + pz.level + " \u00b7 " + pz.name;
@@ -3623,7 +3694,7 @@ if (typeof document !== "undefined") {
   }
   function leavePuzzles() {
     if (!puzzleMode) { return; }
-    puzzleMode = null;
+    puzzleMode = null; RAISE_POOL = null;
     if (savedTimed !== null) { timedMode = savedTimed; savedTimed = null; }
     document.getElementById("puzzleBar").hidden = true;
   }
@@ -4137,7 +4208,7 @@ if (typeof document !== "undefined") {
   /* Each diagram is a 5x5 corner of the board: the piece in White, a
      few example pieces, and the same markers the game shows. Keys are
      "row,col": [marker, piece type, piece color]. */
-  var GUIDE = [["queen", [["Never moves on her own.", {"2,2": ["", "queen", "w"]}], ["When the enemy could throw her off next turn, her square turns red: you're cornered. Save her with your other pieces.", {"2,2": ["", "queen", "w", "red"], "2,1": ["", "spear", "b"], "3,2": ["", "highguard", "w"]}], ["Your pieces can push, pull or swap her, but never off the edge.", {"2,2": ["ring swap", "queen", "w"], "3,2": ["", "highguard", "w"]}], ["An enemy arrow can pin her (she pulses red): then your side can't swap, Recall, shove or pull her on your next turn.", {"2,2": ["pinned", "queen", "w"], "4,2": ["", "archer", "b"]}]]], ["highguard", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "highguard", "w"]}], ["Swaps places only with his own Empress beside him.", {"2,2": ["", "highguard", "w"], "3,2": ["ring swap", "queen", "w"]}], ["His shield blocks arrows: he can't be shot or pinned. Anyone can still shove or pull him.", {"2,2": ["", "highguard", "w"], "3,2": ["", "queen", "w"], "0,2": ["", "archer", "b"]}], ["Recall: he brings his Empress to his square from anywhere on the board, and gives his life doing it. Not while pinned or petrified.", {"0,0": ["", "highguard", "w"], "4,4": ["ring swap", "queen", "w"]}], ["Shoves the piece beside him 1 square, any direction.", {"2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}]]], ["archer", [["Steps 1 square, any direction.", {"4,2": ["", "archer", "w"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Shoots straight or diagonal. The arrow hits the first piece in its way; your own pieces block it.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["", "gargoyle", "b"], "2,0": ["ring shoot", "brute", "b"]}], ["The enemy hit is knocked back 1 square and pinned (it pulses red): it can't move on its next turn.", {"4,2": ["", "archer", "w"], "0,2": ["pinned", "brute", "b"]}], ["If something is right behind it, it isn't knocked back, just pinned.", {"4,2": ["", "archer", "w"], "3,1": ["pinned", "brute", "b"], "2,0": ["", "brute", "b"]}], ["Templars block arrows: the shot stops at him and he isn't pinned.", {"4,2": ["", "archer", "w"], "2,2": ["", "highguard", "b"], "1,2": ["", "queen", "b"]}], ["Shoves the piece beside him 1 square, any direction, friend or enemy.", {"2,2": ["", "archer", "w"], "1,2": ["ring", "infantry", "w"], "0,2": ["dot"]}]]], ["mage", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "mage", "w"]}], ["Foresight: on your turn, select him and tap the eye. He vanishes, and your opponent's last move is reversed: even a fallen piece comes back. They must play a different move.", {"2,2": ["", "mage", "w"], "1,3": ["", "brute", "w"]}], ["Once used, he's gone. It can't undo the move that wins the game, or the collapse.", {"2,2": ["", "mage", "w"]}], ["Shoves the piece beside him 1 square, any direction, friend or enemy.", {"2,2": ["", "mage", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}]]], ["gargoyle", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "gargoyle", "w"]}], ["Jumps over 1 piece, or over the Spyre, to the empty square behind it.", {"2,2": ["", "gargoyle", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"], "2,3": ["", "spear", "w"], "2,4": ["dot"]}], ["Pulls a piece: he steps back and it takes his square.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "3,2": ["dot"]}], ["Shoves the piece beside him 1 square, any direction.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Sacrifice: with an edge or the Spyre right behind him, he goes down and takes an enemy with him.", {"0,0": ["", "", "", "gap"], "0,1": ["", "", "", "gap"], "0,2": ["", "", "", "gap"], "0,3": ["", "", "", "gap"], "0,4": ["", "", "", "gap"], "1,2": ["", "gargoyle", "w"], "2,2": ["ring pull", "queen", "b"]}]]], ["wraith", [["Leaps in an L, over anything: 2 squares one way, 1 the other.", {"2,2": ["", "wraith", "w"], "0,1": ["dot"], "0,3": ["dot"], "1,0": ["dot"], "1,4": ["dot"], "3,0": ["dot"], "3,4": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Enemies straight beside it (not diagonal) turn to stone: they can't move or act until it leaves. Wraiths, Walls and the Empress can't be petrified.", {"2,2": ["", "wraith", "w"], "1,2": ["stone", "brute", "b"], "2,3": ["stone", "archer", "b"], "1,1": ["", "infantry", "b"]}], ["Hit it with an arrow and it's pinned: a pinned Wraith can't petrify, so everything it held is free until the shooter's next move is done.", {"2,2": ["pinned", "wraith", "b"], "4,2": ["", "archer", "w"], "1,2": ["", "brute", "w"]}], ["It never pushes, pulls or shoots, and can be pushed, pulled and shot like anything.", {"2,2": ["ring", "wraith", "w"], "1,1": ["", "infantry", "b"]}]]], ["infantry", [["Moves 1 or 2 squares in a straight line, any direction. A 2-square move needs the square between to be empty.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "infantry", "w"]}], ["Charging 2 squares into a piece shoves it 1 square on, and he takes its square.", {"3,2": ["", "infantry", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Moving 1 square into a piece shoves it 1 square on, any direction. Never an enemy Wall.", {"2,2": ["", "infantry", "w"], "1,3": ["ring", "infantry", "b"], "2,1": ["ring", "archer", "w"]}]]], ["brute", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "brute", "w"]}], ["Shoves the piece beside him, or a row of 2, 1 square on. Any direction, friend or enemy.", {"3,2": ["", "brute", "w"], "2,2": ["ring", "infantry", "b"], "1,2": ["", "archer", "b"], "0,2": ["dot"]}], ["Your own Wall can be in that row. An enemy Wall stops him.", {"3,2": ["", "brute", "w"], "2,2": ["ring", "wall", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"]}]]]];
+  var GUIDE = [["queen", [["Never moves on her own.", {"2,2": ["", "queen", "w"]}], ["When the enemy could throw her off next turn, her square turns red: you're cornered. Save her with your other pieces.", {"2,2": ["", "queen", "w", "red"], "2,1": ["", "spear", "b"], "3,2": ["", "highguard", "w"]}], ["Your pieces can push, pull or swap her, but never off the edge.", {"2,2": ["ring swap", "queen", "w"], "3,2": ["", "highguard", "w"]}], ["An enemy arrow can pin her (she pulses red): then your side can't swap, Recall, shove or pull her on your next turn.", {"2,2": ["pinned", "queen", "w"], "4,2": ["", "archer", "b"]}]]], ["highguard", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "highguard", "w"]}], ["Swaps places only with his own Empress beside him.", {"2,2": ["", "highguard", "w"], "3,2": ["ring swap", "queen", "w"]}], ["His shield blocks arrows: he can't be shot or pinned. Anyone can still shove or pull him.", {"2,2": ["", "highguard", "w"], "3,2": ["", "queen", "w"], "0,2": ["", "archer", "b"]}], ["Recall: he brings his Empress to his square from anywhere on the board, and gives his life doing it. Not while pinned or petrified.", {"0,0": ["", "highguard", "w"], "4,4": ["ring swap", "queen", "w"]}], ["Shoves the piece beside him 1 square, any direction.", {"2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}]]], ["archer", [["Steps 1 square, any direction.", {"4,2": ["", "archer", "w"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Shoots straight or diagonal. The arrow hits the first piece in its way; your own pieces block it.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["", "gargoyle", "b"], "2,0": ["ring shoot", "brute", "b"]}], ["The enemy hit is knocked back 1 square and pinned (it pulses red): it can't move on its next turn.", {"4,2": ["", "archer", "w"], "0,2": ["pinned", "brute", "b"]}], ["If something is right behind it, it isn't knocked back, just pinned.", {"4,2": ["", "archer", "w"], "3,1": ["pinned", "brute", "b"], "2,0": ["", "brute", "b"]}], ["Templars block arrows: the shot stops at him and he isn't pinned.", {"4,2": ["", "archer", "w"], "2,2": ["", "highguard", "b"], "1,2": ["", "queen", "b"]}], ["Shoves the piece beside him 1 square, any direction, friend or enemy.", {"2,2": ["", "archer", "w"], "1,2": ["ring", "infantry", "w"], "0,2": ["dot"]}]]], ["mage", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "mage", "w"]}], ["Raise the dead: select him and tap the arrow above him, then pick one of your fallen pieces. It rises on his square and he is gone.", {"2,2": ["", "mage", "w"]}], ["Any fallen piece can come back, but never the Empress: once she falls, it's over. Not while he's pinned or petrified.", {"2,2": ["", "brute", "w"]}], ["Shoves the piece beside him 1 square, any direction, friend or enemy.", {"2,2": ["", "mage", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}]]], ["gargoyle", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "gargoyle", "w"]}], ["Jumps over 1 piece, or over the Spyre, to the empty square behind it.", {"2,2": ["", "gargoyle", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"], "2,3": ["", "spear", "w"], "2,4": ["dot"]}], ["Pulls a piece: he steps back and it takes his square.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "3,2": ["dot"]}], ["Shoves the piece beside him 1 square, any direction.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Sacrifice: with an edge or the Spyre right behind him, he goes down and takes an enemy with him.", {"0,0": ["", "", "", "gap"], "0,1": ["", "", "", "gap"], "0,2": ["", "", "", "gap"], "0,3": ["", "", "", "gap"], "0,4": ["", "", "", "gap"], "1,2": ["", "gargoyle", "w"], "2,2": ["ring pull", "queen", "b"]}]]], ["wraith", [["Leaps in an L, over anything: 2 squares one way, 1 the other.", {"2,2": ["", "wraith", "w"], "0,1": ["dot"], "0,3": ["dot"], "1,0": ["dot"], "1,4": ["dot"], "3,0": ["dot"], "3,4": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Enemies straight beside it (not diagonal) turn to stone: they can't move or act until it leaves. Wraiths, Walls and the Empress can't be petrified.", {"2,2": ["", "wraith", "w"], "1,2": ["stone", "brute", "b"], "2,3": ["stone", "archer", "b"], "1,1": ["", "infantry", "b"]}], ["Hit it with an arrow and it's pinned: a pinned Wraith can't petrify, so everything it held is free until the shooter's next move is done.", {"2,2": ["pinned", "wraith", "b"], "4,2": ["", "archer", "w"], "1,2": ["", "brute", "w"]}], ["It never pushes, pulls or shoots, and can be pushed, pulled and shot like anything.", {"2,2": ["ring", "wraith", "w"], "1,1": ["", "infantry", "b"]}]]], ["infantry", [["Moves 1 or 2 squares in a straight line, any direction. A 2-square move needs the square between to be empty.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "infantry", "w"]}], ["Charging 2 squares into a piece shoves it 1 square on, and he takes its square.", {"3,2": ["", "infantry", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Moving 1 square into a piece shoves it 1 square on, any direction. Never an enemy Wall.", {"2,2": ["", "infantry", "w"], "1,3": ["ring", "infantry", "b"], "2,1": ["ring", "archer", "w"]}]]], ["brute", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "brute", "w"]}], ["Shoves the piece beside him, or a row of 2, 1 square on. Any direction, friend or enemy.", {"3,2": ["", "brute", "w"], "2,2": ["ring", "infantry", "b"], "1,2": ["", "archer", "b"], "0,2": ["dot"]}], ["Your own Wall can be in that row. An enemy Wall stops him.", {"3,2": ["", "brute", "w"], "2,2": ["ring", "wall", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"]}]]]];
   function guideMini(m) {
     var cells = "";
     for (var r = 0; r < 5; r++) {
@@ -4158,7 +4229,7 @@ if (typeof document !== "undefined") {
     infantry: "Spear knight. Moves 1 or 2 squares in a line and charges into enemies.",
     brute: "The muscle. Shoves a piece, or a row of two, one square.",
     archer: "Shoots down a line. The target is knocked back and pinned. Templars block arrows.",
-    mage: "Steps 1 square and shoves. Foresight: once, he gives himself up to reverse your opponent's last move, even bringing back a fallen piece. They must play something else.",
+    mage: "Steps 1 square and shoves. Raise the dead: he gives his life to bring back one of your fallen pieces onto his square.",
     gargoyle: "Jumps over pieces, pulls enemies close, and can take one down with him.",
     wraith: "Leaps in an L. Enemies right beside it turn to stone, and their tile turns grey.",
     wall: "A moving shield. Stops arrows, and enemies can never move it."
@@ -4427,6 +4498,7 @@ if (typeof document !== "undefined") {
     if (k === "move" || k === "swap") { contact(S, t, 1, 0.55, 0); }
     else if (k === "shoot") { bowstring(S, t); contact(S, t + 0.09, 0.9, 0.45, 0); }
     else if (k === "pull" || k === "sacrifice") { chain(S, t); }
+    else if (k === "raise") { /* the beam has its own sound (recallFx) */ }
     else if (k === "cleanse") { chimeNote(S, t, 880, 0.9); chimeNote(S, t + 0.08, 1318.5, 0.7); chimeNote(S, t + 0.16, 1760, 0.5); }
     else { contact(S, t, 0.85, 0.6, 0); scrape(S, t + 0.05, 0.18, 0.7); }
     if (fallen) { fall(S, t + 0.18); }
@@ -4627,6 +4699,28 @@ if (typeof document !== "undefined") {
       g.gain.exponentialRampToValueAtTime(0.0001, hit + 0.9);
       o.connect(g); g.connect(bus); o.start(hit); o.stop(hit + 1);
     });
+  }
+  /* Raise the dead: a low dark swell and a minor shimmer while he dissolves,
+     then a deep rumble as the piece breaks out of the ground. */
+  function darkRaise(S, t) {
+    var ctx = S.ctx;
+    [55, 82.4, 77.8].forEach(function (f, i) {
+      var o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.02, t + 1.6);
+      lp.type = "lowpass"; lp.frequency.setValueAtTime(200, t); lp.frequency.exponentialRampToValueAtTime(900, t + 1.0); lp.frequency.exponentialRampToValueAtTime(250, t + 2.0);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(i ? 0.05 : 0.08, t + 0.9); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.1);
+      o.connect(lp); lp.connect(g); send(S, g, 0.8, 0.5, 0.4); o.start(t); o.stop(t + 2.2);
+    });
+    /* the dissolve: a dry, crackling hiss drifting up */
+    hiss(S, t + 0.15, 0.9, "bandpass", 1200, 5200, 2.2, 0.14, 0.4);
+    [622.3, 739.99, 932.33].forEach(function (f, i) { tone(S, t + 0.2 + i * 0.12, "sine", f, f * 0.98, 1.0, 0.035, 0.6, 0.6); });
+    /* breaking out of the ground */
+    var rt = t + 1.0;
+    tone(S, rt, "sine", 70, 32, 1.1, 0.5, 1, 0.3, 0.5);
+    var n = noiseSrc(S, rt, 0.9), lp2 = ctx.createBiquadFilter(); lp2.type = "lowpass"; lp2.frequency.value = 300;
+    var ng = env(S, rt, 0.35, 0.04, 0.8); n.connect(lp2); lp2.connect(ng); send(S, ng, 0.8, 0.3, 0.4);
+    contact(S, rt + 0.45, 0.6, 0.6, 0.2);
+    chimeNote(S, rt + 0.6, 1244.5, 0.5); chimeNote(S, rt + 0.68, 1661.2, 0.35);
   }
   /* Recall, part 1 (with the beam): a shimmering hum that rises as both are pulled up. */
   function recallBeamUp(S, t) {
@@ -4880,7 +4974,9 @@ if (typeof document !== "undefined") {
      collapse. A game-winning move is final. The reversed move can't be
      played again from that position (FORESIGHT_BAN). */
   var foresightBusy = false, foresightBtn = null;
+  var FORESIGHT_ON = false; /* retired: the Mage raises the dead now */
   function foresightOk(r, c) {
+    if (!FORESIGHT_ON) { return false; }
     if (online || gameOver || setupMode || puzzleMode || viewIndex !== null || foresightBusy) { return false; }
     var m = board[r] && board[r][c];
     if (!m || m.type !== "mage" || m.color !== turn || m.pinned || haunted(board, r, c, m.color)) { return false; }
@@ -4989,6 +5085,35 @@ if (typeof document !== "undefined") {
       if (foresightOk(r, c)) { useForesight(r, c); return true; }
     } }
     return false;
+  }
+  /* Raise: an arrow button above your selected Mage when one of your pieces
+     has fallen. It opens a row of simple icons, one per kind of fallen piece. */
+  var raiseBtn = null;
+  function raiseMoves() {
+    if (!selected) { return []; }
+    return selectedMoves.filter(function (m) { return m.kind === "raise"; });
+  }
+  function renderRaiseBtn() {
+    var ms = raiseMoves();
+    var show = ms.length && !pendingChoice && !gameOver && viewIndex === null && !botTurnNow() && !remoteTurnNow();
+    if (!show) { if (raiseBtn) { raiseBtn.hidden = true; } return; }
+    if (!raiseBtn) {
+      raiseBtn = document.createElement("button"); raiseBtn.type = "button"; raiseBtn.id = "raiseBtn";
+      raiseBtn.setAttribute("aria-label", "Raise the dead: bring back a fallen piece");
+      raiseBtn.innerHTML = ACT_ICON.raise;
+      raiseBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var rm = raiseMoves(); if (!rm.length) { return; }
+        pendingChoice = { r: selected.r, c: selected.c, opts: rm.map(function (m) { return { label: "raise " + NAME[m.raise], move: m }; }) };
+        render(colorName(turn) + " to move", "Raise the dead: pick a piece. The Mage gives his life for it. Tap elsewhere to cancel.");
+      });
+      boardEl.appendChild(raiseBtn);
+    }
+    var Ssq = boardEl.clientWidth / 9, r = selected.r, c = selected.c;
+    /* the Mage's top-right corner (as seen on screen), so it covers no neighbor */
+    var fl = boardEl.classList.contains("flipped");
+    raiseBtn.style.left = ((c + (fl ? 0.1 : 0.9)) * Ssq) + "px"; raiseBtn.style.top = ((r + (fl ? 0.9 : 0.1)) * Ssq) + "px";
+    raiseBtn.hidden = false;
   }
   /* The eye button above a selected Mage when Foresight is available. */
   function renderForesightBtn() {
