@@ -833,7 +833,7 @@ if (typeof document !== "undefined") {
     /* Same size and same weight whoever it happens to. Only the sound for
        cornering THEIR Empress differs: a strike, not your own dread. */
     /* Moments with a voice line play just the voice. */
-    if (!VO_SRC[voKey]) stinger(kind === "spyre" || kind === "fed" ? "spyre" : kind === "recall" || kind === "balance" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
+    if (!VO_SRC[voKey]) stinger(title === "Cast the Empress into the Spyre!" ? "smash" : kind === "spyre" || kind === "fed" ? "spyre" : kind === "recall" || kind === "balance" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
     if (false) { /* big moments no longer shake the board */
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
@@ -4581,6 +4581,16 @@ if (typeof document !== "undefined") {
     g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(f); f.connect(g); send(S, g, 1, 0.55, 0.35); o.start(t); o.stop(t + dur + 0.05);
   }
+  /* The collapse callout: no chord, just a huge stone smash (the soundtrack carries the mood). */
+  function smashHit(S, t) {
+    hiss(S, t, 0.09, "highpass", 2200, 1200, 0.6, 0.9, 0.3, 0.3);          /* the crack */
+    hiss(S, t + 0.01, 0.35, "bandpass", 1800, 300, 0.9, 0.55, 0.4, 0.4);  /* shattering */
+    tone(S, t, "sine", 90, 32, 0.9, 0.95, 1, 0.3, 0.6);                    /* the boom */
+    hiss(S, t, 0.6, "lowpass", 400, 80, 0.7, 0.6, 0.3, 0.5);
+    for (var i = 0; i < 12; i++) {                                         /* debris */
+      contact(S, t + 0.08 + Math.random() * 0.9, 0.5 + Math.random() * 0.9, 0.2 + Math.random() * 0.35, 0.6);
+    }
+  }
   function warHorn(S, t) {
     /* drums: dum . dum-DUM */
     [[0, 0.7], [0.32, 0.55], [0.5, 1]].forEach(function (d) {
@@ -4791,6 +4801,7 @@ if (typeof document !== "undefined") {
     if (kind === "cornered") { cornerDread(S, t); } else if (kind === "hitSmall") { smallHit(S, t); }
     else if (kind === "level") { ascendHit(S, t); }
     else if (kind === "spyre") { warHorn(S, t); }
+    else if (kind === "smash") { smashHit(S, t); }
     else if (kind === "recall") { angelLight(S, t); }
     else { doomHit(S, t); }
   }

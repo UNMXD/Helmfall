@@ -458,3 +458,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Intro "Tap to begin": Space or Enter also starts it (and skips the intro) on a computer.
 
 - index.html now loads css/js with ?v=<stamp> so browsers pick up new versions (GitHub Pages caches ~10 min). Bump the stamp on each release.
+
+- Collapse callout ("Cast the Empress into the Spyre!") now plays smashHit (stone smash) instead of the warHorn synth chord. Bump ?v= stamp each release.
