@@ -4986,7 +4986,8 @@ if (typeof document !== "undefined") {
       files: { g1: "gameplay2-1", g5: "gameplay2-5", g8: "gameplay2-8", g15: "gameplay2-15", g18: "gameplay2-18",
         g20a: "gameplay2-20-1", g20b: "gameplay2-20-2", g27: "gameplay2-27", g30: "gameplay2-30" },
       gain: { g1: 0.7, g5: 0.7, g8: 0.7, g15: 0.7, g18: 0.7, g20a: 0.7, g20b: 0.7, g27: 0.7, g30: 0.7 },
-      enter: { g1: [0, 32], g5: [5, 64], g8: [8, 16], g15: [15, 16], g18: [18, 16], g20a: [20, 16], g20b: [20, 32], g27: [27, 32], g30: [30, 32] } }
+      /* 1 and 8 are percussive and 5 overlaps freely: they come in on the next bar. */
+      enter: { g1: [0, 32], g5: [5, 1], g8: [8, 1], g15: [15, 16], g18: [18, 16], g20a: [20, 16], g20b: [20, 32], g27: [27, 32], g30: [30, 32] } }
   };
   var musicTrack = "strings";
   try { if (TRACKS[localStorage.getItem("spyre_track")]) { musicTrack = localStorage.getItem("spyre_track"); } } catch (e) {}
