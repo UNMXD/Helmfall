@@ -448,3 +448,5 @@ The single-file game is now split. Edit these files directly in this repo (the o
 - `tools/art` art helper scripts; `brains/` bot brains.
 Workflow: local server `python3 -m http.server 8766 --directory /home/claude/helmfall`; `python3 /home/claude/m/terr.py` checks page errors; `sh /home/claude/m/mkeng.sh` rebuilds eng_mage.js for node tests (puzzles: train6/pzm.js).
 Artifact: publish_files with every game file (index.html, css, js, assets) in mode "replace".
+
+- Gameplay music: 6 guitar loops (assets/music/layers, 25.6 s each, synced on one clock). 1 from start, 2 at random move 2-6, 3 at move 10, war at move 20/collapse: 3 finishes its loop then 4+4b+5 take over. Fades out on game over, off on title/setup. Menu has Music: on/off (spyre_music).

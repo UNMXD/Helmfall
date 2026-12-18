@@ -4629,6 +4629,94 @@ if (typeof document !== "undefined") {
     if (!voRaw[kind]) { return; }
     voRaw[kind].then(function (ab) { if (!ab) { return; } S.ctx.decodeAudioData(ab.slice(0), function (buf) { voBuf[kind] = buf; play(buf); }, function () {}); });
   }
+  /* ---- Gameplay music: Bobby's guitar loops, layered as the game builds ----
+     Six loops, all exactly 25.6 s, all started on the same clock so they stay
+     locked together; each layer is just faded in or out.
+       1      from the start
+       2      joins at a random point early on (between moves 2 and 6)
+       3      joins at move 10
+       war    from move 20 (the collapse): layer 3 plays out its loop, then at
+              the loop line 3 drops and 4 + 4b (double-tracked) + 5 come in. */
+  var MUSIC_LOOP = 25.6, MUSIC_BAR = 3.2;
+  var MUSIC_FILES = { g1: "gameplay-1", g2: "gameplay-2", g3: "gameplay-3", g4: "gameplay-4", g4b: "gameplay-4b", g5: "gameplay-5" };
+  var MUSIC_GAIN = { g1: 1.0, g2: 1.0, g3: 0.75, g4: 0.62, g4b: 0.62, g5: 0.9 };
+  var musicOn = true;
+  try { musicOn = localStorage.getItem("spyre_music") !== "off"; } catch (e) {}
+  var mus = { raw: null, buf: {}, ready: false, loading: false, playing: false, t0: 0, src: {}, g: {}, master: null,
+    l2At: 6, war: false, warAt: null, lastPly: 0 };
+  function musicLoad(S) {
+    if (mus.ready || mus.loading) { return; }
+    mus.loading = true;
+    var keys = Object.keys(MUSIC_FILES), left = keys.length;
+    keys.forEach(function (k) {
+      fetch("assets/music/layers/" + MUSIC_FILES[k] + ".mp3").then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+        S.ctx.decodeAudioData(ab, function (b) { mus.buf[k] = b; if (--left === 0) { mus.ready = true; mus.loading = false; } },
+          function () { mus.loading = false; });
+      }).catch(function () { mus.loading = false; });
+    });
+  }
+  /* mp3 adds a little silence at the front unless the decoder trims it. */
+  function musicOffset(b) { return b.duration > MUSIC_LOOP + 0.02 ? 1105 / 44100 : 0; }
+  function musicStart(S) {
+    var ctx = S.ctx;
+    mus.master = ctx.createGain(); mus.master.gain.value = 0.0001; mus.master.connect(S.out);
+    mus.t0 = ctx.currentTime + 0.15;
+    Object.keys(MUSIC_FILES).forEach(function (k) {
+      var b = mus.buf[k], off = musicOffset(b);
+      var src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
+      src.loopStart = off; src.loopEnd = off + MUSIC_LOOP;
+      var g = ctx.createGain(); g.gain.value = 0;
+      src.connect(g); g.connect(mus.master); src.start(mus.t0, off);
+      mus.src[k] = src; mus.g[k] = g;
+    });
+    mus.master.gain.setValueAtTime(0.0001, mus.t0);
+    mus.master.gain.exponentialRampToValueAtTime(0.32, mus.t0 + 2.5);
+    mus.playing = true; mus.war = false; mus.warAt = null;
+    mus.l2At = 4 + Math.floor(Math.random() * 9); /* 2 to 6 full moves in */
+  }
+  function musicStop(S, fade) {
+    if (!mus.playing) { return; }
+    var t = S.ctx.currentTime, m = mus.master, srcs = mus.src;
+    m.gain.cancelScheduledValues(t); m.gain.setValueAtTime(Math.max(0.0001, m.gain.value), t);
+    m.gain.exponentialRampToValueAtTime(0.0001, t + fade);
+    Object.keys(srcs).forEach(function (k) { try { srcs[k].stop(t + fade + 0.1); } catch (e) {} });
+    mus.playing = false; mus.src = {}; mus.g = {};
+  }
+  function musicNext(S, step) { /* next bar or loop line on the music clock */
+    var t = S.ctx.currentTime + 0.05, n = Math.ceil((t - mus.t0) / step);
+    return mus.t0 + Math.max(0, n) * step;
+  }
+  function musicSet(k, on, at, ramp) {
+    var g = mus.g[k]; if (!g) { return; }
+    var want = on ? MUSIC_GAIN[k] : 0;
+    if (g._want === want) { return; }
+    g._want = want;
+    g.gain.cancelScheduledValues(at); g.gain.setValueAtTime(g.gain.value, at);
+    g.gain.linearRampToValueAtTime(want, at + ramp);
+  }
+  function musicTick() {
+    var want = soundOn && musicOn && !onTitle() && !setupMode && !gameOver;
+    var S = (want || mus.playing) ? sfxCtx() : null;
+    if (!S) { return; }
+    if (!want) { musicStop(S, gameOver ? 2.5 : 0.8); return; }
+    if (!mus.ready) { musicLoad(S); return; }
+    if (ply < mus.lastPly - 2 || (ply === 0 && mus.lastPly > 0)) { musicStop(S, 0.6); } /* new game */
+    mus.lastPly = ply;
+    if (!mus.playing) { musicStart(S); }
+    var bar = musicNext(S, MUSIC_BAR);
+    var moveNo = Math.floor(ply / 2);
+    var warNow = !puzzleMode && (ply >= 40 || RING > 0 || PYRE_LIT);
+    if (warNow && !mus.war && mus.warAt === null) { mus.warAt = musicNext(S, MUSIC_LOOP); }
+    if (!warNow) { mus.warAt = null; mus.war = false; }
+    if (mus.warAt !== null && S.ctx.currentTime >= mus.warAt - 0.3) { mus.war = true; }
+    var w = mus.warAt !== null;
+    musicSet("g1", true, bar, 0.5);
+    musicSet("g2", !puzzleMode && moveNo >= mus.l2At, bar, 3);
+    /* layer 3 holds until the loop line, then hands over to 4, 4b and 5 */
+    musicSet("g3", !puzzleMode && moveNo >= 10 && !(w && mus.war), w ? mus.warAt : bar, w ? 0.08 : 1.5);
+    ["g4", "g4b", "g5"].forEach(function (k) { musicSet(k, w, w ? mus.warAt : bar, 0.08); });
+  }
+  setInterval(musicTick, 250);
   /* ---- Spyre lightning ----
      Once the Spyre is open, jagged violet-white bolts slam down into it:
      on big moments (Banished, Into the Spyre, an Empress falling) and now
@@ -4704,6 +4792,12 @@ if (typeof document !== "undefined") {
     else if (which === "warn") { warnSound(S, t + 0.3, level || 0.5); }
     else if (which === "burn") { burnSound(S, t); }
   }
+  document.getElementById("music").textContent = musicOn ? "Music: on" : "Music: off";
+  document.getElementById("music").addEventListener("click", function () {
+    musicOn = !musicOn;
+    this.textContent = musicOn ? "Music: on" : "Music: off";
+    try { localStorage.setItem("spyre_music", musicOn ? "on" : "off"); } catch (e) {}
+  });
   document.getElementById("sound").textContent = soundOn ? "Sound: on" : "Sound: off";
   document.getElementById("sound").addEventListener("click", function () {
     soundOn = !soundOn;
