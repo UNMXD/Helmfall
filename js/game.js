@@ -852,6 +852,7 @@ if (typeof document !== "undefined") {
   function showCallout(kind, title, sub, small) {
     var el = document.getElementById("callout");
     if (!el || viewIndex !== null) { return; }
+    if (!CO_GRAD[kind]) { kind = "recall"; } /* unknown styles borrow a known one */
     var g = CO_GRAD[kind];
     el.innerHTML = '<div class="co-in" style="--c:' + CO_COLOR[kind] + ";--glow:" + g[1] + "80;--g:linear-gradient(180deg," +
       g[0] + " 8%," + g[1] + " 52%," + g[2] + ' 96%)"><div class="co-t"></div><div class="co-s"></div></div>';
@@ -4866,7 +4867,7 @@ if (typeof document !== "undefined") {
     var mage = board[r][c], me = turn, undone = lastMove, top = undoStack[undoStack.length - 1];
     var REWIND = 1.5;
     selected = null; selectedMoves = []; pendingChoice = null;
-    callout("foresight", "Foresight!", "The Mage turns back time.");
+    try { callout("foresight", "Foresight!", "The Mage turns back time."); } catch (e) {} /* a banner must never stop the rewind */
     if (soundOn) { var S = sfxCtx(); if (S) { musicRewind(S, REWIND); } } /* no sound effect: just the soundtrack running backwards */
     /* he evaporates: rises, glows and scatters into motes */
     var Ssq = boardEl.clientWidth / 9, fl = boardEl.classList.contains("flipped");

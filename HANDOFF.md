@@ -478,3 +478,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Foresight: sound effects removed (no rewindSound, no callout stinger); only the reversed soundtrack plays.
 
 - Foresight not available on either side's first turn (ply < 2).
+
+- Fix: Foresight froze the game (callout kind "foresight" had no CO_GRAD colors -> crash mid-rewind). Unknown callout kinds now borrow the recall style, and the Foresight callout is wrapped so it can never stop the rewind. Tested vs bot: rewind, bot replies, play continues.
