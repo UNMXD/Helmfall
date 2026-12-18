@@ -504,3 +504,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Soundtrack trimmed to strings 1-3: 1 start, 2 at move 10, 3 at move 20. Layers 4-6 removed.
 
 - Music start: layer 1 at full level from the first beat (no 2.5 s master fade), so the first chord is not cut off.
+
+- Mage is immune to petrify (haunted() and stoneable() skip mage). How to play + description + Wraith text updated.

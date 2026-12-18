@@ -123,7 +123,7 @@ function linkedMage(board, r, c) {
 function warded(board, r, c) { return !!linkedMage(board, r, c); }
 function haunted(board, r, c, color, depth) {
   var p0 = board[r][c];
-  if (p0 && (p0.type === "wraith" || p0.type === "wall" || p0.type === "queen")) { return false; } /* Wraiths, Walls and the Empress (who never moves anyway) are never petrified */
+  if (p0 && (p0.type === "wraith" || p0.type === "wall" || p0.type === "queen" || p0.type === "mage")) { return false; } /* the Mage is immune too */ /* Wraiths, Walls and the Empress (who never moves anyway) are never petrified */
   var enemyWraith = false;
   for (var hi = 0; hi < 4; hi++) {
     var hr = r + [1, -1, 0, 0][hi], hc = c + [0, 0, 1, -1][hi];
@@ -825,10 +825,10 @@ function simFeatures(board) {
      stone with one leap, 30 Templar Recalls still unused, 31 Empress pinned,
      32 Empress next to the lit Spyre, 33 other pieces next to the lit Spyre. */
   var KN = [[2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]], ORTH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  function stoneable(q) { return q && q.type !== "wraith" && q.type !== "wall" && q.type !== "queen"; }
+  function stoneable(q) { return q && q.type !== "wraith" && q.type !== "wall" && q.type !== "queen" && q.type !== "mage"; }
   pieces.forEach(function (pc) {
     var sg = pc.color === "b" ? 1 : -1, pp = board[pc.r][pc.c];
-    if (pc.type !== "wraith" && pc.type !== "wall" && haunted(board, pc.r, pc.c, pc.color)) { f[28] += sg; }
+    if (pc.type !== "wraith" && pc.type !== "wall" && pc.type !== "mage" && haunted(board, pc.r, pc.c, pc.color)) { f[28] += sg; }
     if (pc.type === "highguard" && !pp.recalled) { f[30] += sg; }
     if (PYRE_LIT && Math.max(Math.abs(pc.r - 4), Math.abs(pc.c - 4)) === 1) { f[33] += sg; }
     if (pc.type === "wraith" && !pp.pinned) {
