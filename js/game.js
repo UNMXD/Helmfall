@@ -4819,6 +4819,7 @@ if (typeof document !== "undefined") {
     if (!m || m.type !== "mage" || m.color !== turn || m.pinned || haunted(board, r, c, m.color)) { return false; }
     var top = undoStack[undoStack.length - 1];
     if (!top || top.turn === turn || !lastMove) { return false; } /* no enemy move to undo yet */
+    if (ply < 2) { return false; } /* never on either side's first turn: he'd vanish for nothing */
     if (top.ring !== RING) { return false; }                      /* the collapse can't be undone */
     return true;
   }

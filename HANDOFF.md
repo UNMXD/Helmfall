@@ -476,3 +476,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Voice line "Recall" (assets/voice/recall.mp3, same processing as the others) plays on the Recalled! callout. Foresight callout now has its own kind "foresight" so it does not say Recall.
 
 - Foresight: sound effects removed (no rewindSound, no callout stinger); only the reversed soundtrack plays.
+
+- Foresight not available on either side's first turn (ply < 2).
