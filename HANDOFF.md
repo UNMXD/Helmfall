@@ -423,3 +423,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Spyre look reverted to the original: blurred violet pillar glow (with screen blend) and the plain glowing pit; magma cracks and see-through breathing beam removed. Lightning strikes kept.
 
 - Mage can body-shove the piece beside him 1 square (friend or enemy), like the others. How to play updated.
+
+- Templar unbreakable shield removed: anyone can shove, pull, charge or drag him. He only blocks arrows now (like the Vanguard): no shot, no pin. Blocked-shot X also shows on Templars/Vanguards. Text/guide updated.
