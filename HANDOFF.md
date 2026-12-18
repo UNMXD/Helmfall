@@ -462,3 +462,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Collapse callout ("Cast the Empress into the Spyre!") now plays smashHit (stone smash) instead of the warHorn synth chord. Bump ?v= stamp each release.
 
 - Protection spell back to the 4 orthogonal squares (petrify only). Mage keeps shove + 4-square pull.
+
+- Mage pull: own pieces only (incl. petrified allies and the Empress), whole-board range, first piece in line, >=2 squares away. Puzzles Draw Them In/Rescue/Into the Fire replaced by Pull Back / Long Reach / Stone Shield (all save-goal, unique solutions). 120 bot games: W54 B51 D15, median ~65 moves (longer than before).

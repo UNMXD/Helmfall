@@ -303,11 +303,10 @@ function baseMoves(board, color) {
       if (p.type === "mage") {
         for (i = 0; i < ALL_DIRS.length; i++) {
           dr = ALL_DIRS[i][0]; dc = ALL_DIRS[i][1];
-          for (var k = 1; k <= 4 && inside(r + dr * k, c + dc * k); k++) { /* range: 4 squares */
+          for (var k = 1; inside(r + dr * k, c + dc * k); k++) { /* range: the whole board, first piece in the line */
             var mt = board[r + dr * k][c + dc * k];
             if (!mt) { continue; }
-            if (k >= 2 && mt.type !== "mage" && !shielded(mt) && !(mt.type === "wall" && mt.color !== color) &&
-                (mt.color === color || !haunted(board, r + dr * k, c + dc * k, mt.color))) { /* can pull a petrified ally free, never enemy stone */
+            if (k >= 2 && mt.type !== "mage" && mt.color === color) { /* he only pulls his own side back (petrified allies too) */
               var dR = r + dr * (k - 1), dC = c + dc * (k - 1), dFalls = drop(dR, dC);
               if (!(dFalls && mt.color === color)) {
                 moves.push({ fromR: r, fromC: c, toR: dR, toC: dC, kind: "draw", targetR: r + dr * k, targetC: c + dc * k,
