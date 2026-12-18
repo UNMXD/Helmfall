@@ -413,3 +413,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Balance (70-80 bot games each): old army median 69 moves, 8 capped draws; layout A median 55, 4 draws, W37/B29; layout B median 64, 12 draws. Removing the Mage: short side 48%; removing a Templar: 42%.
 
 - Mage pull range limited to 4 squares.
+
+- Archer can shove the piece beside him 1 square like other pieces (friend or enemy). Frees petrified allies by moving them off the Wraith line. How to play updated.
