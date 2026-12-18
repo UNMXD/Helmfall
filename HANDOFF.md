@@ -480,3 +480,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Foresight not available on either side's first turn (ply < 2).
 
 - Fix: Foresight froze the game (callout kind "foresight" had no CO_GRAD colors -> crash mid-rewind). Unknown callout kinds now borrow the recall style, and the Foresight callout is wrapped so it can never stop the rewind. Tested vs bot: rewind, bot replies, play continues.
+
+- Recall and Foresight sounds replaced with generic synth sounds. Recall: voice line dropped (recall.mp3 kept in assets but no longer loaded) and the blade-ring swapped for recallWarp (airy whoosh up + quick 4-note sparkle). Foresight: the reversed soundtrack (musicRewind, still in code, unused) swapped for timeWarp (reversed noise swell + falling wobbling tone, snaps into a 2-note shimmer), played as the Foresight callout stinger. Balance restored still uses angelLight (stinger "angel"). Stamp ?v=12181200.

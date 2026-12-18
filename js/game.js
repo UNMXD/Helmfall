@@ -881,7 +881,7 @@ if (typeof document !== "undefined") {
     /* Same size and same weight whoever it happens to. Only the sound for
        cornering THEIR Empress differs: a strike, not your own dread. */
     /* Moments with a voice line play just the voice. */
-    if (!VO_SRC[voKey] && kind !== "foresight") stinger(title === "Cast the Empress into the Spyre!" ? "smash" : kind === "spyre" || kind === "fed" ? "spyre" : kind === "recall" || kind === "balance" || kind === "foresight" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
+    if (!VO_SRC[voKey]) stinger(title === "Cast the Empress into the Spyre!" ? "smash" : kind === "spyre" || kind === "fed" ? "spyre" : kind === "recall" ? "recall" : kind === "foresight" ? "foresight" : kind === "balance" ? "angel" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
     if (false) { /* big moments no longer shake the board */
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
@@ -4595,6 +4595,30 @@ if (typeof document !== "undefined") {
       o.connect(g); g.connect(bus); o.start(hit); o.stop(hit + 1);
     });
   }
+  /* Recall: a generic teleport. Airy whoosh up, then a quick bright sparkle. */
+  function recallWarp(S, t) {
+    hiss(S, t, 0.32, "bandpass", 700, 6000, 1.2, 0.22, 0.4);
+    tone(S, t, "sine", 330, 1320, 0.3, 0.1, 0.8, 0.4);
+    [1568, 2093, 2637, 3136].forEach(function (f, i) { chimeNote(S, t + 0.26 + i * 0.045, f, 0.55 - i * 0.08); });
+  }
+  /* Foresight: a generic time warp. A reversed swell with a falling, wobbling
+     tone that snaps off into a soft shimmer. */
+  function timeWarp(S, t) {
+    var ctx = S.ctx, dur = 1.1;
+    var src = noiseSrc(S, t, dur), f = ctx.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1;
+    f.frequency.setValueAtTime(600, t); f.frequency.exponentialRampToValueAtTime(4500, t + dur);
+    var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + dur);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
+    src.connect(f); f.connect(g); send(S, g, 0.8, 0.5);
+    var o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), og = ctx.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(220, t + dur);
+    lfo.frequency.setValueAtTime(5, t); lfo.frequency.linearRampToValueAtTime(14, t + dur); lg.gain.value = 18;
+    lfo.connect(lg); lg.connect(o.frequency);
+    og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.09, t + 0.25); og.gain.setValueAtTime(0.09, t + dur - 0.05);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.04);
+    o.connect(og); send(S, og, 0.8, 0.5); o.start(t); lfo.start(t); o.stop(t + dur + 0.1); lfo.stop(t + dur + 0.1);
+    chimeNote(S, t + dur, 1760, 0.5); chimeNote(S, t + dur + 0.06, 2349.3, 0.35);
+  }
   function ascendHit(S, t) {
     hiss(S, t, 0.45, "highpass", 1500, 9000, 0.6, 0.12, 0.5, 0.6);
     var h = t + 0.42;
@@ -4709,7 +4733,7 @@ if (typeof document !== "undefined") {
   /* Announcer voice lines (Bobby's recordings: pitched down a touch,
      short dark reverb), played with the callout. */
   /* Voice lines live in assets/voice/. Each is fetched once at load so it plays on time. */
-  var VO_SRC = { pin: "assets/voice/pinned.mp3", stone: "assets/voice/petrified.mp3", sac: "assets/voice/sacrifice.mp3", fall: "assets/voice/banished.mp3", corner: "assets/voice/cornered.mp3", recall: "assets/voice/recall.mp3" };
+  var VO_SRC = { pin: "assets/voice/pinned.mp3", stone: "assets/voice/petrified.mp3", sac: "assets/voice/sacrifice.mp3", fall: "assets/voice/banished.mp3", corner: "assets/voice/cornered.mp3" };
   var voRaw = {}, voBuf = {};
   if (typeof fetch === "function") { Object.keys(VO_SRC).forEach(function (k) { voRaw[k] = fetch(VO_SRC[k]).then(function (r) { return r.arrayBuffer(); }).catch(function () { return null; }); }); }
   function voice(kind) {
@@ -4868,7 +4892,6 @@ if (typeof document !== "undefined") {
     var REWIND = 1.5;
     selected = null; selectedMoves = []; pendingChoice = null;
     try { callout("foresight", "Foresight!", "The Mage turns back time."); } catch (e) {} /* a banner must never stop the rewind */
-    if (soundOn) { var S = sfxCtx(); if (S) { musicRewind(S, REWIND); } } /* no sound effect: just the soundtrack running backwards */
     /* he evaporates: rises, glows and scatters into motes */
     var Ssq = boardEl.clientWidth / 9, fl = boardEl.classList.contains("flipped");
     var gx = (fl ? 8 - c : c) * Ssq, gy = (fl ? 8 - r : r) * Ssq;
@@ -5005,7 +5028,9 @@ if (typeof document !== "undefined") {
     else if (kind === "level") { ascendHit(S, t); }
     else if (kind === "spyre") { warHorn(S, t); }
     else if (kind === "smash") { smashHit(S, t); }
-    else if (kind === "recall") { angelLight(S, t); }
+    else if (kind === "recall") { recallWarp(S, t); }
+    else if (kind === "foresight") { timeWarp(S, t); }
+    else if (kind === "angel") { angelLight(S, t); }
     else { doomHit(S, t); }
   }
   function cueSound(which, level) {
