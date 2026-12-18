@@ -161,20 +161,18 @@
   #pillar.surge .pc, #pillar.surge .pg { animation: pillarSurge 1.4s ease-out; }
   @keyframes pillarSurge { 0% { filter: brightness(1); } 15% { filter: brightness(2.2) blur(2px); } 100% { filter: brightness(1); } }
   /* The Spyre's pillar of light. */
-  #pillar { position: fixed; z-index: 12; pointer-events: none; transform-origin: 50% 100%; will-change: transform; }
+  #pillar { position: fixed; z-index: 12; pointer-events: none; mix-blend-mode: screen; transform-origin: 50% 100%; }
   #pillar[hidden] { display: none; }
   #pillar i { position: absolute; bottom: 0; top: 0; display: block; }
-  #pillar .pg { left: -60%; right: -60%; background: linear-gradient(to top, rgba(180,80,255,0.55), rgba(150,60,245,0.3) 55%, rgba(120,40,220,0.06) 100%);
-    filter: blur(10px); will-change: opacity; animation: pillarBreath 2.6s ease-in-out infinite; }
-  #pillar .pc { left: 34%; right: 34%; background: linear-gradient(to top, rgba(255,250,255,0.9), rgba(235,200,255,0.6) 45%, rgba(200,140,255,0.32) 80%, rgba(170,90,255,0.08) 100%);
-    box-shadow: 0 0 12px 3px rgba(190,110,255,0.45); will-change: opacity, transform; animation: pillarCore 2.6s ease-in-out infinite; }
-  /* The Spyre breathes: the core swells and thins, and you can see the board through it. */
-  @keyframes pillarCore { 0%, 100% { opacity: 0.6; transform: scaleX(0.78); } 50% { opacity: 0.95; transform: scaleX(1.08); } }
+  #pillar .pg { left: -60%; right: -60%; background: linear-gradient(to top, rgba(180,80,255,0.8), rgba(150,60,245,0.45) 55%, rgba(120,40,220,0.1) 100%);
+    filter: blur(10px); animation: pillarBreath 2.4s ease-in-out infinite; }
+  #pillar .pc { left: 34%; right: 34%; background: linear-gradient(to top, rgba(255,250,255,1), rgba(235,200,255,0.85) 45%, rgba(200,140,255,0.5) 80%, rgba(170,90,255,0.15) 100%);
+    filter: blur(1.5px); box-shadow: 0 0 12px 3px rgba(190,110,255,0.6); }
   #pillar .ps { left: 18%; right: 18%; background: repeating-linear-gradient(to top, rgba(230,200,255,0) 0 18px, rgba(230,200,255,0.35) 22px, rgba(230,200,255,0) 30px);
     background-size: 100% 60px; animation: pillarFlow 0.9s linear infinite;
     -webkit-mask-image: linear-gradient(to top, #000, rgba(0,0,0,0.5) 50%, transparent); mask-image: linear-gradient(to top, #000, rgba(0,0,0,0.5) 50%, transparent); }
   @keyframes pillarFlow { to { background-position: 0 -60px; } }
-  @keyframes pillarBreath { 0%,100% { opacity: 0.5; } 50% { opacity: 0.85; } }
+  @keyframes pillarBreath { 0%,100% { opacity: 0.75; } 50% { opacity: 1; } }
   #pillar.rise { animation: pillarRise 0.7s cubic-bezier(.2,.9,.3,1) both; }
   @keyframes pillarRise { 0% { transform: scaleY(0) scaleX(2.2); opacity: 1; } 60% { transform: scaleY(1.02) scaleX(1.3); } 100% { transform: none; } }
   @media (prefers-reduced-motion: reduce) { #pillar i { animation: none !important; } }
@@ -3622,7 +3620,7 @@ if (typeof document !== "undefined") {
       ".sq.pyre .coord { color: #6f6d6a; }" +
       ".piece, .dot, .ring, .xmark { z-index: 2; }" +
       "#pyreFx, #pyreEm { position: absolute; left: 44.444%; top: 44.444%; width: 11.111%; height: 11.111%; z-index: 1; pointer-events: none; }" +
-      "#pyreEm { filter: hue-rotate(245deg) saturate(1.4) brightness(1.1); } #pyreFx .hole { opacity: 0; }" +
+      "#pyreFx, #pyreEm { filter: hue-rotate(245deg) saturate(1.4) brightness(1.1); }" +
       "#pyreEm { z-index: 5; } #board.flipped #pyreFx, #board.flipped #pyreEm { transform: rotate(180deg); }" +
       "#pyreFx .glow { position: absolute; inset: 22% 22% 16%; border-radius: 50%; background: radial-gradient(circle, rgba(255,160,50,0.55) 0, rgba(255,80,20,0) 70%); mix-blend-mode: screen; animation: lavaGlow 2.6s ease-in-out infinite; }" +
       "#pyreFx { overflow: hidden; } #pyreFx .hole { position: absolute; inset: 0; background: " + volcUri(VOLC[0]) + " center / 100% no-repeat; image-rendering: pixelated;" +
@@ -3727,7 +3725,7 @@ if (typeof document !== "undefined") {
     var pyreFx = document.getElementById("pyreFx");
     if (!pyreFx) {
       pyreFx = document.createElement("div"); pyreFx.id = "pyreFx"; pyreFx.setAttribute("aria-hidden", "true");
-      pyreFx.innerHTML = '<div class="glow"></div><div class="hole"></div><div class="magma"></div><div class="mglow"></div><div class="crack"></div>';
+      pyreFx.innerHTML = '<div class="glow"></div><div class="hole"></div>';
       /* Embers float above the pieces, in their own layer. */
       var eh = "";
       for (var ei = 0; ei < 14; ei++) {
