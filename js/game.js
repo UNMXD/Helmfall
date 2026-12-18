@@ -2389,8 +2389,9 @@ if (typeof document !== "undefined") {
     }
     choiceEl.innerHTML = pendingChoice.opts.map(function (o, i) {
       var inner;
-      if (o.select || (o.move && o.move.promote)) {
-        var ps = o.select || { color: turn, type: o.move.promote };
+      if (o.select || (o.move && (o.move.promote || o.move.kind === "raise"))) {
+        /* Raise the dead shows the real piece, same silhouette as on the board. */
+        var ps = o.select || { color: turn, type: o.move.kind === "raise" ? (o.move.raise === "spear" ? "infantry" : o.move.raise) : o.move.promote };
         inner = '<span class="piece ' + ps.color + " " + ps.type +
           '">' + pieceSvg(ps.type) + "</span>";
       } else {
