@@ -880,7 +880,7 @@ if (typeof document !== "undefined") {
     /* Same size and same weight whoever it happens to. Only the sound for
        cornering THEIR Empress differs: a strike, not your own dread. */
     /* Moments with a voice line play just the voice. */
-    if (!VO_SRC[voKey]) stinger(title === "Cast the Empress into the Spyre!" ? "smash" : kind === "spyre" || kind === "fed" ? "spyre" : kind === "recall" || kind === "balance" || kind === "foresight" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
+    if (!VO_SRC[voKey] && kind !== "foresight") stinger(title === "Cast the Empress into the Spyre!" ? "smash" : kind === "spyre" || kind === "fed" ? "spyre" : kind === "recall" || kind === "balance" || kind === "foresight" ? "recall" : kind === "tide" ? "level" : kind === "level" ? "level" : title === "Cornered!" ? (small ? "hit" : "cornered") : "hit");
     if (false) { /* big moments no longer shake the board */
       boardEl.classList.remove("quake"); void boardEl.offsetWidth; boardEl.classList.add("quake");
       setTimeout(function () { boardEl.classList.remove("quake"); }, 340);
@@ -4866,7 +4866,7 @@ if (typeof document !== "undefined") {
     var REWIND = 1.5;
     selected = null; selectedMoves = []; pendingChoice = null;
     callout("foresight", "Foresight!", "The Mage turns back time.");
-    if (soundOn) { var S = sfxCtx(); if (S) { musicRewind(S, REWIND); rewindSound(S, REWIND); } }
+    if (soundOn) { var S = sfxCtx(); if (S) { musicRewind(S, REWIND); } } /* no sound effect: just the soundtrack running backwards */
     /* he evaporates: rises, glows and scatters into motes */
     var Ssq = boardEl.clientWidth / 9, fl = boardEl.classList.contains("flipped");
     var gx = (fl ? 8 - c : c) * Ssq, gy = (fl ? 8 - r : r) * Ssq;

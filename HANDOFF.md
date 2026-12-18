@@ -474,3 +474,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Mage: Cleanse retired (generation disabled). New Foresight (UI-level, useForesight in game.js): on your turn, select your Mage (not pinned/petrified) right after an enemy move -> eye button (#foresightBtn). Mage evaporates (fsGhost + motes), music plays reversed with a tape speed-up (musicRewind), reverse-swell + boom + chimes, blue rewind wash (body.rewinding); after 1.5 s the last undo snapshot is restored minus that Mage; FORESIGHT_BAN (engine playableMoves) blocks the same move from that position until the next move. Not available on the first move, after a collapse move, online, in puzzles, or once the game is over. Bot uses it when your move knocks off one of its non-Vanguard pieces. Puzzle Break the Pin replaced by Spyre Strike (Mage shove into the Spyre).
 
 - Voice line "Recall" (assets/voice/recall.mp3, same processing as the others) plays on the Recalled! callout. Foresight callout now has its own kind "foresight" so it does not say Recall.
+
+- Foresight: sound effects removed (no rewindSound, no callout stinger); only the reversed soundtrack plays.
