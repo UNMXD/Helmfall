@@ -5031,7 +5031,7 @@ if (typeof document !== "undefined") {
     });
     mus.master.gain.setValueAtTime(0.0001, mus.t0 - 0.02);
     mus.master.gain.linearRampToValueAtTime(0.32, mus.t0 + 0.01); /* no long fade-in: it starts right on the first chord */
-    mus.playing = true; mus.war = false; mus.warAt = null;
+    mus.playing = true; mus.war = false; mus.warAt = null; mus.dr = null;
     mus.l2At = 4 + Math.floor(Math.random() * 9); /* 2 to 6 full moves in */
   }
   function musicStop(S, fade) {
@@ -5084,11 +5084,13 @@ if (typeof document !== "undefined") {
     var bar = musicNext(S, MUSIC_BAR);
     var moveNo = Math.floor(ply / 2);
     if (musicTrack === "orchestra") {
-      var EN = TRACKS.orchestra.enter;
+      var EN = TRACKS.orchestra.enter, LATE = ["g18", "g20a", "g20b", "g27", "g30"];
+      var lv = musicDrama(moveNo);
       Object.keys(EN).forEach(function (k) {
-        var on = k === "g1" || (!puzzleMode && moveNo >= EN[k][0]);
+        var li = LATE.indexOf(k);
+        var on = k === "g1" || (!puzzleMode && (li < 0 ? moveNo >= EN[k][0] : lv > li));
         var at = musicNext(S, EN[k][1] * MUSIC_BAR);
-        musicSet(k, on, Math.max(S.ctx.currentTime, at - 0.04), 0.05);
+        musicSet(k, on, Math.max(S.ctx.currentTime, at - 0.04), on ? 0.05 : 2);
       });
       return;
     }
@@ -5097,6 +5099,36 @@ if (typeof document !== "undefined") {
     musicSet("s1", true, bar, 0.5);
     musicSet("s2", !puzzleMode && moveNo >= 10, bar, 1.5);
     musicSet("s3", warNow, bar, 1.5);
+  }
+  /* Orchestra drama: from move 15 on, the last five parts (18, 20-1, 20-2,
+     27, 30) come in by how tense the game is, not by a fixed move. A slow
+     build by move number, plus a boost when momentum swings (a big jump in
+     the score, about a piece lost, or the lead changing hands), an Empress is cornered, or the
+     tower is collapsing. The level rises at once and falls back one part
+     per full move, so it breathes. Each part still waits for its own loop
+     line, so they always line up. Returns how many late parts to play. */
+  function musicDrama(moveNo) {
+    var D = mus.dr;
+    if (!D || ply < D.ply) { D = mus.dr = { ply: -1, ev: [], hot: 0, heat: 0, shown: 0, at: 0 }; }
+    if (puzzleMode || moveNo < 15) { D.shown = 0; D.ply = ply; return 0; }
+    if (ply !== D.ply) {
+      D.ply = ply;
+      var v = 0; try { v = simEvalFor(board, "w"); } catch (e) {}
+      D.ev.push(v);
+      var prev = D.ev.length > 2 ? D.ev[D.ev.length - 3] : v;
+      var swing = Math.abs(v - prev), flip = (v > 100 && prev < -100) || (v < -100 && prev > 100);
+      if (flip || swing > 250) { D.hot = ply + 6; D.heat = 2; }
+      else if (swing > 120 && D.heat < 2) { D.hot = ply + 4; D.heat = 1; }
+      if (ply >= D.hot) { D.heat = 0; }
+      var base = moveNo >= 33 ? 4 : moveNo >= 27 ? 3 : moveNo >= 23 ? 2 : moveNo >= 19 ? 1 : 0;
+      var bonus = D.heat;
+      if (isCornered(board, "w") || isCornered(board, "b")) { bonus += 1; }
+      if (RING > 0 || PYRE_LIT) { bonus += 1; }
+      var want = Math.min(5, base + bonus);
+      if (want > D.shown) { D.shown = want; D.at = ply; }
+      else if (want < D.shown && ply - D.at >= 2) { D.shown -= 1; D.at = ply; }
+    }
+    return D.shown;
   }
   setInterval(musicTick, 250);
   /* ---- "You have no chance…" ----
