@@ -97,18 +97,30 @@ setFormation(FORMATION_ID); /* the standard formation */
 /* Petrified: a piece straight beside (not diagonal) an enemy Wraith can't
    move or act. Wraiths can't be petrified, and a piece straight beside one
    of its own Wraiths used to be warded (cut to keep it simple). */
-/* The Mage's protection spell: allies on the 4 squares straight beside him
-   (not diagonal) can't be petrified. Off while he is pinned or petrified himself. */
-function warded(board, r, c, color, depth) {
-  for (var wi = 0; wi < 4; wi++) { /* the 4 squares straight beside him */
-    var wr = r + [1, -1, 0, 0][wi], wc = c + [0, 0, 1, -1][wi];
-    if (!inside(wr, wc)) { continue; }
-    var wq = board[wr][wc];
-    if (wq && wq.type === "mage" && wq.color === color && !wq.pinned &&
-        ((depth || 0) > 2 || !haunted(board, wr, wc, color, (depth || 0) + 1))) { return true; }
-  }
-  return false;
+/* Spell Break: the Mage links to ONE of his own pieces that is pinned or
+   petrified (the closest piece in any straight or diagonal line, any
+   distance). The pin is lifted, and while the link holds that piece can't
+   be petrified. The link (a line of light) holds until the piece or the
+   Mage moves, or something steps into the line between them. */
+var SPELL_TOKEN = 1;
+function spellLine(board, mr, mc, r, c) {
+  var dr = r - mr, dc = c - mc, n = Math.max(Math.abs(dr), Math.abs(dc));
+  if (!n || (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc))) { return false; }
+  var sr = dr / n, sc = dc / n;
+  for (var k = 1; k < n; k++) { if (board[mr + sr * k][mc + sc * k]) { return false; } }
+  return true;
 }
+function linkedMage(board, r, c) {
+  var q = board[r][c];
+  if (!q || !q.bless) { return null; }
+  for (var mr = 0; mr < 9; mr++) { for (var mc = 0; mc < 9; mc++) {
+    var m = board[mr][mc];
+    if (m && m.type === "mage" && m.color === q.color && m.link && m.link.r === r && m.link.c === c &&
+        m.link.token === q.bless && spellLine(board, mr, mc, r, c)) { return { r: mr, c: mc }; }
+  } }
+  return null;
+}
+function warded(board, r, c) { return !!linkedMage(board, r, c); }
 function haunted(board, r, c, color, depth) {
   var p0 = board[r][c];
   if (p0 && (p0.type === "wraith" || p0.type === "wall" || p0.type === "queen")) { return false; } /* Wraiths, Walls and the Empress (who never moves anyway) are never petrified */
@@ -317,6 +329,19 @@ function baseMoves(board, color) {
             break;
           }
         }
+        /* Spell Break: the closest piece in each line, if it's his own and pinned or petrified. */
+        for (i = 0; i < ALL_DIRS.length; i++) {
+          dr = ALL_DIRS[i][0]; dc = ALL_DIRS[i][1];
+          for (var sk = 1; inside(r + dr * sk, c + dc * sk); sk++) {
+            var st = board[r + dr * sk][c + dc * sk];
+            if (!st) { continue; }
+            if (st.color === color && (st.pinned || haunted(board, r + dr * sk, c + dc * sk, color)) &&
+                !(p.link && p.link.r === r + dr * sk && p.link.c === c + dc * sk && st.bless === p.link.token)) {
+              moves.push({ fromR: r, fromC: c, toR: r, toC: c, kind: "cleanse", targetR: r + dr * sk, targetC: c + dc * sk, dirR: dr, dirC: dc });
+            }
+            break;
+          }
+        }
       }
       /* Actions against adjacent pieces. */
       for (i = 0; i < ALL_DIRS.length; i++) {
@@ -481,6 +506,16 @@ function legalMoves(board, color) {
 function applyMove(board, move) {
   var color = board[move.fromR][move.fromC].color;
   var res = applyMoveRaw(board, move), nb = res.board;
+  /* Spell Break ends for a piece (or Mage) that moved: any piece standing on a
+     square it wasn't on before loses its blessing / link. */
+  for (var sr0 = 0; sr0 < 9; sr0++) {
+    for (var sc0 = 0; sc0 < 9; sc0++) {
+      var sq0 = nb[sr0][sc0];
+      if (!sq0 || (!sq0.bless && !sq0.link) || board[sr0][sc0] === sq0) { continue; }
+      if (move.kind === "cleanse" && ((sr0 === move.targetR && sc0 === move.targetC) || (sr0 === move.fromR && sc0 === move.fromC))) { continue; }
+      var cl = {}; for (var ck in sq0) { if (ck !== "bless" && ck !== "link") { cl[ck] = sq0[ck]; } } nb[sr0][sc0] = cl;
+    }
+  }
   for (var r = 0; r < 9; r++) {
     for (var c = 0; c < 9; c++) {
       var q = nb[r][c];
@@ -512,6 +547,15 @@ function applyMoveRaw(board, move) {
     next[move.fromR][move.fromC] = next[move.toR][move.toC];
     if (move.recall) { var rc = {}; for (var rk in mover) { rc[rk] = mover[rk]; } rc.recalled = true; mover = rc; }
     next[move.toR][move.toC] = mover;
+    return { board: next, fallen: null };
+  }
+  if (move.kind === "cleanse") {
+    var tok = SPELL_TOKEN++, tg = {}, mg = {};
+    var t0 = next[move.targetR][move.targetC];
+    for (var tk in t0) { if (tk !== "pinned") { tg[tk] = t0[tk]; } }
+    tg.bless = tok; next[move.targetR][move.targetC] = tg;
+    for (var mk in mover) { mg[mk] = mover[mk]; }
+    mg.link = { r: move.targetR, c: move.targetC, token: tok }; next[move.fromR][move.fromC] = mg;
     return { board: next, fallen: null };
   }
   if (move.kind === "draw") {
@@ -569,7 +613,7 @@ function boardKey(board, turn) {
   for (var r = 0; r < 9; r++) {
     for (var c = 0; c < 9; c++) {
       var p = board[r][c];
-      s += p ? (p.color === "w" ? CODE[p.type] : CODE[p.type].toUpperCase()) + (p.pinned ? "!" : "") : ".";
+      s += p ? (p.color === "w" ? CODE[p.type] : CODE[p.type].toUpperCase()) + (p.pinned ? "!" : "") + (p.bless ? "*" : "") : ".";
     }
   }
   return s;
@@ -912,7 +956,7 @@ var HELMFALL = { setExt: function (v) { SEARCH_EXT = !!v; }, haunted: haunted, s
   legalMoves: legalMoves, playableMoves: playableMoves, applyMove: applyMove,
   initialBoard: initialBoard, emptyBoard: emptyBoard, winnerOf: winnerOf,
   boardKey: boardKey, computerMove: computerMove, evaluate: evaluate,
-  simPickMove: simPickMove, simEval: simEval, isCorner: isCorner };
+  simPickMove: simPickMove, simEval: simEval, isCorner: isCorner, linkedMage: linkedMage };
 if (typeof window !== "undefined") { window.HELMFALL = HELMFALL; }
 
 /* ---- board UI ---- */

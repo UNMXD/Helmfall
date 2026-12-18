@@ -184,26 +184,22 @@ if (typeof document !== "undefined") {
      allies he's shielding from stone (the 4 squares straight beside him).
      Brighter, with more motes, when he's actively saving one from a Wraith. */
   var wardLayer = null, wardKey = "";
+  /* Would this piece be stone if not for a Spell Break link? (an enemy Wraith straight beside it) */
+  function haunted0(b, r, c) {
+    var q = b[r][c]; if (!q) { return false; }
+    for (var i = 0; i < 4; i++) {
+      var xr = r + [1, -1, 0, 0][i], xc = c + [0, 0, 1, -1][i], w = inside(xr, xc) && b[xr][xc];
+      if (w && w.type === "wraith" && w.color !== q.color && !w.pinned) { return true; }
+    }
+    return false;
+  }
   function renderWards() {
     if (!wardLayer) { return; }
     var links = [];
     if (board && !setupMode) {
       for (var r = 0; r < 9; r++) { for (var c = 0; c < 9; c++) {
-        var m = board[r][c];
-        if (!m || m.type !== "mage" || m.pinned || haunted(board, r, c, m.color)) { continue; }
-        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
-          var a = r + d[0], b = c + d[1];
-          if (!inside(a, b)) { return; }
-          var al = board[a][b];
-          if (!al || al.color !== m.color || al.type === "queen" || al.type === "wraith" || al.type === "wall") { return; }
-          var saving = false;
-          for (var q = 0; q < 4; q++) {
-            var xr = a + [1, -1, 0, 0][q], xc = b + [0, 0, 1, -1][q];
-            var xw = inside(xr, xc) && board[xr][xc];
-            if (xw && xw.type === "wraith" && xw.color !== m.color && !xw.pinned) { saving = true; }
-          }
-          links.push({ r0: r, c0: c, r1: a, c1: b, hot: saving });
-        });
+        var lm = board[r] && board[r][c] && linkedMage(board, r, c);
+        if (lm) { links.push({ r0: lm.r, c0: lm.c, r1: r, c1: c, hot: haunted0(board, r, c) }); }
       } }
     }
     var key = links.map(function (l) { return l.r0 + "" + l.c0 + l.r1 + l.c1 + (l.hot ? "h" : ""); }).join("|");
@@ -212,8 +208,11 @@ if (typeof document !== "undefined") {
     var S = 100 / 9, html = "";
     links.forEach(function (l, li) {
       var x0 = (l.c0 + 0.5) * S, y0 = (l.r0 + 0.5) * S, x1 = (l.c1 + 0.5) * S, y1 = (l.r1 + 0.5) * S;
-      var dx = x1 - x0, dy = y1 - y0, nx = -dy * 0.13, ny = dx * 0.13;
-      var sx = x0 + dx * 0.08, sy = y0 + dy * 0.08, ex = x1 - dx * 0.08, ey = y1 - dy * 0.08;
+      var dx = x1 - x0, dy = y1 - y0, len = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / len, uy = dy / len;
+      var bend = Math.min(len * 0.13, 1.6), nx = -uy * bend, ny = ux * bend;
+      /* The light starts at the jewel on top of his staff. */
+      var gem = boardEl.classList.contains("flipped") ? { x: (l.c0 + 0.28) * S, y: (l.r0 + 0.88) * S } : { x: (l.c0 + 0.72) * S, y: (l.r0 + 0.12) * S };
+      var sx = gem.x, sy = gem.y, ex = x1 - ux * S * 0.28, ey = y1 - uy * S * 0.28;
       [1, -1, 0.4].forEach(function (w, k) {
         var d = "M" + sx.toFixed(2) + " " + sy.toFixed(2) + " C" + (x0 + dx * 0.45 + nx * w).toFixed(2) + " " + (y0 + dy * 0.45 + ny * w).toFixed(2) + " " +
           (x0 + dx * 0.6 - nx * w).toFixed(2) + " " + (y0 + dy * 0.6 - ny * w).toFixed(2) + " " + ex.toFixed(2) + " " + ey.toFixed(2);
@@ -257,7 +256,7 @@ if (typeof document !== "undefined") {
   }
   function renderArcs() {
     if (!arcLayer) { return; }
-    var shots = (selectedMoves.length ? selectedMoves : peekMoves).filter(function (m) { return m.kind === "shoot" || m.kind === "draw"; });
+    var shots = (selectedMoves.length ? selectedMoves : peekMoves).filter(function (m) { return m.kind === "shoot" || m.kind === "draw" || m.kind === "cleanse"; });
     /* Blocked shots: the Archer's lines that end on a Wall or Templar, or
        hit a piece that can't be pushed (something right behind it, or
        another Archer). Shown faded with an X: the shot does nothing. */
@@ -287,6 +286,14 @@ if (typeof document !== "undefined") {
       var p0 = { x: (m.fromC + 0.5) * S, y: (m.fromR + 0.5) * S };
       var p2 = { x: (m.targetC + 0.5) * S, y: (m.targetR + 0.5) * S };
       var p1 = arcControl(p0, p2);
+      if (m.kind === "cleanse") {
+        /* Spell Break preview: a soft straight line of white light. */
+        var cs = boardEl.classList.contains("flipped") ? { x: (m.fromC + 0.28) * S, y: (m.fromR + 0.88) * S } : { x: (m.fromC + 0.72) * S, y: (m.fromR + 0.12) * S }; /* from his staff's jewel */
+        var ce = { x: (m.targetC + 0.5 - m.dirC * 0.3) * S, y: (m.targetR + 0.5 - m.dirR * 0.3) * S };
+        html += '<line x1="' + cs.x + '" y1="' + cs.y + '" x2="' + ce.x + '" y2="' + ce.y + '" stroke="rgba(200,228,255,0.45)" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<line x1="' + cs.x + '" y1="' + cs.y + '" x2="' + ce.x + '" y2="' + ce.y + '" stroke="#fff" stroke-width="0.5" stroke-dasharray="0.6 1.6" stroke-linecap="round"/>';
+        return;
+      }
       if (m.kind === "draw") {
         /* The Mage's pull force: a jagged lightning line from him to the
            piece, ending at the edge of its square. */
@@ -1534,6 +1541,7 @@ if (typeof document !== "undefined") {
       else if (m.kind === "push") { key = m.toR + "," + m.toC; marker = "ring"; }
       else if (m.kind === "pull") { key = m.targetR + "," + m.targetC; marker = "ring pull"; }
       else if (m.kind === "draw") { key = m.targetR + "," + m.targetC; marker = "ring draw"; }
+      else if (m.kind === "cleanse") { key = m.targetR + "," + m.targetC; marker = "ring cleanse"; }
       else if (m.kind === "swap") { key = m.toR + "," + m.toC; marker = m.recall ? "ring recallMark" : "ring swap"; }
       /* The sacrifice is a pull over the cliff: same dashed ring. */
       else if (m.kind === "sacrifice") { key = m.targetR + "," + m.targetC; marker = "ring pull"; }
@@ -2177,7 +2185,7 @@ if (typeof document !== "undefined") {
 
   /* Where a move lands, for matching a tapped square. */
   function moveSquare(m) {
-    if (m.kind === "pull" || m.kind === "sacrifice" || m.kind === "shoot" || m.kind === "draw") {
+    if (m.kind === "pull" || m.kind === "sacrifice" || m.kind === "shoot" || m.kind === "draw" || m.kind === "cleanse") {
       return m.targetR + "," + m.targetC;
     }
     return m.toR + "," + m.toC;
@@ -2257,7 +2265,7 @@ if (typeof document !== "undefined") {
         /* Icons, no words: what the move does at a glance. */
         var k = o.move.kind;
         var ic = k === "push" ? "shove" : k === "pull" || k === "draw" ? "pull" : k === "swap" ? (o.move.recall ? "recall" : "swap") :
-          k === "shoot" ? "shoot" : k === "sacrifice" ? "sacrifice" : o.move.jump ? "jump" : "move";
+          k === "shoot" ? "shoot" : k === "sacrifice" ? "sacrifice" : k === "cleanse" ? "cleanse" : o.move.jump ? "jump" : "move";
         /* Shove and pull point the way the piece will go. */
         var rot = "";
         if (ic === "shove" || ic === "pull") {
@@ -2287,6 +2295,7 @@ if (typeof document !== "undefined") {
       shoot: "<circle cx='12' cy='12' r='8.5'/><circle cx='12' cy='12' r='4'/><circle cx='12' cy='12' r='1' fill='currentColor'/>",
       sacrifice: "<path d='M12 3C7.3 3 4 6.2 4 10.4c0 2.5 1.1 4.3 3 5.4V19c0 .8.6 1.4 1.4 1.4h7.2c.8 0 1.4-.6 1.4-1.4v-3.2c1.9-1.1 3-2.9 3-5.4C20 6.2 16.7 3 12 3z' stroke-width='2'/><circle cx='8.9' cy='11' r='2' fill='currentColor' stroke='none'/><circle cx='15.1' cy='11' r='2' fill='currentColor' stroke='none'/><path d='M12 13.6l-1 2h2z' fill='currentColor' stroke-width='1'/><path d='M7.2 17.4h9.6' stroke-width='1.4'/><path d='M9.6 17.4v3M12 17.4v3M14.4 17.4v3' stroke-width='1.4'/>",
       jump: "<path d='M3.5 18C5 9 15 6 19 15'/><path d='M14.5 14.5 19.5 16l1-5'/><path d='M3 21h18' stroke-width='1.6' opacity='0.5'/>",
+      cleanse: "<path d='M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5M5.3 5.3l3.2 3.2M15.5 15.5l3.2 3.2M18.7 5.3l-3.2 3.2M8.5 15.5l-3.2 3.2' stroke-width='2'/><circle cx='12' cy='12' r='2.2' fill='currentColor' stroke='none'/>",
       recall: "<circle cx='12' cy='12' r='9.5' stroke-width='1.8' stroke-dasharray='3 3'/><path d='M7.5 15h9l.9-5.6-3.1 2.2L12 8l-2.3 3.6-3.1-2.2z' fill='currentColor' stroke-width='1.4'/>"
     };
     var out = {};
@@ -2501,6 +2510,8 @@ if (typeof document !== "undefined") {
         fx.falls.push({ r: m.targetR, c: m.targetC, p: b[m.targetR][m.targetC], dr: 2 * m.dirR, dc: 2 * m.dirC,
           delay: arrowTime(fx.arrow) - 20, burn: PYRE_LIT && f1r + m.dirR === 4 && f1c + m.dirC === 4 });
       } else { moveLine(m.line, m.dirR, m.dirC, arrowTime(fx.arrow) - 20); }
+    } else if (m.kind === "cleanse") {
+      fx.spell = { r: m.targetR, c: m.targetC };
     } else if (m.kind === "draw") {
       fx.zap = { r1: m.fromR, c1: m.fromC, r2: m.targetR, c2: m.targetC };
       if (m.falls) {
@@ -2879,6 +2890,15 @@ if (typeof document !== "undefined") {
       setTimeout(function () { g.remove(); }, 600 + f.delay);
     });
     if (fx.zap) { mageZap(fx.zap); }
+    if (fx.spell) {
+      /* Spell Break: a white burst on the freed piece and a small callout. */
+      var sb = document.createElement("div"); sb.className = "spellBurst";
+      var Ssp = boardEl.clientWidth / 9;
+      sb.style.left = (fx.spell.c * Ssp) + "px"; sb.style.top = (fx.spell.r * Ssp) + "px"; sb.style.width = sb.style.height = Ssp + "px";
+      if (boardEl.classList.contains("flipped")) { sb.style.left = ((8 - fx.spell.c) * Ssp) + "px"; sb.style.top = ((8 - fx.spell.r) * Ssp) + "px"; }
+      boardEl.appendChild(sb); setTimeout(function () { sb.remove(); }, 1100);
+      callout("recall", "Spell broken!", "", true);
+    }
     if (fx.arrow) {
       /* The arrow flies straight along the shot line. */
       var A = fx.arrow, dur = arrowTime(A);
@@ -4090,7 +4110,7 @@ if (typeof document !== "undefined") {
   /* Each diagram is a 5x5 corner of the board: the piece in White, a
      few example pieces, and the same markers the game shows. Keys are
      "row,col": [marker, piece type, piece color]. */
-  var GUIDE = [["queen", [["Never moves on her own.", {"2,2": ["", "queen", "w"]}], ["When the enemy could throw her off next turn, her square turns red: you're cornered. Save her with your other pieces.", {"2,2": ["", "queen", "w", "red"], "2,1": ["", "spear", "b"], "3,2": ["", "highguard", "w"]}], ["Your pieces can push, pull or swap her, but never off the edge.", {"2,2": ["ring swap", "queen", "w"], "3,2": ["", "highguard", "w"]}], ["An enemy arrow can pin her (she pulses red): then your side can't swap, Recall, shove or pull her on your next turn.", {"2,2": ["pinned", "queen", "w"], "4,2": ["", "archer", "b"]}]]], ["highguard", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "highguard", "w"]}], ["Swaps places only with his own Empress beside him.", {"2,2": ["", "highguard", "w"], "3,2": ["ring swap", "queen", "w"]}], ["His shield blocks arrows: he can't be shot or pinned. Anyone can still shove or pull him.", {"2,2": ["", "highguard", "w"], "3,2": ["", "queen", "w"], "0,2": ["", "archer", "b"]}], ["Recall: once per game, he trades places with his Empress from anywhere on the board. Not while pinned or petrified.", {"0,0": ["", "highguard", "w"], "4,4": ["ring swap", "queen", "w"]}], ["Shoves the piece beside him 1 square, any direction.", {"2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}]]], ["archer", [["Steps 1 square, any direction.", {"4,2": ["", "archer", "w"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Shoots straight or diagonal. The arrow hits the first piece in its way; your own pieces block it.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["", "gargoyle", "b"], "2,0": ["ring shoot", "brute", "b"]}], ["The enemy hit is knocked back 1 square and pinned (it pulses red): it can't move on its next turn.", {"4,2": ["", "archer", "w"], "0,2": ["pinned", "brute", "b"]}], ["If something is right behind it, it isn't knocked back, just pinned.", {"4,2": ["", "archer", "w"], "3,1": ["pinned", "brute", "b"], "2,0": ["", "brute", "b"]}], ["Templars block arrows: the shot stops at him and he isn't pinned.", {"4,2": ["", "archer", "w"], "2,2": ["", "highguard", "b"], "1,2": ["", "queen", "b"]}], ["Shoves the piece beside him 1 square, any direction, friend or enemy.", {"2,2": ["", "archer", "w"], "1,2": ["ring", "infantry", "w"], "0,2": ["dot"]}]]], ["mage", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "mage", "w"]}], ["Pulls one of his own pieces back one square toward him, from anywhere on the board in a straight line (at least a square away). He stays put.", {"4,2": ["", "mage", "w"], "0,2": ["ring draw", "infantry", "w"], "1,2": ["dot"]}], ["Use it to pull an ally, even your Empress, out of danger. He never pulls enemies.", {"4,1": ["", "mage", "w"], "1,1": ["ring draw", "queen", "w"], "2,1": ["dot"], "1,3": ["", "archer", "b"]}], ["He can pull your own stone pieces free. He can't pull another Mage.", {"4,2": ["", "mage", "w"], "1,2": ["ring draw", "highguard", "w"], "2,2": ["dot"]}], ["Protection spell: allies on the 4 squares straight beside him (inside the blue plus, not diagonal) can't be petrified. It stops while he is pinned or petrified himself.", {"2,2": ["", "mage", "w"], "2,3": ["", "infantry", "w"], "2,1": ["", "brute", "w"], "1,2": ["", "archer", "w"], "3,2": ["", "gargoyle", "w"]}], ["Shoves the piece beside him 1 square, any direction, friend or enemy.", {"2,2": ["", "mage", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}]]], ["gargoyle", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "gargoyle", "w"]}], ["Jumps over 1 piece, or over the Spyre, to the empty square behind it.", {"2,2": ["", "gargoyle", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"], "2,3": ["", "spear", "w"], "2,4": ["dot"]}], ["Pulls a piece: he steps back and it takes his square.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "3,2": ["dot"]}], ["Shoves the piece beside him 1 square, any direction.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Sacrifice: with an edge or the Spyre right behind him, he goes down and takes an enemy with him.", {"0,0": ["", "", "", "gap"], "0,1": ["", "", "", "gap"], "0,2": ["", "", "", "gap"], "0,3": ["", "", "", "gap"], "0,4": ["", "", "", "gap"], "1,2": ["", "gargoyle", "w"], "2,2": ["ring pull", "queen", "b"]}]]], ["wraith", [["Leaps in an L, over anything: 2 squares one way, 1 the other.", {"2,2": ["", "wraith", "w"], "0,1": ["dot"], "0,3": ["dot"], "1,0": ["dot"], "1,4": ["dot"], "3,0": ["dot"], "3,4": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Enemies straight beside it (not diagonal) turn to stone: they can't move or act until it leaves. Wraiths, Walls and the Empress can't be petrified.", {"2,2": ["", "wraith", "w"], "1,2": ["stone", "brute", "b"], "2,3": ["stone", "archer", "b"], "1,1": ["", "infantry", "b"]}], ["Hit it with an arrow and it's pinned: a pinned Wraith can't petrify, so everything it held is free until the shooter's next move is done.", {"2,2": ["pinned", "wraith", "b"], "4,2": ["", "archer", "w"], "1,2": ["", "brute", "w"]}], ["It never pushes, pulls or shoots, and can be pushed, pulled and shot like anything.", {"2,2": ["ring", "wraith", "w"], "1,1": ["", "infantry", "b"]}]]], ["infantry", [["Moves 1 or 2 squares in a straight line, any direction. A 2-square move needs the square between to be empty.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "infantry", "w"]}], ["Charging 2 squares into a piece shoves it 1 square on, and he takes its square.", {"3,2": ["", "infantry", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Moving 1 square into a piece shoves it 1 square on, any direction. Never an enemy Wall.", {"2,2": ["", "infantry", "w"], "1,3": ["ring", "infantry", "b"], "2,1": ["ring", "archer", "w"]}]]], ["brute", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "brute", "w"]}], ["Shoves the piece beside him, or a row of 2, 1 square on. Any direction, friend or enemy.", {"3,2": ["", "brute", "w"], "2,2": ["ring", "infantry", "b"], "1,2": ["", "archer", "b"], "0,2": ["dot"]}], ["Your own Wall can be in that row. An enemy Wall stops him.", {"3,2": ["", "brute", "w"], "2,2": ["ring", "wall", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"]}]]]];
+  var GUIDE = [["queen", [["Never moves on her own.", {"2,2": ["", "queen", "w"]}], ["When the enemy could throw her off next turn, her square turns red: you're cornered. Save her with your other pieces.", {"2,2": ["", "queen", "w", "red"], "2,1": ["", "spear", "b"], "3,2": ["", "highguard", "w"]}], ["Your pieces can push, pull or swap her, but never off the edge.", {"2,2": ["ring swap", "queen", "w"], "3,2": ["", "highguard", "w"]}], ["An enemy arrow can pin her (she pulses red): then your side can't swap, Recall, shove or pull her on your next turn.", {"2,2": ["pinned", "queen", "w"], "4,2": ["", "archer", "b"]}]]], ["highguard", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "highguard", "w"]}], ["Swaps places only with his own Empress beside him.", {"2,2": ["", "highguard", "w"], "3,2": ["ring swap", "queen", "w"]}], ["His shield blocks arrows: he can't be shot or pinned. Anyone can still shove or pull him.", {"2,2": ["", "highguard", "w"], "3,2": ["", "queen", "w"], "0,2": ["", "archer", "b"]}], ["Recall: once per game, he trades places with his Empress from anywhere on the board. Not while pinned or petrified.", {"0,0": ["", "highguard", "w"], "4,4": ["ring swap", "queen", "w"]}], ["Shoves the piece beside him 1 square, any direction.", {"2,2": ["", "highguard", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}]]], ["archer", [["Steps 1 square, any direction.", {"4,2": ["", "archer", "w"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Shoots straight or diagonal. The arrow hits the first piece in its way; your own pieces block it.", {"4,2": ["", "archer", "w"], "1,2": ["ring shoot", "spear", "b"], "0,2": ["", "gargoyle", "b"], "2,0": ["ring shoot", "brute", "b"]}], ["The enemy hit is knocked back 1 square and pinned (it pulses red): it can't move on its next turn.", {"4,2": ["", "archer", "w"], "0,2": ["pinned", "brute", "b"]}], ["If something is right behind it, it isn't knocked back, just pinned.", {"4,2": ["", "archer", "w"], "3,1": ["pinned", "brute", "b"], "2,0": ["", "brute", "b"]}], ["Templars block arrows: the shot stops at him and he isn't pinned.", {"4,2": ["", "archer", "w"], "2,2": ["", "highguard", "b"], "1,2": ["", "queen", "b"]}], ["Shoves the piece beside him 1 square, any direction, friend or enemy.", {"2,2": ["", "archer", "w"], "1,2": ["ring", "infantry", "w"], "0,2": ["dot"]}]]], ["mage", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "mage", "w"]}], ["Pulls one of his own pieces back one square toward him, from anywhere on the board in a straight line (at least a square away). He stays put.", {"4,2": ["", "mage", "w"], "0,2": ["ring draw", "infantry", "w"], "1,2": ["dot"]}], ["Use it to pull an ally, even your Empress, out of danger. He never pulls enemies.", {"4,1": ["", "mage", "w"], "1,1": ["ring draw", "queen", "w"], "2,1": ["dot"], "1,3": ["", "archer", "b"]}], ["He can pull your own stone pieces free. He can't pull another Mage.", {"4,2": ["", "mage", "w"], "1,2": ["ring draw", "highguard", "w"], "2,2": ["dot"]}], ["Spell Break: he links to ONE of his own pieces that is pinned or petrified: the closest piece in any straight or diagonal line, any distance. The pin lifts, and while the light line holds it can't be turned to stone.", {"4,2": ["", "mage", "w"], "1,2": ["ring cleanse", "brute", "w"], "1,3": ["", "wraith", "b"]}], ["The link breaks when that piece or the Mage moves, when something steps into the line, or when he links to someone else.", {"4,1": ["", "mage", "w"], "1,1": ["", "infantry", "w"], "2,1": ["", "archer", "b"]}], ["Shoves the piece beside him 1 square, any direction, friend or enemy.", {"2,2": ["", "mage", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}]]], ["gargoyle", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "gargoyle", "w"]}], ["Jumps over 1 piece, or over the Spyre, to the empty square behind it.", {"2,2": ["", "gargoyle", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"], "2,3": ["", "spear", "w"], "2,4": ["dot"]}], ["Pulls a piece: he steps back and it takes his square.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring pull", "spear", "b"], "3,2": ["dot"]}], ["Shoves the piece beside him 1 square, any direction.", {"2,2": ["", "gargoyle", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Sacrifice: with an edge or the Spyre right behind him, he goes down and takes an enemy with him.", {"0,0": ["", "", "", "gap"], "0,1": ["", "", "", "gap"], "0,2": ["", "", "", "gap"], "0,3": ["", "", "", "gap"], "0,4": ["", "", "", "gap"], "1,2": ["", "gargoyle", "w"], "2,2": ["ring pull", "queen", "b"]}]]], ["wraith", [["Leaps in an L, over anything: 2 squares one way, 1 the other.", {"2,2": ["", "wraith", "w"], "0,1": ["dot"], "0,3": ["dot"], "1,0": ["dot"], "1,4": ["dot"], "3,0": ["dot"], "3,4": ["dot"], "4,1": ["dot"], "4,3": ["dot"]}], ["Enemies straight beside it (not diagonal) turn to stone: they can't move or act until it leaves. Wraiths, Walls and the Empress can't be petrified.", {"2,2": ["", "wraith", "w"], "1,2": ["stone", "brute", "b"], "2,3": ["stone", "archer", "b"], "1,1": ["", "infantry", "b"]}], ["Hit it with an arrow and it's pinned: a pinned Wraith can't petrify, so everything it held is free until the shooter's next move is done.", {"2,2": ["pinned", "wraith", "b"], "4,2": ["", "archer", "w"], "1,2": ["", "brute", "w"]}], ["It never pushes, pulls or shoots, and can be pushed, pulled and shot like anything.", {"2,2": ["ring", "wraith", "w"], "1,1": ["", "infantry", "b"]}]]], ["infantry", [["Moves 1 or 2 squares in a straight line, any direction. A 2-square move needs the square between to be empty.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "infantry", "w"]}], ["Charging 2 squares into a piece shoves it 1 square on, and he takes its square.", {"3,2": ["", "infantry", "w"], "1,2": ["ring", "infantry", "b"], "0,2": ["dot"]}], ["Moving 1 square into a piece shoves it 1 square on, any direction. Never an enemy Wall.", {"2,2": ["", "infantry", "w"], "1,3": ["ring", "infantry", "b"], "2,1": ["ring", "archer", "w"]}]]], ["brute", [["Steps 1 square, any direction.", {"1,1": ["dot"], "1,2": ["dot"], "1,3": ["dot"], "2,1": ["dot"], "2,3": ["dot"], "3,1": ["dot"], "3,2": ["dot"], "3,3": ["dot"], "2,2": ["", "brute", "w"]}], ["Shoves the piece beside him, or a row of 2, 1 square on. Any direction, friend or enemy.", {"3,2": ["", "brute", "w"], "2,2": ["ring", "infantry", "b"], "1,2": ["", "archer", "b"], "0,2": ["dot"]}], ["Your own Wall can be in that row. An enemy Wall stops him.", {"3,2": ["", "brute", "w"], "2,2": ["ring", "wall", "w"], "1,2": ["", "infantry", "b"], "0,2": ["dot"]}]]]];
   function guideMini(m) {
     var cells = "";
     for (var r = 0; r < 5; r++) {
@@ -4111,7 +4131,7 @@ if (typeof document !== "undefined") {
     infantry: "Spear knight. Moves 1 or 2 squares in a line and charges into enemies.",
     brute: "The muscle. Shoves a piece, or a row of two, one square.",
     archer: "Shoots down a line. The target is knocked back and pinned. Templars block arrows.",
-    mage: "Pulls one of his own pieces back one square toward him, from anywhere in a straight line. Never enemies. Also shoves. Protection spell: allies straight beside him (not diagonal) can't be petrified.",
+    mage: "Pulls one of his own pieces back one square toward him, from anywhere in a straight line. Never enemies. Also shoves. Spell Break: links to one pinned or petrified ally in any line or diagonal, freeing it until it or the Mage moves or the line is blocked.",
     gargoyle: "Jumps over pieces, pulls enemies close, and can take one down with him.",
     wraith: "Leaps in an L. Enemies right beside it turn to stone, and their tile turns grey.",
     wall: "A moving shield. Stops arrows, and enemies can never move it."
@@ -4380,6 +4400,7 @@ if (typeof document !== "undefined") {
     if (k === "move" || k === "swap") { contact(S, t, 1, 0.55, 0); }
     else if (k === "shoot") { bowstring(S, t); contact(S, t + 0.09, 0.9, 0.45, 0); }
     else if (k === "pull" || k === "sacrifice") { chain(S, t); }
+    else if (k === "cleanse") { chimeNote(S, t, 880, 0.9); chimeNote(S, t + 0.08, 1318.5, 0.7); chimeNote(S, t + 0.16, 1760, 0.5); }
     else { contact(S, t, 0.85, 0.6, 0); scrape(S, t + 0.05, 0.18, 0.7); }
     if (fallen) { fall(S, t + 0.18); }
     if (crumbled) { collapseSound(S, t + 0.3); }
