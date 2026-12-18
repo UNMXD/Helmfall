@@ -1386,3 +1386,17 @@ body.rewinding #board { filter: saturate(0.55) hue-rotate(-15deg) brightness(1.0
 @keyframes rewindRoll { to { background-position: 0 -14px, 0 0; } }
 @keyframes rewindIn { 0% { opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.2; } }
 @media (prefers-reduced-motion: reduce) { body.rewinding::after { animation: none; } .fsMote { display: none; } }
+
+/* ---- "You have no chance…" ---- */
+#hopeless { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: radial-gradient(ellipse at center, rgba(10,4,20,0.55) 0%, rgba(4,0,10,0.88) 100%); animation: hlIn 0.6s ease-out; }
+#hopeless .hl-in { text-align: center; max-width: 420px; }
+#hopeless .hl-t { font-family: "Grenze", serif; font-weight: 900; font-size: clamp(34px, 9vw, 56px); line-height: 1.05; color: #e9dcff;
+  text-shadow: 0 0 18px rgba(170,110,255,0.75), 0 2px 0 #1a0830; animation: hlTitle 1.2s ease-out; }
+#hopeless .hl-s { margin-top: 10px; font-size: 15px; color: #b9a9d6; letter-spacing: 0.02em; }
+#hopeless .hl-b { margin-top: 22px; display: flex; gap: 12px; justify-content: center; }
+#hopeless button { font: inherit; font-weight: 700; padding: 10px 20px; border-radius: 10px; cursor: pointer; border: 1px solid #6c4fa0; }
+#hopeless .hl-ff { background: #1a1024; color: #c9b7e6; }
+#hopeless .hl-go { background: linear-gradient(180deg, #ffe08a, #e0a52a); color: #2a1600; border-color: #ffd36a; box-shadow: 0 0 14px rgba(255,200,90,0.5); }
+@keyframes hlIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hlTitle { 0% { opacity: 0; letter-spacing: 0.3em; filter: blur(2px); } 100% { opacity: 1; letter-spacing: 0; filter: none; } }

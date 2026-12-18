@@ -597,6 +597,7 @@ if (typeof document !== "undefined") {
   var toolColor = "w", toolType = null; /* null type = erase tool */
 
   function reset() {
+    hopeReset(); var oldHope = document.getElementById("hopeless"); if (oldHope) { oldHope.remove(); }
     viewIndex = null; live = null; overDismissed = false;
     /* A new game starts already facing the right way: no spin. */
     boardEl.classList.add("noflipanim");
@@ -1139,6 +1140,10 @@ if (typeof document !== "undefined") {
   function sideWins(c) { return c ? sideName(c) + " prevails" : "Neither side prevails"; }
   function countGame(winner) {
     endWinner = winner || null; gameCountedAny = true;
+    if (winner && hope[winner] && hope[winner].defy && !hope[winner].paid) {
+      hope[winner].paid = true; score[winner] += 250;
+      setTimeout(function () { try { callout("level", "Defied the odds!", "+250 \u00b7 They said you had no chance.", false); } catch (e) {} }, 400);
+    }
     var mine = myColor();
     if (gameCounted || !keepsRecord() || !mine) { lastGain = null; return; }
     var before = xpTotal(), lvBefore = levelOf(before);
@@ -2140,6 +2145,7 @@ if (typeof document !== "undefined") {
     /* Endgame clock: +3 seconds for every move made. */
     if (endClock && ply > CRUMBLE_EVERY && !gameOver && Date.now() >= clockHoldUntil) { clocks[opponent(turn)] += END_CLOCK_INC; }
     clockLast = Date.now();
+    hopeCheck();
     scheduleBot();
   }
   /* The bot's search blocks the page, so start it only after the last
@@ -4888,10 +4894,10 @@ if (typeof document !== "undefined") {
        3      joins at move 10
        war    from move 20 (the collapse): layer 3 plays out its loop, then at
               the loop line 3 drops and 4 + 4b (double-tracked) + 5 come in. */
-  /* Strings soundtrack: six 24 s loops. 1 from the start, 2 at move 10,
-     3 at move 15, and 4-6 together at move 20 (on the next loop line). */
+  /* Strings soundtrack: three 24 s loops. 1 from the start, 2 at move 10,
+     3 at move 20 (the collapse). */
   var MUSIC_LOOP = 24, MUSIC_BAR = 3;
-  var MUSIC_FILES = { s1: "strings-1", s2: "strings-2", s3: "strings-3", s4: "strings-4", s5: "strings-5", s6: "strings-6" };
+  var MUSIC_FILES = { s1: "strings-1", s2: "strings-2", s3: "strings-3" };
   var MUSIC_GAIN = { s1: 0.9, s2: 1.0, s3: 0.62, s4: 0.85, s5: 0.85, s6: 0.5 }; /* 6 sits lower in the mix */
   var musicOn = true;
   try { musicOn = localStorage.getItem("spyre_music") !== "off"; } catch (e) {}
@@ -4959,16 +4965,50 @@ if (typeof document !== "undefined") {
     var bar = musicNext(S, MUSIC_BAR);
     var moveNo = Math.floor(ply / 2);
     var warNow = !puzzleMode && (ply >= 40 || RING > 0 || PYRE_LIT);
-    if (warNow && !mus.war && mus.warAt === null) { mus.warAt = musicNext(S, MUSIC_LOOP); }
-    if (!warNow) { mus.warAt = null; mus.war = false; }
-    if (mus.warAt !== null && S.ctx.currentTime >= mus.warAt - 0.3) { mus.war = true; }
-    var w = mus.warAt !== null;
+    mus.war = warNow; mus.warAt = null;
     musicSet("s1", true, bar, 0.5);
     musicSet("s2", !puzzleMode && moveNo >= 10, bar, 1.5);
-    musicSet("s3", !puzzleMode && moveNo >= 15, bar, 1.5);
-    ["s4", "s5", "s6"].forEach(function (k) { musicSet(k, w, w ? mus.warAt : bar, 0.08); });
+    musicSet("s3", warNow, bar, 1.5);
   }
   setInterval(musicTick, 250);
+  /* ---- "You have no chance…" ----
+     After the collapse, if a side's position scores hopeless (simEvalFor
+     below -1500) on 4 of its own turns in a row, that player gets a taunt
+     and the option to forfeit. Calibrated on 80 bot games: sides that hit
+     this lost about 9 in 10. Once per side per game. Choosing "Fight on"
+     and then winning pays "Defied the odds!" (+250). Shown only to the
+     player who owns that side: vs the bot (you), pass-and-play (whoever is
+     losing), and online (on your own screen only). */
+  var HOPE_EVAL = -1500, HOPE_TURNS = 4;
+  var hope = { w: { run: 0, shown: false, defy: false }, b: { run: 0, shown: false, defy: false } };
+  function hopeReset() { hope = { w: { run: 0, shown: false, defy: false }, b: { run: 0, shown: false, defy: false } }; }
+  function hopeCheck() {
+    if (gameOver || setupMode || puzzleMode || watchMode) { return; }
+    if (ply < 4) { hopeReset(); return; }
+    if (ply < CRUMBLE_EVERY) { return; }
+    var h = hope[turn];
+    var v = simEvalFor(board, turn);
+    h.run = v < HOPE_EVAL ? h.run + 1 : 0;
+    if (h.shown || h.run < HOPE_TURNS) { return; }
+    var mine = online && online.ready ? turn === online.myColor : vsComputer ? turn !== "b" : true;
+    if (!mine) { return; }
+    h.shown = true;
+    hopeShow(turn);
+  }
+  function hopeShow(color) {
+    var el = document.createElement("div"); el.id = "hopeless";
+    el.innerHTML = '<div class="hl-in"><div class="hl-t">You have no chance\u2026</div>' +
+      '<div class="hl-s">How are you going to win this one?</div>' +
+      '<div class="hl-b"><button type="button" class="hl-ff">Forfeit</button><button type="button" class="hl-go">Fight on</button></div></div>';
+    document.body.appendChild(el);
+    el.querySelector(".hl-ff").addEventListener("click", function () {
+      el.remove();
+      if (gameOver) { return; }
+      if (online && online.ready) { onlineSend({ t: "forfeit" }); forfeitGame(online.myColor); chatAdd("", passNames[online.myColor] + " forfeited."); }
+      else { forfeitGame(color); }
+    });
+    el.querySelector(".hl-go").addEventListener("click", function () { el.remove(); hope[color].defy = true; });
+  }
   /* ---- Foresight: the Mage gives himself up to reverse the enemy's last move ----
      Only on your turn, only right after an enemy move (never on the first
      move, so he can't vanish for nothing), and not if that move set off the

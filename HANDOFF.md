@@ -499,3 +499,6 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Soundtrack swapped to 6 string loops (assets/music/layers/strings-1..6.mp3, 24 s): 1 start, 2 move 10, 3 move 15, 4-6 at move 20 on the loop line. Guitar loops moved to assets/music/guitar-v1 (unused).
 
 - Strings layer 6 lowered (gain 0.8 -> 0.5).
+
+- "You have no chance..." taunt (hopeCheck/hopeShow in game.js): after the collapse, if simEvalFor(board, side) < -1500 on 4 own turns in a row, that side's human player gets Forfeit / Fight on (vs bot, pass-and-play, online on own screen; once per side). Fight on + win = "Defied the odds!" +250. Calibrated on 80 bot games (~9 in 10 such sides lost).
+- Soundtrack trimmed to strings 1-3: 1 start, 2 at move 10, 3 at move 20. Layers 4-6 removed.
