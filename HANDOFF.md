@@ -506,3 +506,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Music start: layer 1 at full level from the first beat (no 2.5 s master fade), so the first chord is not cut off.
 
 - Mage is immune to petrify (haunted() and stoneable() skip mage). How to play + description + Wraith text updated.
+
+- Wraith gaze tendrils (#gazeLayer, renderGaze): stone-mist links from each unpinned Wraith to every piece it petrifies, root dot in the Wraith side color.

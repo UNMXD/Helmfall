@@ -185,6 +185,44 @@ if (typeof document !== "undefined") {
      allies he's shielding from stone (the 4 squares straight beside him).
      Brighter, with more motes, when he's actively saving one from a Wraith. */
   var wardLayer = null, wardKey = "";
+  /* The Wraith's gaze: a tendril of pale stone-mist from each Wraith to every
+     piece it is holding in stone, so you can see who froze whom. The mist
+     takes the Wraith's side color at its root. */
+  var gazeLayer = null, gazeKey = "";
+  function renderGaze() {
+    if (!gazeLayer) { return; }
+    var links = [];
+    if (board && !setupMode) {
+      for (var r = 0; r < 9; r++) { for (var c = 0; c < 9; c++) {
+        var q = board[r][c];
+        if (!q || !haunted(board, r, c, q.color)) { continue; }
+        for (var i = 0; i < 4; i++) {
+          var wr = r + [1, -1, 0, 0][i], wc = c + [0, 0, 1, -1][i];
+          var w = inside(wr, wc) && board[wr][wc];
+          if (w && w.type === "wraith" && w.color !== q.color && !w.pinned) { links.push({ wr: wr, wc: wc, r: r, c: c, col: w.color }); }
+        }
+      } }
+    }
+    var key = links.map(function (l) { return "" + l.wr + l.wc + l.r + l.c; }).join("|");
+    if (key === gazeKey) { return; }
+    gazeKey = key;
+    var S = 100 / 9, html = "";
+    links.forEach(function (l, k) {
+      var dx = l.c - l.wc, dy = l.r - l.wr; /* unit step from Wraith to victim */
+      var x0 = (l.wc + 0.5 + dx * 0.22) * S, y0 = (l.wr + 0.5 + dy * 0.22) * S;
+      var x1 = (l.c + 0.5 - dx * 0.18) * S, y1 = (l.r + 0.5 - dy * 0.18) * S;
+      var nx = -dy * 1.1, ny = dx * 1.1, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      var d1 = "M" + x0.toFixed(2) + " " + y0.toFixed(2) + " Q" + (mx + nx).toFixed(2) + " " + (my + ny).toFixed(2) + " " + x1.toFixed(2) + " " + y1.toFixed(2);
+      var d2 = "M" + x0.toFixed(2) + " " + y0.toFixed(2) + " Q" + (mx - nx).toFixed(2) + " " + (my - ny).toFixed(2) + " " + x1.toFixed(2) + " " + y1.toFixed(2);
+      var root = l.col === "w" ? "#fff6d8" : "#b68cff";
+      html += '<path class="gzMist" d="' + d1 + '"/><path class="gzMist" d="' + d2 + '" style="animation-delay:-0.9s"/>' +
+        '<path class="gzCore" d="' + d1 + '"/><path class="gzCore" d="' + d2 + '" style="animation-delay:-0.6s"/>' +
+        '<circle class="gzRoot" cx="' + x0.toFixed(2) + '" cy="' + y0.toFixed(2) + '" r="1.3" fill="' + root + '"/>' +
+        '<circle class="gzMote" r="0.45"><animateMotion dur="1.4s" begin="' + (-k * 0.37).toFixed(2) + 's" repeatCount="indefinite" path="' + d1 + '"/></circle>' +
+        '<circle class="gzMote" r="0.45"><animateMotion dur="1.7s" begin="' + (-k * 0.51 - 0.8).toFixed(2) + 's" repeatCount="indefinite" path="' + d2 + '"/></circle>';
+    });
+    gazeLayer.innerHTML = html;
+  }
   /* Would this piece be stone if not for a Spell Break link? (an enemy Wraith straight beside it) */
   function haunted0(b, r, c) {
     var q = b[r][c]; if (!q) { return false; }
@@ -1339,6 +1377,9 @@ if (typeof document !== "undefined") {
     }
     boardEl.appendChild(choiceEl);
     var arcNS = "http://www.w3.org/2000/svg";
+    gazeLayer = document.createElementNS(arcNS, "svg");
+    gazeLayer.setAttribute("id", "gazeLayer"); gazeLayer.setAttribute("viewBox", "0 0 100 100"); gazeLayer.setAttribute("preserveAspectRatio", "none");
+    boardEl.appendChild(gazeLayer);
     wardLayer = document.createElementNS(arcNS, "svg");
     wardLayer.setAttribute("id", "wardLayer"); wardLayer.setAttribute("viewBox", "0 0 100 100"); wardLayer.setAttribute("preserveAspectRatio", "none");
     boardEl.appendChild(wardLayer);
@@ -1609,6 +1650,7 @@ if (typeof document !== "undefined") {
     renderOver();
     renderArcs();
     renderWards();
+    renderGaze();
     renderForesightBtn(); renderRaiseBtn();
     if (setupMode) { lastMovesEl.textContent = ""; } else { renderLog(); }
     renderChoice();
