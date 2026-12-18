@@ -439,3 +439,12 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Vanguards no longer block arrows (only Templars do). Vanguard text/guide reverted.
 
 - Blocked shots (Templar/Wall first in line) no longer draw a dotted line or X: no shot option is shown there.
+
+## Project split into folders (Dec 18)
+The single-file game is now split. Edit these files directly in this repo (the old /home/claude/m/Helmfall_Prototype.html is retired; last single-file copy: Helmfall_before_split.html):
+- `index.html` page markup; `css/style.css` all styles (asset paths are `../assets/...`).
+- `js/engine.js` rules + bots (globals, "use strict"); `js/game.js` screen/input/animation/sound (wrapped in `if (typeof document !== "undefined") { ... }`, loaded after engine.js).
+- `assets/fonts` (Grenze 700/900), `assets/art` (app-icon.png, studio-logo.png, title-art.webp, source/wraith.svg), `assets/voice` (pinned, petrified, sacrifice, banished, cornered .mp3, fetched at load into voRaw and decoded on first play), `assets/music` (title-song.mp3, end-theme.mp3 fetched at load as END_THEME_RAW; guitar layers go here later, see its README).
+- `tools/art` art helper scripts; `brains/` bot brains.
+Workflow: local server `python3 -m http.server 8766 --directory /home/claude/helmfall`; `python3 /home/claude/m/terr.py` checks page errors; `sh /home/claude/m/mkeng.sh` rebuilds eng_mage.js for node tests (puzzles: train6/pzm.js).
+Artifact: publish_files with every game file (index.html, css, js, assets) in mode "replace".
