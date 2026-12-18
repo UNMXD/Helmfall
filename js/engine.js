@@ -318,7 +318,7 @@ function baseMoves(board, color) {
           for (var k = 1; inside(r + dr * k, c + dc * k); k++) { /* range: the whole board, first piece in the line */
             var mt = board[r + dr * k][c + dc * k];
             if (!mt) { continue; }
-            if (k >= 2 && mt.type !== "mage" && mt.color === color) { /* he only pulls his own side back (petrified allies too) */
+            if (false) { /* the Mage's pull is gone: Spell Break is his power now */
               var dR = r + dr * (k - 1), dC = c + dc * (k - 1), dFalls = drop(dR, dC);
               if (!(dFalls && mt.color === color)) {
                 moves.push({ fromR: r, fromC: c, toR: dR, toC: dC, kind: "draw", targetR: r + dr * k, targetC: c + dc * k,

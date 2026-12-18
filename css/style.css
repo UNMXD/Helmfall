@@ -542,6 +542,15 @@
   svg.mageZap .zc { fill: none; stroke: #fff; stroke-width: 0.9; stroke-linejoin: round; }
   svg.mageZap .zc.thin { stroke: #e2d2ff; stroke-width: 0.5; }
   svg.mageZap .zh { fill: rgba(220,200,255,0.55); }
+  svg.mageZap.white .zg { stroke: #5cb8ff; stroke-opacity: 0.7; }
+  svg.mageZap.white .zc.thin { stroke: #d6efff; }
+  svg.mageZap.white .zh { fill: rgba(200,230,255,0.7); }
+  /* Spell Break line: crooked white core, blue outer glow that pulses. */
+  .sbGlow { fill: none; stroke: #4aaeff; stroke-width: 2.4; stroke-opacity: 0.55; stroke-linejoin: round; stroke-linecap: round; animation: sbPulse 1.4s ease-in-out infinite; }
+  .sbGlow.hot { stroke-width: 3; }
+  .sbCore { fill: none; stroke: #fff; stroke-width: 0.7; stroke-linejoin: round; stroke-linecap: round; }
+  @keyframes sbPulse { 0%, 100% { stroke-opacity: 0.25; stroke-width: 1.8; } 50% { stroke-opacity: 0.75; stroke-width: 3.2; } }
+  @media (prefers-reduced-motion: reduce) { .sbGlow { animation: none; } }
   @keyframes zapFlick { 0% { opacity: 0; } 10% { opacity: 1; } 30% { opacity: 0.35; } 42% { opacity: 1; } 100% { opacity: 0; } }
   /* Dotted arcs previewing where a selected Archer can shoot. */
   /* Mage protection wisps: soft white light flowing from the Mage to the allies he shields. */
