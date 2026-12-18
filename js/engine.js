@@ -335,7 +335,7 @@ function baseMoves(board, color) {
           for (var sk = 1; inside(r + dr * sk, c + dc * sk); sk++) {
             var st = board[r + dr * sk][c + dc * sk];
             if (!st) { continue; }
-            if (st.color === color && (st.pinned || haunted(board, r + dr * sk, c + dc * sk, color)) &&
+            if (false && st.color === color && (st.pinned || haunted(board, r + dr * sk, c + dc * sk, color)) && /* Cleanse retired: Foresight now */
                 !(p.link && p.link.r === r + dr * sk && p.link.c === c + dc * sk && st.bless === p.link.token)) {
               moves.push({ fromR: r, fromC: c, toR: r, toC: c, kind: "cleanse", targetR: r + dr * sk, targetC: c + dc * sk, dirR: dr, dirC: dc });
             }
@@ -944,8 +944,14 @@ function simPickMove(board, color, seen, depth, window, rng) {
 /* Repetition rule: a move that would repeat a position for the third
    time is not allowed. These are the moves a player may actually make,
    given how often each position has been seen. */
+/* Foresight: after a move is reversed, that exact move can't be played
+   again from the same position. */
+var FORESIGHT_BAN = null;
+function moveId(m) { return m.kind + ":" + m.fromR + m.fromC + ">" + m.toR + m.toC + "@" + (m.targetR == null ? "" : m.targetR + "" + m.targetC); }
 function playableMoves(board, color, seen) {
+  var ban = FORESIGHT_BAN && FORESIGHT_BAN.board === boardKey(board, color) ? FORESIGHT_BAN.move : null;
   return legalMoves(board, color).filter(function (m) {
+    if (ban && moveId(m) === ban) { return false; }
     var key = boardKey(applyMove(board, m).board, opponent(color));
     return (seen[key] || 0) < 2;
   });

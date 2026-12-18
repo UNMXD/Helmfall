@@ -1250,3 +1250,25 @@
     #chatLog { height: 12em; }
     #nav { text-align: left; }
   }
+
+/* ---- Foresight ---- */
+#foresightBtn { position: absolute; z-index: 9; transform: translate(-50%, -78%); width: 46px; height: 46px; border-radius: 50%;
+  border: 2px solid #bfe3ff; background: radial-gradient(circle, #1b2a44 0%, #0c1424 70%); color: #8fd0ff; padding: 7px; cursor: pointer;
+  box-shadow: 0 0 10px 2px rgba(92,184,255,0.8), 0 0 22px rgba(92,184,255,0.45); animation: fsPulse 1.6s ease-in-out infinite; }
+#foresightBtn svg { width: 100%; height: 100%; display: block; }
+@keyframes fsPulse { 0%, 100% { box-shadow: 0 0 8px 1px rgba(92,184,255,0.6), 0 0 16px rgba(92,184,255,0.3); } 50% { box-shadow: 0 0 14px 4px rgba(140,210,255,0.95), 0 0 30px rgba(92,184,255,0.6); } }
+.fsGhost { position: absolute; z-index: 8; pointer-events: none; }
+.fsGhost > .piece { animation: fsVanish 1.3s ease-in forwards; }
+@keyframes fsVanish { 0% { transform: none; opacity: 1; filter: none; } 35% { filter: brightness(2.6) drop-shadow(0 0 8px #9fd8ff); opacity: 1; }
+  100% { transform: translateY(-38%) scale(1.25); opacity: 0; filter: brightness(4) drop-shadow(0 0 14px #9fd8ff); } }
+.fsMote { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 6px 2px rgba(140,210,255,0.9); opacity: 0; animation: fsMote 1.2s ease-out forwards; }
+@keyframes fsMote { 0% { opacity: 0; transform: none; } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--dx) * 90%), calc(var(--dy) * 140%)) scale(0.4); } }
+/* While time runs backwards: cold blue wash and rolling tape lines. */
+body.rewinding::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(160,215,255,0.10) 0 2px, transparent 2px 7px), radial-gradient(ellipse at center, rgba(40,110,200,0.05) 40%, rgba(20,60,140,0.55) 100%);
+  animation: rewindRoll 0.35s linear infinite, rewindIn 1.5s ease-in forwards; }
+body.rewinding #board { filter: saturate(0.55) hue-rotate(-15deg) brightness(1.05); transition: filter 0.3s; }
+@keyframes rewindRoll { to { background-position: 0 -14px, 0 0; } }
+@keyframes rewindIn { 0% { opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { body.rewinding::after { animation: none; } .fsMote { display: none; } }
