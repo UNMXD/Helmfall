@@ -415,3 +415,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Mage pull range limited to 4 squares.
 
 - Archer can shove the piece beside him 1 square like other pieces (friend or enemy). Frees petrified allies by moving them off the Wraith line. How to play updated.
+
+- Mage can pull petrified allies (frees them); enemy stone still unpullable. Recall ring spin fixed (keyframes keep translate(-50%,-50%) so it stays centered).
