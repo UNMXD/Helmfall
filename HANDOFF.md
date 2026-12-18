@@ -529,3 +529,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Orchestra: parts 5 and 8 now come in on the next bar after their move (1 and 8 are percussive; 5 can overlap right away). Others still wait for their own loop line.
 
 - Orchestra is now the default soundtrack (a saved spyre_track choice still wins).
+
+- Orchestra: 20-2, 27 and 30 lowered from 0.7 to 0.45 (about -4 dB).
