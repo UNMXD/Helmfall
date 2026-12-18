@@ -433,3 +433,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Protection spell now covers only the squares directly left and right of the Mage (3-square blue bar outline). Mage keeps shove and pull.
 
 - Protection spell visuals: bar outline only while the Mage is selected; otherwise a blue frame appears only on an ally the spell is currently saving from an adjacent enemy Wraith.
+
+- Front rank swapped: Archer, Brute, Vanguard, Mage, Vanguard, Brute, Archer (Vanguards in front of the Templars). Old opening book disabled (built for the previous rank). 120 bot games: W57 B53 D10, median ~55 moves.
