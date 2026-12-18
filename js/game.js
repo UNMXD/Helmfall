@@ -4888,9 +4888,11 @@ if (typeof document !== "undefined") {
        3      joins at move 10
        war    from move 20 (the collapse): layer 3 plays out its loop, then at
               the loop line 3 drops and 4 + 4b (double-tracked) + 5 come in. */
-  var MUSIC_LOOP = 25.6, MUSIC_BAR = 3.2;
-  var MUSIC_FILES = { g1: "gameplay-1", g2: "gameplay-2", g3: "gameplay-3", g4: "gameplay-4", g4b: "gameplay-4b", g5: "gameplay-5" };
-  var MUSIC_GAIN = { g1: 1.0, g2: 1.0, g3: 0.75, g4: 0.62, g4b: 0.62, g5: 0.9 };
+  /* Strings soundtrack: six 24 s loops. 1 from the start, 2 at move 10,
+     3 at move 15, and 4-6 together at move 20 (on the next loop line). */
+  var MUSIC_LOOP = 24, MUSIC_BAR = 3;
+  var MUSIC_FILES = { s1: "strings-1", s2: "strings-2", s3: "strings-3", s4: "strings-4", s5: "strings-5", s6: "strings-6" };
+  var MUSIC_GAIN = { s1: 0.9, s2: 1.0, s3: 0.62, s4: 0.85, s5: 0.85, s6: 0.8 };
   var musicOn = true;
   try { musicOn = localStorage.getItem("spyre_music") !== "off"; } catch (e) {}
   var mus = { raw: null, buf: {}, ready: false, loading: false, playing: false, t0: 0, src: {}, g: {}, master: null,
@@ -4961,11 +4963,10 @@ if (typeof document !== "undefined") {
     if (!warNow) { mus.warAt = null; mus.war = false; }
     if (mus.warAt !== null && S.ctx.currentTime >= mus.warAt - 0.3) { mus.war = true; }
     var w = mus.warAt !== null;
-    musicSet("g1", true, bar, 0.5);
-    musicSet("g2", !puzzleMode && moveNo >= mus.l2At, bar, 3);
-    /* layer 3 holds until the loop line, then hands over to 4, 4b and 5 */
-    musicSet("g3", !puzzleMode && moveNo >= 10 && !(w && mus.war), w ? mus.warAt : bar, w ? 0.08 : 1.5);
-    ["g4", "g4b", "g5"].forEach(function (k) { musicSet(k, w, w ? mus.warAt : bar, 0.08); });
+    musicSet("s1", true, bar, 0.5);
+    musicSet("s2", !puzzleMode && moveNo >= 10, bar, 1.5);
+    musicSet("s3", !puzzleMode && moveNo >= 15, bar, 1.5);
+    ["s4", "s5", "s6"].forEach(function (k) { musicSet(k, w, w ? mus.warAt : bar, 0.08); });
   }
   setInterval(musicTick, 250);
   /* ---- Foresight: the Mage gives himself up to reverse the enemy's last move ----

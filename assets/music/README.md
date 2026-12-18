@@ -3,10 +3,10 @@
 - `title-song.mp3`: title screen song.
 - `end-theme.mp3`: "The Empress Has Fallen", plays when a game ends.
 
-## In-game layers (`layers/`, live)
-- `gameplay-1` from the start; `gameplay-2` joins at a random early move (2-6); `gameplay-3` joins at move 10.
-- From move 20 (the collapse) layer 3 finishes its loop, then 3 drops and `gameplay-4` + `gameplay-4b` (double-track) + `gameplay-5` come in on the loop line.
-- All loops are 25.6 s. Logic: musicTick() in js/game.js. Mix levels: MUSIC_GAIN.
+## In-game layers (`layers/`, live): strings
+- `strings-1` (tremolo) from the start; `strings-2` (cello staccato) at move 10; `strings-3` (legato) at move 15.
+- From move 20 (the collapse), `strings-4`, `-5`, `-6` come in together on the next loop line. All loops are 24 s.
+- Logic: musicTick() in js/game.js. Mix levels: MUSIC_GAIN. The earlier guitar loops are kept in `guitar-v1/` (not loaded).
 
 ## Recording more layers
 Drop the guitar layers here. Rules so they loop together:

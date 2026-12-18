@@ -496,3 +496,4 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Bots: 60 games W28 B25 D7 median 61; 30 games: 47 raises (~0.8 per side per game), mostly Gargoyle/Archer/Wraith.
 - Known nit: stone on pieces next to a raised Wraith shows at the start of the effect, before the Wraith is up.
 - Stamp ?v=12181235.
+- Soundtrack swapped to 6 string loops (assets/music/layers/strings-1..6.mp3, 24 s): 1 start, 2 move 10, 3 move 15, 4-6 at move 20 on the loop line. Guitar loops moved to assets/music/guitar-v1 (unused).
