@@ -97,11 +97,11 @@ setFormation(FORMATION_ID); /* the standard formation */
 /* Petrified: a piece straight beside (not diagonal) an enemy Wraith can't
    move or act. Wraiths can't be petrified, and a piece straight beside one
    of its own Wraiths used to be warded (cut to keep it simple). */
-/* The Mage's protection spell: allies directly left and right of him
-   can't be petrified. Off while he is pinned or petrified himself. */
+/* The Mage's protection spell: allies on the 4 squares straight beside him
+   (not diagonal) can't be petrified. Off while he is pinned or petrified himself. */
 function warded(board, r, c, color, depth) {
-  for (var wi = 0; wi < 2; wi++) { /* left and right of him only */
-    var wr = r, wc = c + [1, -1][wi];
+  for (var wi = 0; wi < 4; wi++) { /* the 4 squares straight beside him */
+    var wr = r + [1, -1, 0, 0][wi], wc = c + [0, 0, 1, -1][wi];
     if (!inside(wr, wc)) { continue; }
     var wq = board[wr][wc];
     if (wq && wq.type === "mage" && wq.color === color && !wq.pinned &&
