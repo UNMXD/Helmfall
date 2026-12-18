@@ -4924,12 +4924,13 @@ if (typeof document !== "undefined") {
       var b = mus.buf[k], off = musicOffset(b);
       var src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
       src.loopStart = off; src.loopEnd = off + MUSIC_LOOP;
-      var g = ctx.createGain(); g.gain.value = 0;
+      /* Layer 1 is at full level from the very first beat, so the first chord isn't faded away. */
+      var g = ctx.createGain(); g.gain.value = k === "s1" ? MUSIC_GAIN.s1 : 0; if (k === "s1") { g._want = MUSIC_GAIN.s1; }
       src.connect(g); g.connect(mus.master); src.start(mus.t0, off);
       mus.src[k] = src; mus.g[k] = g;
     });
-    mus.master.gain.setValueAtTime(0.0001, mus.t0);
-    mus.master.gain.exponentialRampToValueAtTime(0.32, mus.t0 + 2.5);
+    mus.master.gain.setValueAtTime(0.0001, mus.t0 - 0.02);
+    mus.master.gain.linearRampToValueAtTime(0.32, mus.t0 + 0.01); /* no long fade-in: it starts right on the first chord */
     mus.playing = true; mus.war = false; mus.warAt = null;
     mus.l2At = 4 + Math.floor(Math.random() * 9); /* 2 to 6 full moves in */
   }
