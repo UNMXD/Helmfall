@@ -4972,9 +4972,30 @@ if (typeof document !== "undefined") {
               the loop line 3 drops and 4 + 4b (double-tracked) + 5 come in. */
   /* Strings soundtrack: three 24 s loops. 1 from the start, 2 at move 10,
      3 at move 20 (the collapse). */
-  var MUSIC_LOOP = 24, MUSIC_BAR = 3;
-  var MUSIC_FILES = { s1: "strings-1", s2: "strings-2", s3: "strings-3" };
-  var MUSIC_GAIN = { s1: 0.9, s2: 1.0, s3: 0.62, s4: 0.85, s5: 0.85, s6: 0.5 }; /* 6 sits lower in the mix */
+  /* Two soundtracks, picked in the menu (Soundtrack: Strings / Orchestra).
+     Orchestra ("Gameplay 2"): nine parts, all exported as the same 64-bar
+     cycle (46.27 s), so they play in sync from the start, silent until
+     their move. Each part comes in on its move number, but only on the
+     next boundary of its own clip length (16, 32 or 64 bars), so it
+     always lands on its own downbeat. */
+  var TRACKS = {
+    strings: { name: "Strings", loop: 24, bar: 3,
+      files: { s1: "strings-1", s2: "strings-2", s3: "strings-3" },
+      gain: { s1: 0.9, s2: 1.0, s3: 0.62 } },
+    orchestra: { name: "Orchestra", loop: 2040289 / 44100, bar: 2040289 / 44100 / 64,
+      files: { g1: "gameplay2-1", g5: "gameplay2-5", g8: "gameplay2-8", g15: "gameplay2-15", g18: "gameplay2-18",
+        g20a: "gameplay2-20-1", g20b: "gameplay2-20-2", g27: "gameplay2-27", g30: "gameplay2-30" },
+      gain: { g1: 0.7, g5: 0.7, g8: 0.7, g15: 0.7, g18: 0.7, g20a: 0.7, g20b: 0.7, g27: 0.7, g30: 0.7 },
+      enter: { g1: [0, 32], g5: [5, 64], g8: [8, 16], g15: [15, 16], g18: [18, 16], g20a: [20, 16], g20b: [20, 32], g27: [27, 32], g30: [30, 32] } }
+  };
+  var musicTrack = "strings";
+  try { if (TRACKS[localStorage.getItem("spyre_track")]) { musicTrack = localStorage.getItem("spyre_track"); } } catch (e) {}
+  var MUSIC_LOOP, MUSIC_BAR, MUSIC_FILES, MUSIC_GAIN;
+  function musicUseTrack(id) {
+    var T = TRACKS[id]; musicTrack = id;
+    MUSIC_LOOP = T.loop; MUSIC_BAR = T.bar; MUSIC_FILES = T.files; MUSIC_GAIN = T.gain;
+  }
+  musicUseTrack(musicTrack);
   var musicOn = true;
   try { musicOn = localStorage.getItem("spyre_music") !== "off"; } catch (e) {}
   var mus = { raw: null, buf: {}, ready: false, loading: false, playing: false, t0: 0, src: {}, g: {}, master: null,
@@ -4984,8 +5005,9 @@ if (typeof document !== "undefined") {
     mus.loading = true;
     var keys = Object.keys(MUSIC_FILES), left = keys.length;
     keys.forEach(function (k) {
+      var tr = musicTrack;
       fetch("assets/music/layers/" + MUSIC_FILES[k] + ".mp3").then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
-        S.ctx.decodeAudioData(ab, function (b) { mus.buf[k] = b; if (--left === 0) { mus.ready = true; mus.loading = false; } },
+        S.ctx.decodeAudioData(ab, function (b) { if (tr !== musicTrack) { return; } mus.buf[k] = b; if (--left === 0) { mus.ready = true; mus.loading = false; } },
           function () { mus.loading = false; });
       }).catch(function () { mus.loading = false; });
     });
@@ -5001,7 +5023,8 @@ if (typeof document !== "undefined") {
       var src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
       src.loopStart = off; src.loopEnd = off + MUSIC_LOOP;
       /* Layer 1 is at full level from the very first beat, so the first chord isn't faded away. */
-      var g = ctx.createGain(); g.gain.value = k === "s1" ? MUSIC_GAIN.s1 : 0; if (k === "s1") { g._want = MUSIC_GAIN.s1; }
+      var first = k === "s1" || k === "g1";
+      var g = ctx.createGain(); g.gain.value = first ? MUSIC_GAIN[k] : 0; if (first) { g._want = MUSIC_GAIN[k]; }
       src.connect(g); g.connect(mus.master); src.start(mus.t0, off);
       mus.src[k] = src; mus.g[k] = g;
     });
@@ -5059,6 +5082,15 @@ if (typeof document !== "undefined") {
     if (!mus.playing) { musicStart(S); }
     var bar = musicNext(S, MUSIC_BAR);
     var moveNo = Math.floor(ply / 2);
+    if (musicTrack === "orchestra") {
+      var EN = TRACKS.orchestra.enter;
+      Object.keys(EN).forEach(function (k) {
+        var on = k === "g1" || (!puzzleMode && moveNo >= EN[k][0]);
+        var at = musicNext(S, EN[k][1] * MUSIC_BAR);
+        musicSet(k, on, Math.max(S.ctx.currentTime, at - 0.04), 0.05);
+      });
+      return;
+    }
     var warNow = !puzzleMode && (ply >= 40 || RING > 0 || PYRE_LIT);
     mus.war = warNow; mus.warAt = null;
     musicSet("s1", true, bar, 0.5);
@@ -5350,6 +5382,16 @@ if (typeof document !== "undefined") {
     musicOn = !musicOn;
     this.textContent = musicOn ? "Music: on" : "Music: off";
     try { localStorage.setItem("spyre_music", musicOn ? "on" : "off"); } catch (e) {}
+  });
+  var trackBtn = document.getElementById("trackBtn");
+  trackBtn.textContent = "Soundtrack: " + TRACKS[musicTrack].name;
+  trackBtn.addEventListener("click", function () {
+    var ids = Object.keys(TRACKS), next = ids[(ids.indexOf(musicTrack) + 1) % ids.length];
+    if (mus.playing && sfx) { musicStop(sfx, 0.6); }
+    musicUseTrack(next);
+    mus.buf = {}; mus.rev = {}; mus.ready = false; mus.loading = false;
+    this.textContent = "Soundtrack: " + TRACKS[next].name;
+    try { localStorage.setItem("spyre_track", next); } catch (e) {}
   });
   document.getElementById("sound").textContent = soundOn ? "Sound: on" : "Sound: off";
   document.getElementById("sound").addEventListener("click", function () {
