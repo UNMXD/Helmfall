@@ -519,3 +519,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Audio pauses when the page is hidden (lock/app switch): audioAway() suspends the AudioContext and pauses the title song on visibilitychange/pagehide, resumes on return; sfxCtx() and musicTick() never resume while hidden.
 
 - App icon recut from title-art.webp (crop 85,149 690px) so the whole SPYRE word sits inside the rounded square; 180px app-icon.png (+512px copy).
+
+- Blocked arrows shown again: faint dotted path to the edge of the Templar/Wall square, a white shield bar where it stops, and a red X.

@@ -349,15 +349,21 @@ if (typeof document !== "undefined") {
         '" fill="none" stroke="' + SHOT_COLOR + '" stroke-opacity="0.85" stroke-width="0.8" stroke-dasharray="1.6 1.4" stroke-linecap="round"/>' +
         '<circle cx="' + p2.x + '" cy="' + p2.y + '" r="1.4" fill="' + SHOT_COLOR + '"/>';
     });
-    /* Blocked lines (a Templar or Wall in the way) are not drawn at all: there's no shot there. */
-    [].forEach(function (b) {
-      var p0 = { x: (src.c + 0.5) * S, y: (src.r + 0.5) * S };
-      var p2 = { x: (b.c + 0.5) * S, y: (b.r + 0.5) * S };
-      var x = 1.6;
+    /* Blocked lines: the arrow's path is shown, but it stops at the Templar's
+       shield: a faint dotted line to the edge of his square, a hard bar
+       where it's stopped, and an X. */
+    blocked.forEach(function (b) {
+      var dR = Math.sign(b.r - src.r), dC = Math.sign(b.c - src.c), L = Math.hypot(dR, dC) || 1;
+      var ux = dC / L, uy = dR / L;
+      var p0 = { x: (src.c + 0.5 + ux * 0.3) * S, y: (src.r + 0.5 + uy * 0.3) * S };
+      var p2 = { x: (b.c + 0.5 - ux * 0.46) * S, y: (b.r + 0.5 - uy * 0.46) * S };
+      var bw = S * 0.28, x = 1.5, xc = { x: p2.x - ux * 2.6, y: p2.y - uy * 2.6 };
       html += '<path d="M' + p0.x + " " + p0.y + " L" + p2.x + " " + p2.y +
-        '" fill="none" stroke="' + SHOT_COLOR + '" stroke-opacity="0.35" stroke-width="0.7" stroke-dasharray="1 1.6" stroke-linecap="round"/>' +
-        '<path d="M' + (p2.x - x) + " " + (p2.y - x) + " L" + (p2.x + x) + " " + (p2.y + x) + " M" + (p2.x + x) + " " + (p2.y - x) + " L" + (p2.x - x) + " " + (p2.y + x) +
-        '" stroke="' + SHOT_COLOR + '" stroke-opacity="0.9" stroke-width="0.9" stroke-linecap="round"/>';
+        '" fill="none" stroke="' + SHOT_COLOR + '" stroke-opacity="0.45" stroke-width="0.7" stroke-dasharray="1 1.6" stroke-linecap="round"/>' +
+        '<path d="M' + (p2.x - uy * bw) + " " + (p2.y + ux * bw) + " L" + (p2.x + uy * bw) + " " + (p2.y - ux * bw) +
+        '" stroke="#e8e2f2" stroke-opacity="0.95" stroke-width="1.3" stroke-linecap="round"/>' +
+        '<path d="M' + (xc.x - x) + " " + (xc.y - x) + " L" + (xc.x + x) + " " + (xc.y + x) + " M" + (xc.x + x) + " " + (xc.y - x) + " L" + (xc.x - x) + " " + (xc.y + x) +
+        '" stroke="' + SHOT_COLOR + '" stroke-opacity="0.95" stroke-width="0.9" stroke-linecap="round"/>';
     });
     arcLayer.innerHTML = html;
   }
