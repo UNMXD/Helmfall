@@ -456,3 +456,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Fix: voice lines silent after the split (voBuf declaration was lost); restored.
 
 - Intro "Tap to begin": Space or Enter also starts it (and skips the intro) on a computer.
+
+- index.html now loads css/js with ?v=<stamp> so browsers pick up new versions (GitHub Pages caches ~10 min). Bump the stamp on each release.

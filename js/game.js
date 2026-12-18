@@ -3923,6 +3923,7 @@ if (typeof document !== "undefined") {
       if (!started) { playSong().catch(function () {}); run(); } else { skip(); }
     });
     /* On a computer, Space or Enter works the same as clicking "Tap to begin" (and skips the intro). */
+    try { window.focus(); } catch (e) {} /* so keys reach the game when it opens inside a frame */
     document.addEventListener("keydown", function (e) {
       if (veil.hidden || veil.classList.contains("gone")) { return; }
       if (e.key !== " " && e.key !== "Enter") { return; }
