@@ -508,3 +508,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Mage is immune to petrify (haunted() and stoneable() skip mage). How to play + description + Wraith text updated.
 
 - Wraith gaze tendrils (#gazeLayer, renderGaze): stone-mist links from each unpinned Wraith to every piece it petrifies, root dot in the Wraith side color.
+
+- Wraith gaze tendrils now drawn behind the pieces (z-index 1).
