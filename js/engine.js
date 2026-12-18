@@ -165,8 +165,8 @@ function baseMoves(board, color) {
       if (haunted(board, r, c, color)) { continue; } /* petrified by an enemy Wraith */
       var i, dr, dc, tr, tc, target;
       var seen = {};
-      /* Templar Recall: once per game, each Templar can trade places with
-         his own Empress from anywhere on the board. A pinned or petrified
+      /* Templar Recall: each Templar can bring his own Empress to his square
+         from anywhere on the board; he dies doing it (so once each). A pinned or petrified
          Templar can't (he can't act at all), so shut them down to stop it.
          (Beside her it's just his normal swap.) */
       if (p.type === "highguard" && !p.recalled) {
@@ -545,8 +545,8 @@ function applyMoveRaw(board, move) {
   }
   if (move.kind === "swap") {
     next[move.fromR][move.fromC] = next[move.toR][move.toC];
-    if (move.recall) { var rc = {}; for (var rk in mover) { rc[rk] = mover[rk]; } rc.recalled = true; mover = rc; }
-    next[move.toR][move.toC] = mover;
+    /* Recall: the Empress takes his square and the Templar gives his life (he is gone). */
+    next[move.toR][move.toC] = move.recall ? null : mover;
     return { board: next, fallen: null };
   }
   if (move.kind === "cleanse") {
