@@ -454,3 +454,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Game-start backwards intro song off (INTRO_ON=false). On game over the gameplay music fades out (2.5 s) before the end theme starts.
 
 - Fix: voice lines silent after the split (voBuf declaration was lost); restored.
+
+- Intro "Tap to begin": Space or Enter also starts it (and skips the intro) on a computer.

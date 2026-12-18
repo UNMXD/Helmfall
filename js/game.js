@@ -3922,6 +3922,13 @@ if (typeof document !== "undefined") {
     veil.addEventListener("click", function () {
       if (!started) { playSong().catch(function () {}); run(); } else { skip(); }
     });
+    /* On a computer, Space or Enter works the same as clicking "Tap to begin" (and skips the intro). */
+    document.addEventListener("keydown", function (e) {
+      if (veil.hidden || veil.classList.contains("gone")) { return; }
+      if (e.key !== " " && e.key !== "Enter") { return; }
+      e.preventDefault();
+      veil.click();
+    });
     /* Try to start on its own; browsers that block sound until a tap
        get a quiet "Tap to begin" instead. */
     setTimeout(function () { playSong().then(run, function () { tap.hidden = false; }); }, 0);
