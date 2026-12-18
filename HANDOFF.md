@@ -464,3 +464,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Protection spell back to the 4 orthogonal squares (petrify only). Mage keeps shove + 4-square pull.
 
 - Mage pull: own pieces only (incl. petrified allies and the Empress), whole-board range, first piece in line, >=2 squares away. Puzzles Draw Them In/Rescue/Into the Fire replaced by Pull Back / Long Reach / Stone Shield (all save-goal, unique solutions). 120 bot games: W54 B51 D15, median ~65 moves (longer than before).
+
+- Petrified pieces: only the lower half turns to stone (jagged clip, svg.stoneHalf overlay copy), top keeps side colors. Mage protection shown as white wisps + motes (#wardLayer, renderWards) from Mage to each protected orthogonal ally, behind pieces; brighter when saving from an adjacent Wraith. Blue squares/plus removed.

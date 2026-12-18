@@ -191,7 +191,7 @@
     background-size: 100% 100% !important; box-shadow: inset 0 0 0 2px rgba(60,60,56,0.55), inset 0 2px 6px rgba(255,255,255,0.25); transition: background-color 0.4s; }
   .sq.dk.stoneTile { background-color: #8c8c85 !important; }
   #howtoPanel .mini i.stoneTile { background: #a3a39c !important; box-shadow: inset 0 0 0 1px rgba(60,60,56,0.6); }
-  .piece.haunted svg { filter: url(#stoneTex) drop-shadow(1.4px 0 0 #fff) drop-shadow(-1.4px 0 0 #fff) drop-shadow(0 1.4px 0 #fff) drop-shadow(0 -1.4px 0 #fff) !important; }
+  .piece.haunted svg.stoneHalf { filter: url(#stoneTex) !important; }
   /* ---- Puzzles ---- */
   #puzzlePanel { position: fixed; inset: 0; z-index: 61; overflow-y: auto; color: #f3e6da;
     background: radial-gradient(120% 60% at 50% 0%, #3a1418 0%, #120809 55%, #0a0506 100%); }
@@ -539,6 +539,17 @@
   svg.mageZap .zh { fill: rgba(220,200,255,0.55); }
   @keyframes zapFlick { 0% { opacity: 0; } 10% { opacity: 1; } 30% { opacity: 0.35; } 42% { opacity: 1; } 100% { opacity: 0; } }
   /* Dotted arcs previewing where a selected Archer can shoot. */
+  /* Mage protection wisps: soft white light flowing from the Mage to the allies he shields. */
+  .sq > .piece { z-index: 2; }
+  #wardLayer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; overflow: visible; }
+  #wardLayer .wispGlow { fill: none; stroke: rgba(190,220,255,0.32); stroke-width: 3; stroke-linecap: round; animation: wispBreath 2.8s ease-in-out infinite; }
+  #wardLayer .wisp { fill: none; stroke: #fff; stroke-width: 0.5; stroke-linecap: round; stroke-dasharray: 2.2 3.4; opacity: 0.75; animation: wispFlow 1.6s linear infinite; }
+  #wardLayer .wispGlow.hot { stroke: rgba(200,228,255,0.5); stroke-width: 3.6; }
+  #wardLayer .wisp.hot { stroke-width: 0.5; opacity: 1; animation-duration: 1s; }
+  #wardLayer .mote { fill: #fff; filter: drop-shadow(0 0 0.8px rgba(170,210,255,0.95)); }
+  @keyframes wispFlow { to { stroke-dashoffset: -11.2; } }
+  @keyframes wispBreath { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #wardLayer .wisp, #wardLayer .wispGlow { animation: none; } }
   #arcLayer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; }
   .fxArrow svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .fxTrail { position: absolute; left: 0; top: 0; height: 3px; z-index: 6; pointer-events: none; border-radius: 2px;
@@ -1162,10 +1173,13 @@
   /* Petrified = turned to stone, but each side keeps its value:
      light pieces become pale marble, dark pieces dark basalt. Grain and
      hairline veins come from the #stoneTex filter (clipped to the piece). */
-  .piece.w.haunted { --fill: #c7c9c4; --line: #3f4441; --detail: #3f4441; }
-  .piece.b.haunted { --fill: #3a4249; --line: #15191c; --detail: #a9b3ba; }
-  .piece.haunted svg { --gem: #7d8a86 !important; filter: url(#stoneTex); }
-  .piece.b.haunted > svg > g { filter: drop-shadow(0 0 0.8px rgba(200,214,222,0.8)); }
+  /* Only the lower half turns to stone (a jagged line creeping up), so you can still tell whose piece it is. */
+  .piece > svg.stoneHalf { position: absolute; inset: 0; }
+  .piece:not(.haunted) > svg.stoneHalf { display: none; }
+  .piece.haunted > svg.stoneHalf { clip-path: polygon(0 56%, 14% 52%, 27% 58%, 41% 50%, 55% 57%, 69% 49%, 83% 55%, 100% 51%, 100% 100%, 0 100%); }
+  .piece.w.haunted > svg.stoneHalf { --fill: #c7c9c4; --line: #3f4441; --detail: #3f4441; }
+  .piece.b.haunted > svg.stoneHalf { --fill: #6d757b; --line: #15191c; --detail: #c3ccd2; }
+  .piece.haunted > svg.stoneHalf { --gem: #7d8a86 !important; }
   .piece.haunted::after { display: none; }
   #pieceList .moves { list-style: none; margin: 0; padding: 4px 0 12px; display: grid; gap: 10px; }
   #pieceList .moves li { display: flex; gap: 12px; align-items: center; font-size: 14px; line-height: 1.4; }

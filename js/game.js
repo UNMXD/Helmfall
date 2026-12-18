@@ -180,6 +180,56 @@ if (typeof document !== "undefined") {
   /* The one accent color in the game: shot lines. Swap here to taste. */
   var SHOT_COLOR = "#d62b2b", PUSH_COLOR = "#6fd0ff"; /* red = attack, light blue = friendly push */
   var arcLayer = null, arcKey = "";
+  /* Mage protection: wisps of white light flow from each active Mage to the
+     allies he's shielding from stone (the 4 squares straight beside him).
+     Brighter, with more motes, when he's actively saving one from a Wraith. */
+  var wardLayer = null, wardKey = "";
+  function renderWards() {
+    if (!wardLayer) { return; }
+    var links = [];
+    if (board && !setupMode) {
+      for (var r = 0; r < 9; r++) { for (var c = 0; c < 9; c++) {
+        var m = board[r][c];
+        if (!m || m.type !== "mage" || m.pinned || haunted(board, r, c, m.color)) { continue; }
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          var a = r + d[0], b = c + d[1];
+          if (!inside(a, b)) { return; }
+          var al = board[a][b];
+          if (!al || al.color !== m.color || al.type === "queen" || al.type === "wraith" || al.type === "wall") { return; }
+          var saving = false;
+          for (var q = 0; q < 4; q++) {
+            var xr = a + [1, -1, 0, 0][q], xc = b + [0, 0, 1, -1][q];
+            var xw = inside(xr, xc) && board[xr][xc];
+            if (xw && xw.type === "wraith" && xw.color !== m.color && !xw.pinned) { saving = true; }
+          }
+          links.push({ r0: r, c0: c, r1: a, c1: b, hot: saving });
+        });
+      } }
+    }
+    var key = links.map(function (l) { return l.r0 + "" + l.c0 + l.r1 + l.c1 + (l.hot ? "h" : ""); }).join("|");
+    if (key === wardKey) { return; }
+    wardKey = key;
+    var S = 100 / 9, html = "";
+    links.forEach(function (l, li) {
+      var x0 = (l.c0 + 0.5) * S, y0 = (l.r0 + 0.5) * S, x1 = (l.c1 + 0.5) * S, y1 = (l.r1 + 0.5) * S;
+      var dx = x1 - x0, dy = y1 - y0, nx = -dy * 0.13, ny = dx * 0.13;
+      var sx = x0 + dx * 0.08, sy = y0 + dy * 0.08, ex = x1 - dx * 0.08, ey = y1 - dy * 0.08;
+      [1, -1, 0.4].forEach(function (w, k) {
+        var d = "M" + sx.toFixed(2) + " " + sy.toFixed(2) + " C" + (x0 + dx * 0.45 + nx * w).toFixed(2) + " " + (y0 + dy * 0.45 + ny * w).toFixed(2) + " " +
+          (x0 + dx * 0.6 - nx * w).toFixed(2) + " " + (y0 + dy * 0.6 - ny * w).toFixed(2) + " " + ex.toFixed(2) + " " + ey.toFixed(2);
+        var id = "wp" + li + "_" + k;
+        html += '<path id="' + id + '" class="wispGlow' + (l.hot ? " hot" : "") + '" d="' + d + '" style="animation-delay:' + (-k * 0.7) + 's"/>' +
+          '<path class="wisp' + (l.hot ? " hot" : "") + '" d="' + d + '" style="animation-delay:' + (-k * 0.5 - li * 0.3) + 's"/>';
+        var motes = l.hot ? 3 : 2;
+        for (var n = 0; n < motes; n++) {
+          var dur = (1.7 + k * 0.35 + n * 0.25).toFixed(2), beg = (-(n * dur / motes) - li * 0.4).toFixed(2);
+          html += '<circle class="mote' + (l.hot ? " hot" : "") + '" r="' + (l.hot ? 0.55 : 0.42) + '"><animateMotion dur="' + dur + 's" begin="' + beg + 's" repeatCount="indefinite"><mpath href="#' + id + '"/></animateMotion>' +
+            '<animate attributeName="opacity" values="0;1;0.9;0" dur="' + dur + 's" begin="' + beg + 's" repeatCount="indefinite"/></circle>';
+        }
+      });
+    });
+    wardLayer.innerHTML = html;
+  }
   var MAGE_COLOR = "#b98bff";
   /* A jagged, lightning-style path between two points (board units 0-100). */
   function zigPath(x1, y1, x2, y2, seed, amp) {
@@ -1199,6 +1249,9 @@ if (typeof document !== "undefined") {
     }
     boardEl.appendChild(choiceEl);
     var arcNS = "http://www.w3.org/2000/svg";
+    wardLayer = document.createElementNS(arcNS, "svg");
+    wardLayer.setAttribute("id", "wardLayer"); wardLayer.setAttribute("viewBox", "0 0 100 100"); wardLayer.setAttribute("preserveAspectRatio", "none");
+    boardEl.appendChild(wardLayer);
     arcLayer = document.createElementNS(arcNS, "svg");
     arcLayer.setAttribute("id", "arcLayer");
     boardEl.appendChild(arcLayer);
@@ -1465,6 +1518,7 @@ if (typeof document !== "undefined") {
     renderBars();
     renderOver();
     renderArcs();
+    renderWards();
     if (setupMode) { lastMovesEl.textContent = ""; } else { renderLog(); }
     renderChoice();
     var markers = {}, badges = {};
@@ -1533,8 +1587,7 @@ if (typeof document !== "undefined") {
           ((r + c) % 2 ? " dk" : "") +
           (selected && selected.r === r && selected.c === c ? " selected" : "") +
           (p && p.type !== "queen" && !setupMode && haunted(board, r, c, p.color) ? " stoneTile" : "") +
-          (wardHit[r + "," + c] ? " wardHit" : "") +
-          (wardSet[r + "," + c] ? " ward" + (function () { /* outline only the outside edge of the plus */
+          (false ? " ward" + (function () { /* outline only the outside edge of the plus */
             var wcol = wardSet[r + "," + c], fl = boardEl.classList.contains("flipped"), o = "";
             var sides = [[-1, 0, fl ? "wB" : "wT"], [1, 0, fl ? "wT" : "wB"], [0, -1, fl ? "wR" : "wL"], [0, 1, fl ? "wL" : "wR"]];
             sides.forEach(function (sd) { if (wardSet[(r + sd[0]) + "," + (c + sd[1])] !== wcol) { o += " " + sd[2]; } });
@@ -1568,7 +1621,8 @@ if (typeof document !== "undefined") {
               pd = 160 + Math.max(Math.abs(lastMove.targetR - lastMove.fromR), Math.abs(lastMove.targetC - lastMove.fromC)) * 55 + 240;
             }
             els.piece.style.setProperty("--pin-delay", pd + "ms");
-            els.piece.innerHTML = pieceSvg(p.type);
+            /* Petrified: a stone copy over the lower half; the top half keeps its colors. */
+            els.piece.innerHTML = pieceSvg(p.type) + (isHaunted ? pieceSvg(p.type).replace('<svg ', '<svg class="stoneHalf" ') : "");
             /* After a shot, turning to stone (or back) waits until the arrow
                lands, so the change lines up with the hit. */
             if (wasHaunted !== !!isHaunted && lastMove && lastMove.kind === "shoot" && viewIndex === null) {
@@ -4025,7 +4079,7 @@ if (typeof document !== "undefined") {
     howtoEl.hidden = true;
   });
   function miniPiece(type, color) {
-    return '<span class="piece ' + color + " " + type + '">' + pieceSvg(type) + "</span>";
+    return '<span class="piece ' + color + " " + type + '">' + pieceSvg(type) + (/haunted/.test(color) ? pieceSvg(type).replace("<svg ", '<svg class="stoneHalf" ') : "") + "</span>";
   }
   if (document.getElementById("markerKey")) document.getElementById("markerKey").innerHTML = [
     ["dot", "move"], ["ring", "push"], ["ring shoot", "shoot"],
