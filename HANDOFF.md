@@ -437,3 +437,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Front rank swapped: Archer, Brute, Vanguard, Mage, Vanguard, Brute, Archer (Vanguards in front of the Templars). Old opening book disabled (built for the previous rank). 120 bot games: W57 B53 D10, median ~55 moves.
 
 - Vanguards no longer block arrows (only Templars do). Vanguard text/guide reverted.
+
+- Blocked shots (Templar/Wall first in line) no longer draw a dotted line or X: no shot option is shown there.

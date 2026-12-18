@@ -2635,7 +2635,8 @@ if (typeof document !== "undefined") {
         '" fill="none" stroke="' + SHOT_COLOR + '" stroke-opacity="0.85" stroke-width="0.8" stroke-dasharray="1.6 1.4" stroke-linecap="round"/>' +
         '<circle cx="' + p2.x + '" cy="' + p2.y + '" r="1.4" fill="' + SHOT_COLOR + '"/>';
     });
-    blocked.forEach(function (b) {
+    /* Blocked lines (a Templar or Wall in the way) are not drawn at all: there's no shot there. */
+    [].forEach(function (b) {
       var p0 = { x: (src.c + 0.5) * S, y: (src.r + 0.5) * S };
       var p2 = { x: (b.c + 0.5) * S, y: (b.r + 0.5) * S };
       var x = 1.6;
