@@ -4341,6 +4341,8 @@ if (typeof document !== "undefined") {
   var endSrc = null;
   function endTheme(S, t) {
     stopIntro();
+    /* Let the gameplay music fade out first, then the ending song starts. */
+    if (mus.playing) { musicStop(S, 2.5); t = Math.max(t, S.ctx.currentTime + 2.7); }
     loadEndTheme(S, function (b) {
       if (onTitle()) { return; } /* left for the menu before it started */
       if (endSrc) { try { endSrc.stop(); } catch (e) {} }
@@ -4357,9 +4359,10 @@ if (typeof document !== "undefined") {
     if (introSrc) { var s0 = introSrc, g0 = introGain; introSrc = null;
       try { var n = g0.context.currentTime; g0.gain.cancelScheduledValues(n); g0.gain.setValueAtTime(g0.gain.value, n); g0.gain.linearRampToValueAtTime(0, n + 0.4); s0.stop(n + 0.45); } catch (e) {} }
   }
+  var INTRO_ON = false; /* the backwards game-start song is off for now (may come back later) */
   function introTheme() {
     if (window.fadeTitleSong) { window.fadeTitleSong(); }
-    if (!soundOn) { return; }
+    if (!soundOn || !INTRO_ON) { return; }
     var S = sfxCtx(); if (!S) { return; }
     function play(rb) {
       stopIntro();

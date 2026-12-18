@@ -450,3 +450,5 @@ Workflow: local server `python3 -m http.server 8766 --directory /home/claude/hel
 Artifact: publish_files with every game file (index.html, css, js, assets) in mode "replace".
 
 - Gameplay music: 6 guitar loops (assets/music/layers, 25.6 s each, synced on one clock). 1 from start, 2 at random move 2-6, 3 at move 10, war at move 20/collapse: 3 finishes its loop then 4+4b+5 take over. Fades out on game over, off on title/setup. Menu has Music: on/off (spyre_music).
+
+- Game-start backwards intro song off (INTRO_ON=false). On game over the gameplay music fades out (2.5 s) before the end theme starts.
