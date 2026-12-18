@@ -425,3 +425,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Mage can body-shove the piece beside him 1 square (friend or enemy), like the others. How to play updated.
 
 - Templar unbreakable shield removed: anyone can shove, pull, charge or drag him. He only blocks arrows now (like the Vanguard): no shot, no pin. Blocked-shot X also shows on Templars/Vanguards. Text/guide updated.
+
+- Mage protection spell: allies orthogonally beside an active Mage (not pinned/petrified) cannot be petrified or pinned. Shown as a glowing blue plus outline (outer edge only; same-side Mages merge). Two adjacent Mages protect each other. Guide/tooltips updated.
