@@ -527,3 +527,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Second soundtrack "Orchestra" (Gameplay 2): 9 parts in assets/music/layers/gameplay2-*.mp3, each a 46.27 s (64-bar) cycle exported in sync. TRACKS table in game.js; part enters at its move number on the next boundary of its own clip length (Ableton clip lengths: 1=32, 5=64, 8/15/18/20-1=16, 20-2/27/30=32 bars). Menu row #trackBtn "Soundtrack: Strings/Orchestra" (localStorage spyre_track) switches and reloads. Strings unchanged.
 
 - Orchestra: parts 5 and 8 now come in on the next bar after their move (1 and 8 are percussive; 5 can overlap right away). Others still wait for their own loop line.
+
+- Orchestra is now the default soundtrack (a saved spyre_track choice still wins).

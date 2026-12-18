@@ -4989,7 +4989,7 @@ if (typeof document !== "undefined") {
       /* 1 and 8 are percussive and 5 overlaps freely: they come in on the next bar. */
       enter: { g1: [0, 32], g5: [5, 1], g8: [8, 1], g15: [15, 16], g18: [18, 16], g20a: [20, 16], g20b: [20, 32], g27: [27, 32], g30: [30, 32] } }
   };
-  var musicTrack = "strings";
+  var musicTrack = "orchestra"; /* default; a saved menu choice wins */
   try { if (TRACKS[localStorage.getItem("spyre_track")]) { musicTrack = localStorage.getItem("spyre_track"); } } catch (e) {}
   var MUSIC_LOOP, MUSIC_BAR, MUSIC_FILES, MUSIC_GAIN;
   function musicUseTrack(id) {
