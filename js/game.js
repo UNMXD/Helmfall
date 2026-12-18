@@ -4356,7 +4356,7 @@ if (typeof document !== "undefined") {
       for (var j = 0; j < nd.length; j++) { nd[j] = Math.random() * 2 - 1; }
       sfx = { ctx: ctx, out: outG, room: hall(0.6, 3), abyss: hall(3.5, 2), noise: noiseBuf };
     }
-    if (sfx.ctx.state !== "running") { sfx.ctx.resume(); }
+    if (sfx.ctx.state !== "running" && !document.hidden) { sfx.ctx.resume(); }
     return sfx;
   }
   function send(S, node, dry, room, abyss) {
@@ -5015,7 +5015,25 @@ if (typeof document !== "undefined") {
     g.gain.cancelScheduledValues(at); g.gain.setValueAtTime(g.gain.value, at);
     g.gain.linearRampToValueAtTime(want, at + ramp);
   }
+  /* Lock the phone or switch apps: all game audio (music, sounds, the title
+     song) pauses, and picks up where it left off when you come back. The
+     music layers share one clock, so they stay in sync. */
+  var titleWasPlaying = false;
+  function audioAway(away) {
+    var ts = document.getElementById("titleSong");
+    if (away) {
+      if (sfx && sfx.ctx.state === "running") { sfx.ctx.suspend(); }
+      if (ts && !ts.paused) { titleWasPlaying = true; ts.pause(); }
+    } else {
+      if (sfx && sfx.ctx.state !== "running") { sfx.ctx.resume(); }
+      if (ts && titleWasPlaying) { titleWasPlaying = false; ts.play().catch(function () {}); }
+    }
+  }
+  document.addEventListener("visibilitychange", function () { audioAway(document.hidden); });
+  window.addEventListener("pagehide", function () { audioAway(true); });
+  window.addEventListener("pageshow", function () { if (!document.hidden) { audioAway(false); } });
   function musicTick() {
+    if (document.hidden) { return; }
     var want = soundOn && musicOn && !onTitle() && !setupMode && !gameOver;
     var S = (want || mus.playing) ? sfxCtx() : null;
     if (!S) { return; }
