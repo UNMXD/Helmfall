@@ -421,3 +421,5 @@ Arrows fly over your own pieces and stop at the first ENEMY in the line. Desktop
 - Vanguard blocks arrows: cannot be shot, pinned or knocked back by an arrow; still shoved/pulled. Archer guide examples switched to Brute; Vanguard guide line added.
 
 - Spyre look reverted to the original: blurred violet pillar glow (with screen blend) and the plain glowing pit; magma cracks and see-through breathing beam removed. Lightning strikes kept.
+
+- Mage can body-shove the piece beside him 1 square (friend or enemy), like the others. How to play updated.
