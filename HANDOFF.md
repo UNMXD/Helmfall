@@ -510,3 +510,6 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Wraith gaze tendrils (#gazeLayer, renderGaze): stone-mist links from each unpinned Wraith to every piece it petrifies, root dot in the Wraith side color.
 
 - Wraith gaze tendrils now drawn behind the pieces (z-index 1).
+
+- Menu redesigned (index.html #menuSheet, styles at end of style.css): dark bottom sheet, 3x2 icon tiles (Resume, New game, How to play, Your army, Moves, Main menu), Settings with switches (Music, Sound, Clock, Mode; msFormat() turns "Name: value" text into label + switch/pill), Developer tools tucked in a collapsible section. Old duplicate Music button (retired built-in ambient music) removed; musicEl now a detached element.
+- How to play refreshed: Swap = Templar with Empress only, Shoot button added, Wall leftovers removed (Vanguard/Brute), Wraith mist + half-stone line, Wraith summary, Empress-in-danger save line.
