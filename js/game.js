@@ -4622,7 +4622,7 @@ if (typeof document !== "undefined") {
      short dark reverb), played with the callout. */
   /* Voice lines live in assets/voice/. Each is fetched once at load so it plays on time. */
   var VO_SRC = { pin: "assets/voice/pinned.mp3", stone: "assets/voice/petrified.mp3", sac: "assets/voice/sacrifice.mp3", fall: "assets/voice/banished.mp3", corner: "assets/voice/cornered.mp3" };
-  var voRaw = {};
+  var voRaw = {}, voBuf = {};
   if (typeof fetch === "function") { Object.keys(VO_SRC).forEach(function (k) { voRaw[k] = fetch(VO_SRC[k]).then(function (r) { return r.arrayBuffer(); }).catch(function () { return null; }); }); }
   function voice(kind) {
     if (!soundOn || !VO_SRC[kind]) { return; }
