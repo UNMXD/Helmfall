@@ -4892,7 +4892,7 @@ if (typeof document !== "undefined") {
      3 at move 15, and 4-6 together at move 20 (on the next loop line). */
   var MUSIC_LOOP = 24, MUSIC_BAR = 3;
   var MUSIC_FILES = { s1: "strings-1", s2: "strings-2", s3: "strings-3", s4: "strings-4", s5: "strings-5", s6: "strings-6" };
-  var MUSIC_GAIN = { s1: 0.9, s2: 1.0, s3: 0.62, s4: 0.85, s5: 0.85, s6: 0.8 };
+  var MUSIC_GAIN = { s1: 0.9, s2: 1.0, s3: 0.62, s4: 0.85, s5: 0.85, s6: 0.5 }; /* 6 sits lower in the mix */
   var musicOn = true;
   try { musicOn = localStorage.getItem("spyre_music") !== "off"; } catch (e) {}
   var mus = { raw: null, buf: {}, ready: false, loading: false, playing: false, t0: 0, src: {}, g: {}, master: null,
