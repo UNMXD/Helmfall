@@ -533,3 +533,5 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - Orchestra: 20-2, 27 and 30 lowered from 0.7 to 0.45 (about -4 dB).
 
 - Orchestra drama (musicDrama in game.js): from move 15 the last five parts (18, 20-1, 20-2, 27, 30) follow a drama level, not fixed moves. Level = slow base by move (19:1, 23:2, 27:3, 33:4) + heat from momentum (score swing over a full move >250 or lead flip past +/-100 = +2 for 3 moves; >120 = +1 for 2 moves) + 1 if an Empress is cornered + 1 during the collapse. Rises at once, falls one part per full move (2 s fade). Parts still enter/leave on their own loop lines. Thresholds from bot games: full-move swing p95 ~110, p99 ~245.
+
+- How to play: Templar Recall line now says once per game, trade places, grey ring when used (was: he dies). Archer Templar-block line mentions the faint line with an X. Added Recall to the button list.
