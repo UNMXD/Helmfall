@@ -4986,7 +4986,7 @@ if (typeof document !== "undefined") {
     orchestra: { name: "Orchestra", loop: 2040289 / 44100, bar: 2040289 / 44100 / 64,
       files: { g1: "gameplay2-1", g5: "gameplay2-5", g8: "gameplay2-8", g15: "gameplay2-15", g18: "gameplay2-18",
         g20a: "gameplay2-20-1", g20b: "gameplay2-20-2", g27: "gameplay2-27", g30: "gameplay2-30" },
-      gain: { g1: 0.7, g5: 0.7, g8: 0.7, g15: 0.7, g18: 0.7, g20a: 0.7, g20b: 0.45, g27: 0.45, g30: 0.45 } /* 20-2, 27, 30 sit about 4 dB lower */,
+      gain: { g1: 0.7, g5: 0.7, g8: 0.7, g15: 0.7, g18: 0.7, g20a: 0.7, g20b: 0.3, g27: 0.3, g30: 0.3 } /* 20-2, 27, 30 sit about 7 dB lower */,
       /* 1 and 8 are percussive and 5 overlaps freely: they come in on the next bar. */
       enter: { g1: [0, 32], g5: [5, 1], g8: [8, 1], g15: [15, 16], g18: [18, 16], g20a: [20, 16], g20b: [20, 32], g27: [27, 32], g30: [30, 32] } }
   };
@@ -5032,7 +5032,7 @@ if (typeof document !== "undefined") {
     });
     mus.master.gain.setValueAtTime(0.0001, mus.t0 - 0.02);
     mus.master.gain.linearRampToValueAtTime(0.32, mus.t0 + 0.01); /* no long fade-in: it starts right on the first chord */
-    mus.playing = true; mus.war = false; mus.warAt = null; mus.dr = null;
+    mus.playing = true; mus.war = false; mus.warAt = null; mus.dr = null; mus.sc = null;
     mus.l2At = 4 + Math.floor(Math.random() * 9); /* 2 to 6 full moves in */
   }
   function musicStop(S, fade) {
@@ -5087,6 +5087,8 @@ if (typeof document !== "undefined") {
     if (musicTrack === "orchestra") {
       var EN = TRACKS.orchestra.enter, LATE = ["g18", "g20a", "g20b", "g27", "g30"];
       var lv = musicDrama(moveNo);
+      if (!puzzleMode && moveNo >= 25) { musicEvolve(S, lv); return; }
+      mus.sc = null;
       Object.keys(EN).forEach(function (k) {
         var li = LATE.indexOf(k);
         var on = k === "g1" || (!puzzleMode && (li < 0 ? moveNo >= EN[k][0] : lv > li));
@@ -5130,6 +5132,45 @@ if (typeof document !== "undefined") {
       else if (want < D.shown && ply - D.at >= 2) { D.shown -= 1; D.at = ply; }
     }
     return D.shown;
+  }
+  /* Orchestra after move 25: the arrangement evolves. Every 16 bars it
+     picks a new "scene" (a set of parts), from stripped-down to full,
+     leaning fuller when the game is tense (the drama level) and sparer
+     when it's calm, never the same scene twice in a row. All parts share
+     one clock, so any change lands on the 16-bar line and stays in time.
+     Parts coming in either hit on the downbeat or swell in over the 4
+     bars before it; parts leaving fade over 1 or 4 bars. */
+  var SCENES = [
+    { n: "strip", i: 1, p: ["g1", "g8", "g15"] },
+    { n: "pulse", i: 1, p: ["g1", "g5", "g18"] },
+    { n: "breath", i: 1, p: ["g5", "g8", "g20b"] },
+    { n: "mid", i: 2, p: ["g1", "g5", "g8", "g15", "g20a"] },
+    { n: "glide", i: 2, p: ["g8", "g15", "g20a", "g27"] },
+    { n: "rise", i: 3, p: ["g1", "g5", "g8", "g15", "g18", "g20a", "g20b"] },
+    { n: "soar", i: 3, p: ["g1", "g8", "g18", "g27", "g30"] },
+    { n: "full", i: 4, p: ["g1", "g5", "g8", "g15", "g18", "g20a", "g20b", "g27", "g30"] }
+  ];
+  function musicEvolve(S, lv) {
+    var len = 16 * MUSIC_BAR, at = musicNext(S, len), idx = Math.round((at - mus.t0) / len);
+    if (mus.sc && mus.sc.idx === idx) { return; }
+    var last = mus.sc ? mus.sc.n : "";
+    var target = Math.max(1, Math.min(4, 1 + Math.round(lv * 3 / 5) + (Math.random() < 0.3 ? (Math.random() < 0.5 ? -1 : 1) : 0)));
+    var pool = SCENES.filter(function (x) { return x.n !== last && Math.abs(x.i - target) <= (x.i === target ? 0 : 1); });
+    var best = pool.filter(function (x) { return x.i === target; });
+    var pick = (best.length && Math.random() < 0.7 ? best : pool);
+    var sc = pick[Math.floor(Math.random() * pick.length)] || SCENES[3];
+    mus.sc = { idx: idx, n: sc.n };
+    var bar = MUSIC_BAR, now = S.ctx.currentTime;
+    Object.keys(MUSIC_FILES).forEach(function (k) {
+      var on = sc.p.indexOf(k) >= 0, g = mus.g[k];
+      if (!g || (g._want > 0) === on) { return; }
+      if (on) {
+        var swell = Math.random() < 0.5 && at - 4 * bar > now + 0.1;
+        musicSet(k, true, swell ? at - 4 * bar : Math.max(now, at - 0.04), swell ? 4 * bar : 0.05);
+      } else {
+        musicSet(k, false, Math.max(now, at - 0.04), Math.random() < 0.5 ? 4 * bar : bar);
+      }
+    });
   }
   setInterval(musicTick, 250);
   /* ---- "You have no chance…" ----
