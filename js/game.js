@@ -4981,9 +4981,16 @@ if (typeof document !== "undefined") {
      next boundary of its own clip length (16, 32 or 64 bars), so it
      always lands on its own downbeat. */
   var TRACKS = {
-    strings: { name: "Strings", loop: 24, bar: 3,
-      files: { s1: "strings-1", s2: "strings-2", s3: "strings-3" },
-      gain: { s1: 0.9, s2: 1.0, s3: 0.62 } },
+    /* Guitar (Dec 19): seven parts, each a 40.32 s loop at 125 BPM (84
+       beats), exported in sync and normalized, so the gains balance them by
+       loudness. bar = 4 beats; the phrase is 12 beats (the "anywhere" riffs
+       repeat every 12, and 84 = 7 phrases, so phrase lines stay locked
+       across the loop seam). Rhythm is the constant; lead, anywhere and
+       anywhere2 are the free leads; 7, 8 and 9 (8 and 9 are a doubled pair)
+       are the backing. Arranged by musicGuitar(). */
+    guitar: { name: "Guitar", loop: 1778112 / 44100, bar: 1778112 / 44100 / 21,
+      files: { gr: "guitar-rhythm", gl: "guitar-lead", ga: "guitar-anywhere", ga2: "guitar-anywhere2", g7: "guitar-7", g8x: "guitar-8", g9: "guitar-9" },
+      gain: { gr: 0.7, gl: 0.94, ga: 0.72, ga2: 1.4, g7: 0.43, g8x: 0.68, g9: 0.94 } },
     /* Orchestra (Gameplay 2, second take, Dec 19): ten parts, each a 46.27 s
        loop (64 Ableton bars at this tempo; 1 bar = 0.723 s), exported in sync
        and normalized, so the gains below follow Bobby's Ableton faders
@@ -4994,28 +5001,37 @@ if (typeof document !== "undefined") {
       gain: { g1: 0.7, g5: 1.29, g8: 0.95, g12: 0.19, g15: 0.23, g20: 1.38, g22: 0.33, g25: 0.29, g30: 0.27, gR: 1.8 },
       enter: { g1: [0, 32], g5: [5, 8], g8: [8, 16], g12: [12, 16] } }
   };
-  var musicTrack = "orchestra"; /* default; a saved menu choice wins */
-  try { if (TRACKS[localStorage.getItem("spyre_track")]) { musicTrack = localStorage.getItem("spyre_track"); } } catch (e) {}
+  /* Soundtrack choice (menu): "random" (default) picks Orchestra or Guitar
+     at random for each new game; or lock one in. */
+  var musicPref = "random";
+  try { var sp = localStorage.getItem("spyre_track"); if (sp === "random" || TRACKS[sp]) { musicPref = sp; } } catch (e) {}
+  var musicTrack = musicPref === "random" ? (Math.random() < 0.5 ? "orchestra" : "guitar") : musicPref;
+  function musicPickTrack() {
+    var want = musicPref === "random" ? (Math.random() < 0.5 ? "orchestra" : "guitar") : musicPref;
+    if (want !== musicTrack) { musicUseTrack(want); }
+  }
   var MUSIC_LOOP, MUSIC_BAR, MUSIC_FILES, MUSIC_GAIN;
   function musicUseTrack(id) {
     var T = TRACKS[id]; musicTrack = id;
     MUSIC_LOOP = T.loop; MUSIC_BAR = T.bar; MUSIC_FILES = T.files; MUSIC_GAIN = T.gain;
+    if (typeof mus !== "undefined" && mus) { mus.bufs[id] = mus.bufs[id] || {}; mus.buf = mus.bufs[id]; mus.ready = !!mus.readyT[id]; mus.loading = !!mus.loadingT[id]; mus.rev = {}; }
   }
   musicUseTrack(musicTrack);
   var musicOn = true;
   try { musicOn = localStorage.getItem("spyre_music") !== "off"; } catch (e) {}
-  var mus = { raw: null, buf: {}, ready: false, loading: false, playing: false, t0: 0, src: {}, g: {}, master: null,
+  var mus = { raw: null, buf: {}, bufs: {}, readyT: {}, loadingT: {}, picked: false, ready: false, loading: false, playing: false, t0: 0, src: {}, g: {}, master: null,
     l2At: 6, war: false, warAt: null, lastPly: 0 };
   function musicLoad(S) {
-    if (mus.ready || mus.loading) { return; }
-    mus.loading = true;
-    var keys = Object.keys(MUSIC_FILES), left = keys.length;
+    var tr = musicTrack;
+    mus.bufs[tr] = mus.bufs[tr] || {}; mus.buf = mus.bufs[tr];
+    if (mus.readyT[tr] || mus.loadingT[tr]) { return; }
+    mus.loadingT[tr] = true;
+    var files = TRACKS[tr].files, keys = Object.keys(files), left = keys.length, store = mus.bufs[tr];
     keys.forEach(function (k) {
-      var tr = musicTrack;
-      fetch("assets/music/layers/" + MUSIC_FILES[k] + ".mp3").then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
-        S.ctx.decodeAudioData(ab, function (b) { if (tr !== musicTrack) { return; } mus.buf[k] = b; if (--left === 0) { mus.ready = true; mus.loading = false; } },
-          function () { mus.loading = false; });
-      }).catch(function () { mus.loading = false; });
+      fetch("assets/music/layers/" + files[k] + ".mp3").then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+        S.ctx.decodeAudioData(ab, function (b) { store[k] = b; if (--left === 0) { mus.readyT[tr] = true; mus.loadingT[tr] = false; } },
+          function () { mus.loadingT[tr] = false; });
+      }).catch(function () { mus.loadingT[tr] = false; });
     });
   }
   /* mp3 adds a little silence at the front unless the decoder trims it. */
@@ -5037,14 +5053,14 @@ if (typeof document !== "undefined") {
       var src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
       src.loopStart = off; src.loopEnd = off + MUSIC_LOOP;
       /* Layer 1 is at full level from the very first beat, so the first chord isn't faded away. */
-      var first = k === "s1" || k === "g1";
+      var first = k === "g1" || k === "gr";
       var g = ctx.createGain(); g.gain.value = first ? MUSIC_GAIN[k] : 0; if (first) { g._want = MUSIC_GAIN[k]; }
       src.connect(g); g.connect(mus.master); src.start(mus.t0, off);
       mus.src[k] = src; mus.g[k] = g;
     });
     mus.master.gain.setValueAtTime(0.0001, mus.t0 - 0.02);
     mus.master.gain.linearRampToValueAtTime(0.32, mus.t0 + 0.01); /* no long fade-in: it starts right on the first chord */
-    mus.playing = true; mus.war = false; mus.warAt = null; mus.dr = null; mus.sc = null; mus.rnd = null;
+    mus.playing = true; mus.war = false; mus.warAt = null; mus.dr = null; mus.sc = null; mus.rnd = null; mus.gs = null;
     mus.l2At = 4 + Math.floor(Math.random() * 9); /* 2 to 6 full moves in */
   }
   function musicStop(S, fade) {
@@ -5090,9 +5106,13 @@ if (typeof document !== "undefined") {
     var S = (want || mus.playing) ? sfxCtx() : null;
     if (!S) { return; }
     if (!want) { musicStop(S, gameOver ? 2.5 : 0.8); return; }
-    if (!mus.ready) { musicLoad(S); return; }
-    if (ply < mus.lastPly - 2 || (ply === 0 && mus.lastPly > 0)) { musicStop(S, 0.6); } /* new game */
+    var newGame = ply < mus.lastPly - 2 || (ply === 0 && mus.lastPly > 0);
+    if (newGame && mus.playing) { musicStop(S, 0.6); }
+    if (newGame) { mus.picked = false; }
     mus.lastPly = ply;
+    if (!mus.playing && !mus.picked) { musicPickTrack(); mus.picked = true; } /* a fresh pick for each new game */
+    if (!mus.readyT[musicTrack]) { musicLoad(S); return; }
+    mus.buf = mus.bufs[musicTrack];
     if (!mus.playing) { musicStart(S); }
     var bar = musicNext(S, MUSIC_BAR);
     var moveNo = Math.floor(ply / 2);
@@ -5111,11 +5131,7 @@ if (typeof document !== "undefined") {
       });
       return;
     }
-    var warNow = !puzzleMode && (ply >= 40 || RING > 0 || PYRE_LIT);
-    mus.war = warNow; mus.warAt = null;
-    musicSet("s1", true, bar, 0.5);
-    musicSet("s2", !puzzleMode && moveNo >= 10, bar, 1.5);
-    musicSet("s3", warNow, bar, 1.5);
+    musicGuitar(S, moveNo, musicDrama(moveNo));
   }
   /* Orchestra drama: from move 15 on, the last five parts (18, 20-1, 20-2,
      27, 30) come in by how tense the game is, not by a fixed move. A slow
@@ -5209,14 +5225,98 @@ if (typeof document !== "undefined") {
   /* Big moments (a piece banished, a sacrifice, Recall, Raise, the Spyre,
      the collapse, a big swing in the game): the music blooms into a long
      reverb for a few bars, then dries back out. */
-  function musicVerb(amount) {
+  function musicVerb(amount, when) {
     if (!mus.playing || !mus.wet || !sfx) { return; }
-    var t = sfx.ctx.currentTime, w = mus.wet.gain, cur = Math.max(w.value, 0);
+    var t = Math.max(sfx.ctx.currentTime, when || 0), w = mus.wet.gain, cur = Math.max(w.value, 0);
     var peak = Math.max(cur, amount);
     w.cancelScheduledValues(t); w.setValueAtTime(cur, t);
     w.linearRampToValueAtTime(peak, t + 0.25);
     w.setValueAtTime(peak, t + 2 * MUSIC_BAR);
     w.linearRampToValueAtTime(0, t + 8 * MUSIC_BAR);
+  }
+  /* Guitar arrangement: more restless than the Orchestra.
+     - Rhythm plays the whole time.
+     - The leads (lead, anywhere, anywhere2) come and go on their own, alone
+       or together, from move 3: each phrase line every lead may come in, stay
+       or drop out (a lead stays at least 2 phrases), more of them the tenser
+       the game. Never more than two at once unless things are serious.
+     - Backing builds by move: 8 at move 5, its double 9 at move 8, 7 at move 11.
+     - From move 12 the backing moves on the music's own clock: every 1 to 3
+       phrases a new backing set (none / one / two / all three), from the
+       drama level plus randomness.
+     - When things get serious (drama 4+, an Empress cornered, the collapse)
+       it blends everything: all seven parts together, held 2 to 4 phrases,
+       blooming into reverb as it lands.
+     - Now and then a drop: one phrase of rhythm alone, then everything slams
+       back on the next line with a reverb bloom.
+     - Every change lands on a phrase line (12 beats). Parts either hit the
+       downbeat, swell in over a phrase, or fade out over a bar or a phrase. */
+  function musicGuitar(S, moveNo, lv) {
+    var ph = MUSIC_BAR * 3, at = musicNext(S, ph), idx = Math.round((at - mus.t0) / ph), now = S.ctx.currentTime;
+    if (puzzleMode) { ["gl", "ga", "ga2", "g7", "g8x", "g9"].forEach(function (k) { musicSet(k, false, now, 1); }); return; }
+    var G = mus.gs || (mus.gs = { idx: -1, lead: { gl: 0, ga: 0, ga2: 0 }, back: [], until: -1, blend: -99, drop: -99 });
+    if (G.idx === idx) { return; }
+    G.idx = idx;
+    /* serious: a big momentum swing, an Empress cornered, the collapse, or the
+       late-game peak. The full blend is a moment: 2-4 phrases, then it cools
+       off for at least 5 phrases before it can blend again. */
+    var heat = mus.dr ? mus.dr.heat : 0;
+    var serious = lv >= 4 || heat >= 2 || isCornered(board, "w") || isCornered(board, "b") || RING > 0 || PYRE_LIT;
+    var on = {}, verb = 0;
+    /* backing */
+    var back;
+    if (moveNo < 12) {
+      back = [];
+      if (moveNo >= 5) { back.push("g8x"); }
+      if (moveNo >= 8) { back.push("g9"); }
+      if (moveNo >= 11) { back.push("g7"); }
+      G.back = back;
+    } else if (G.drop === idx - 1) {
+      back = ["g7", "g8x", "g9"]; G.back = back; G.until = idx + 2; verb = 0.5; /* slam back after a drop */
+    } else if (serious && G.blend < idx && idx - G.blend >= 6 && Math.random() < 0.6) {
+      G.blend = idx + 1 + Math.floor(Math.random() * 3); verb = 0.55; back = ["g7", "g8x", "g9"]; G.back = back; G.until = G.blend + 1;
+    } else if (G.blend >= idx) {
+      back = ["g7", "g8x", "g9"];
+    } else if (moveNo >= 14 && Math.random() < 0.1 && G.drop < idx - 6) {
+      G.drop = idx; back = []; /* the drop: rhythm alone for a phrase */
+    } else if (idx >= G.until) {
+      var base = moveNo < 19 ? 1.5 : lv * 3 / 5 + (serious ? 0.5 : 0);
+      var t = Math.max(0, Math.min(3, Math.round(base) + (Math.random() < 0.45 ? (Math.random() < 0.5 ? -1 : 1) : 0)));
+      if (moveNo >= 19 && Math.random() < 0.18) { t = Math.random() < 0.5 ? 0 : 1; } /* breathe: strip the backing right back */
+      var SETS = [[[]], [["g7"], ["g8x"], ["g9"], ["g8x", "g9"]], [["g7", "g8x"], ["g7", "g9"], ["g8x", "g9"]], [["g7", "g8x", "g9"]]];
+      var opts = SETS[t].filter(function (x) { return x.join() !== G.back.join(); });
+      back = (opts.length ? opts : SETS[t])[Math.floor(Math.random() * (opts.length || SETS[t].length))];
+      G.back = back; G.until = idx + 1 + Math.floor(Math.random() * 3);
+      if (t >= 2 && Math.random() < 0.25) { verb = 0.35; }
+    } else { back = G.back; }
+    back.forEach(function (k) { on[k] = true; });
+    /* leads */
+    var blending = G.blend >= idx, dropping = G.drop === idx;
+    var leads = ["gl", "ga", "ga2"], nOn = 0;
+    leads.forEach(function (k) {
+      var L = G.lead[k], want;
+      if (moveNo < 3 || dropping) { want = false; }
+      else if (blending) { want = true; }
+      else if (L > 0) { want = L < 2 || Math.random() < 0.55; }
+      else { want = Math.random() < 0.18 + 0.07 * lv; }
+      G.lead[k] = want ? L + 1 : 0;
+    });
+    leads.forEach(function (k) { if (G.lead[k] > 0) { nOn++; } });
+    if (!blending && !serious && nOn > 2) { var drop = leads.filter(function (k) { return G.lead[k] > 0; }).sort(function (a, b) { return G.lead[b] - G.lead[a]; })[0]; G.lead[drop] = 0; }
+    leads.forEach(function (k) { if (G.lead[k] > 0) { on[k] = true; } });
+    /* apply on the phrase line */
+    ["gl", "ga", "ga2", "g7", "g8x", "g9"].forEach(function (k) {
+      var g = mus.g[k]; if (!g) { return; }
+      var want = !!on[k];
+      if ((g._want > 0) === want) { return; }
+      if (want) {
+        var swell = !verb && Math.random() < 0.4 && at - ph > now + 0.1;
+        musicSet(k, true, swell ? at - ph : Math.max(now, at - 0.04), swell ? ph : 0.05);
+      } else {
+        musicSet(k, false, Math.max(now, at - 0.04), dropping ? 0.08 : Math.random() < 0.5 ? ph : MUSIC_BAR);
+      }
+    });
+    if (verb) { musicVerb(verb, at); }
   }
   var VERB_AT = { fall: 0.45, sac: 0.55, queen: 0.75, crumble: 0.45, spyre: 0.6, recall: 0.4, raise: 0.5, tide: 0.35 };
   setInterval(musicTick, 250);
@@ -5506,13 +5606,19 @@ if (typeof document !== "undefined") {
     try { localStorage.setItem("spyre_music", musicOn ? "on" : "off"); } catch (e) {}
   });
   var trackBtn = document.getElementById("trackBtn");
-  trackBtn.textContent = "Soundtrack: " + TRACKS[musicTrack].name;
+  /* Soundtrack: Random (a new pick each game) -> Orchestra -> Guitar */
+  function prefName(p) { return p === "random" ? "Random" : TRACKS[p].name; }
+  trackBtn.textContent = "Soundtrack: " + prefName(musicPref);
   trackBtn.addEventListener("click", function () {
-    var ids = Object.keys(TRACKS), next = ids[(ids.indexOf(musicTrack) + 1) % ids.length];
-    if (mus.playing && sfx) { musicStop(sfx, 0.6); }
-    musicUseTrack(next);
-    mus.buf = {}; mus.rev = {}; mus.ready = false; mus.loading = false;
-    this.textContent = "Soundtrack: " + TRACKS[next].name;
+    var ids = ["random", "orchestra", "guitar"], next = ids[(ids.indexOf(musicPref) + 1) % ids.length];
+    musicPref = next;
+    var want = next === "random" ? musicTrack : next; /* Random keeps the current song until the next game */
+    if (want !== musicTrack) {
+      if (mus.playing && sfx) { musicStop(sfx, 0.6); }
+      musicUseTrack(want);
+    }
+    mus.picked = true;
+    this.textContent = "Soundtrack: " + prefName(next);
     try { localStorage.setItem("spyre_track", next); } catch (e) {}
   });
   document.getElementById("sound").textContent = soundOn ? "Sound: on" : "Sound: off";
