@@ -537,3 +537,11 @@ Artifact: publish_files with every game file (index.html, css, js, assets) in mo
 - How to play: Templar Recall line now says once per game, trade places, grey ring when used (was: he dies). Archer Templar-block line mentions the faint line with an X. Added Recall to the button list.
 
 - Orchestra after move 25: musicEvolve picks a new scene every 16 bars (SCENES: strip/pulse/breath at 1, mid/glide at 2, rise/soar at 3, full at 4), target intensity from the drama level +/- a little randomness, never the same scene twice. Changes land on the 16-bar line; entering parts hit on the downbeat or swell over 4 bars; leaving parts fade over 1 or 4 bars. 20-2/27/30 lowered again to 0.3.
+
+## Orchestra take 2: new Gameplay 2 stems (Dec 19)
+- Bobby's new 10 stems replace the old Gameplay 2 set: assets/music/layers/gameplay2-{1,5,8,12,15,20,22,25,30,random}.mp3 (160 kbps, from 46.265 s WAVs, 166 BPM, loop = 64 Ableton bars, bar 0.723 s). Removed gameplay2-18, -20-1, -20-2, -27. Exports were normalized (all 0 dB peak), so TRACKS.orchestra.gain follows his Ableton faders relative to part 1 (g1 0.7, g5 1.29, g8 0.95, g12 0.19, g15 0.23, g20 1.38, g22 0.33, g25 0.29, g30 0.27, Random 1.8 capped). Full stack peaks about -5 dB after the 0.32 master; a gentle DynamicsCompressor now sits on the music bus.
+- Build: part 1 the whole time; 5 at move 5 (next 8-bar line), 8 at move 8 and 12 at move 12 (next 16-bar line, 2-bar fade).
+- From move 15 the music no longer waits for moves: musicEvolve runs on the music clock, a new scene every 16 bars (35% chance to hold 32). Part 1 always on. Moves 15-19: SCENES_A (parts up to 15, first scene brings 15 in, hovers mid intensity). Move 20+: SCENES_B (all parts, first scene brings 20 in), intensity from the drama level +/- randomness, 15% chance to breathe down to 1 + one part. Entering parts hit the downbeat or swell over 4 bars; leaving parts fade 1 or 4 bars.
+- Random (harp hits at bars ~24-44 of each 64): from move 20, at a 32-bar line, 35% chance of one full 32-bar pass, at least 6 scenes apart.
+- Big-moment reverb: musicVerb(amount) swells a 3.6 s convolver send on the music (0.25 s up, holds 2 bars, dries out over 6). Fired from callout(): fall .45, sac .55, queen .75, crumble .45, spyre .6, recall .4, raise .5, tide .35; plus a big momentum swing (musicDrama) .35.
+- Stamp ?v=12190730.

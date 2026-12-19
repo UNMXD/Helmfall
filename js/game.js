@@ -892,6 +892,7 @@ if (typeof document !== "undefined") {
   var coBusyUntil = 0;
   /* small: something you did to them. Smaller word, lighter sound, no jolt. */
   function callout(kind, title, sub, small) {
+    if (VERB_AT[kind]) { try { musicVerb(VERB_AT[kind]); } catch (e) {} }
     /* Never cut one off early: a second callout waits its turn. */
     var now = Date.now(), wait = Math.max(coDelayNext, coBusyUntil - now);
     coBusyUntil = now + wait + 900; /* fast, but never cut off */
@@ -4983,12 +4984,15 @@ if (typeof document !== "undefined") {
     strings: { name: "Strings", loop: 24, bar: 3,
       files: { s1: "strings-1", s2: "strings-2", s3: "strings-3" },
       gain: { s1: 0.9, s2: 1.0, s3: 0.62 } },
+    /* Orchestra (Gameplay 2, second take, Dec 19): ten parts, each a 46.27 s
+       loop (64 Ableton bars at this tempo; 1 bar = 0.723 s), exported in sync
+       and normalized, so the gains below follow Bobby's Ableton faders
+       relative to part 1 (Random capped). enter = [move, bars to wait for]. */
     orchestra: { name: "Orchestra", loop: 2040289 / 44100, bar: 2040289 / 44100 / 64,
-      files: { g1: "gameplay2-1", g5: "gameplay2-5", g8: "gameplay2-8", g15: "gameplay2-15", g18: "gameplay2-18",
-        g20a: "gameplay2-20-1", g20b: "gameplay2-20-2", g27: "gameplay2-27", g30: "gameplay2-30" },
-      gain: { g1: 0.7, g5: 0.7, g8: 0.7, g15: 0.7, g18: 0.7, g20a: 0.7, g20b: 0.3, g27: 0.3, g30: 0.3 } /* 20-2, 27, 30 sit about 7 dB lower */,
-      /* 1 and 8 are percussive and 5 overlaps freely: they come in on the next bar. */
-      enter: { g1: [0, 32], g5: [5, 1], g8: [8, 1], g15: [15, 16], g18: [18, 16], g20a: [20, 16], g20b: [20, 32], g27: [27, 32], g30: [30, 32] } }
+      files: { g1: "gameplay2-1", g5: "gameplay2-5", g8: "gameplay2-8", g12: "gameplay2-12", g15: "gameplay2-15",
+        g20: "gameplay2-20", g22: "gameplay2-22", g25: "gameplay2-25", g30: "gameplay2-30", gR: "gameplay2-random" },
+      gain: { g1: 0.7, g5: 1.29, g8: 0.95, g12: 0.19, g15: 0.23, g20: 1.38, g22: 0.33, g25: 0.29, g30: 0.27, gR: 1.8 },
+      enter: { g1: [0, 32], g5: [5, 8], g8: [8, 16], g12: [12, 16] } }
   };
   var musicTrack = "orchestra"; /* default; a saved menu choice wins */
   try { if (TRACKS[localStorage.getItem("spyre_track")]) { musicTrack = localStorage.getItem("spyre_track"); } } catch (e) {}
@@ -5018,7 +5022,15 @@ if (typeof document !== "undefined") {
   function musicOffset(b) { return b.duration > MUSIC_LOOP + 0.02 ? 1105 / 44100 : 0; }
   function musicStart(S) {
     var ctx = S.ctx;
-    mus.master = ctx.createGain(); mus.master.gain.value = 0.0001; mus.master.connect(S.out);
+    mus.master = ctx.createGain(); mus.master.gain.value = 0.0001;
+    /* glue: a gentle compressor so stacked parts never clip */
+    var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 3; comp.attack.value = 0.02; comp.release.value = 0.3;
+    mus.master.connect(comp); comp.connect(S.out);
+    /* big-moment reverb: a send that is silent until musicVerb() swells it */
+    mus.wet = ctx.createGain(); mus.wet.gain.value = 0;
+    var cv = ctx.createConvolver(), len = Math.floor(ctx.sampleRate * 3.6), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (var ch = 0; ch < 2; ch++) { var d = ir.getChannelData(ch); for (var i = 0; i < len; i++) { d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); } }
+    cv.buffer = ir; mus.master.connect(mus.wet); mus.wet.connect(cv); cv.connect(comp);
     mus.t0 = ctx.currentTime + 0.15;
     Object.keys(MUSIC_FILES).forEach(function (k) {
       var b = mus.buf[k], off = musicOffset(b);
@@ -5032,7 +5044,7 @@ if (typeof document !== "undefined") {
     });
     mus.master.gain.setValueAtTime(0.0001, mus.t0 - 0.02);
     mus.master.gain.linearRampToValueAtTime(0.32, mus.t0 + 0.01); /* no long fade-in: it starts right on the first chord */
-    mus.playing = true; mus.war = false; mus.warAt = null; mus.dr = null; mus.sc = null;
+    mus.playing = true; mus.war = false; mus.warAt = null; mus.dr = null; mus.sc = null; mus.rnd = null;
     mus.l2At = 4 + Math.floor(Math.random() * 9); /* 2 to 6 full moves in */
   }
   function musicStop(S, fade) {
@@ -5085,15 +5097,17 @@ if (typeof document !== "undefined") {
     var bar = musicNext(S, MUSIC_BAR);
     var moveNo = Math.floor(ply / 2);
     if (musicTrack === "orchestra") {
-      var EN = TRACKS.orchestra.enter, LATE = ["g18", "g20a", "g20b", "g27", "g30"];
+      /* Up to move 15 the parts build by move: 1 the whole time, then 5, 8
+         and 12, each on its next phrase line. From move 15 the music runs on
+         its own clock (musicEvolve) and keeps changing, move or no move. */
+      var EN = TRACKS.orchestra.enter;
       var lv = musicDrama(moveNo);
-      if (!puzzleMode && moveNo >= 25) { musicEvolve(S, lv); return; }
+      if (!puzzleMode && moveNo >= 15) { musicEvolve(S, lv, moveNo); return; }
       mus.sc = null;
-      Object.keys(EN).forEach(function (k) {
-        var li = LATE.indexOf(k);
-        var on = k === "g1" || (!puzzleMode && (li < 0 ? moveNo >= EN[k][0] : lv > li));
-        var at = musicNext(S, EN[k][1] * MUSIC_BAR);
-        musicSet(k, on, Math.max(S.ctx.currentTime, at - 0.04), on ? 0.05 : 2);
+      Object.keys(MUSIC_FILES).forEach(function (k) {
+        var on = k === "g1" || (!puzzleMode && !!EN[k] && moveNo >= EN[k][0]);
+        var at = musicNext(S, (EN[k] ? EN[k][1] : 16) * MUSIC_BAR);
+        musicSet(k, on, Math.max(S.ctx.currentTime, at - 0.04), on ? (k === "g5" ? 0.05 : 2 * MUSIC_BAR) : 2);
       });
       return;
     }
@@ -5120,7 +5134,7 @@ if (typeof document !== "undefined") {
       D.ev.push(v);
       var prev = D.ev.length > 2 ? D.ev[D.ev.length - 3] : v;
       var swing = Math.abs(v - prev), flip = (v > 100 && prev < -100) || (v < -100 && prev > 100);
-      if (flip || swing > 250) { D.hot = ply + 6; D.heat = 2; }
+      if (flip || swing > 250) { D.hot = ply + 6; D.heat = 2; try { musicVerb(0.35); } catch (e) {} }
       else if (swing > 120 && D.heat < 2) { D.hot = ply + 4; D.heat = 1; }
       if (ply >= D.hot) { D.heat = 0; }
       var base = moveNo >= 33 ? 4 : moveNo >= 27 ? 3 : moveNo >= 23 ? 2 : moveNo >= 19 ? 1 : 0;
@@ -5133,36 +5147,56 @@ if (typeof document !== "undefined") {
     }
     return D.shown;
   }
-  /* Orchestra after move 25: the arrangement evolves. Every 16 bars it
-     picks a new "scene" (a set of parts), from stripped-down to full,
-     leaning fuller when the game is tense (the drama level) and sparer
-     when it's calm, never the same scene twice in a row. All parts share
-     one clock, so any change lands on the 16-bar line and stays in time.
-     Parts coming in either hit on the downbeat or swell in over the 4
-     bars before it; parts leaving fade over 1 or 4 bars. */
-  var SCENES = [
-    { n: "strip", i: 1, p: ["g1", "g8", "g15"] },
-    { n: "pulse", i: 1, p: ["g1", "g5", "g18"] },
-    { n: "breath", i: 1, p: ["g5", "g8", "g20b"] },
-    { n: "mid", i: 2, p: ["g1", "g5", "g8", "g15", "g20a"] },
-    { n: "glide", i: 2, p: ["g8", "g15", "g20a", "g27"] },
-    { n: "rise", i: 3, p: ["g1", "g5", "g8", "g15", "g18", "g20a", "g20b"] },
-    { n: "soar", i: 3, p: ["g1", "g8", "g18", "g27", "g30"] },
-    { n: "full", i: 4, p: ["g1", "g5", "g8", "g15", "g18", "g20a", "g20b", "g27", "g30"] }
+  /* Orchestra from move 15: the arrangement evolves on the music's own
+     clock. Every 16 bars (sometimes it holds for 32) it picks a new scene:
+     part 1 always, plus a set of others, from stripped back (1 + one part)
+     to everything. It leans fuller when the game is tense (drama level)
+     and sparer when it's calm, with some randomness, never the same scene
+     twice in a row. Moves 15-19 use parts up to 15 (the first scene brings
+     15 in); from move 20 everything is open (the first scene brings 20 in).
+     Changes land on the 16-bar line; entering parts hit the downbeat or
+     swell in over 4 bars; leaving parts fade over 1 or 4 bars. Random gets
+     an occasional single 32-bar pass (its two harp moments) from move 20. */
+  var SCENES_A = [
+    { i: 1, p: ["g5"] }, { i: 1, p: ["g8"] }, { i: 1, p: ["g12"] },
+    { i: 2, p: ["g5", "g8", "g15"] }, { i: 2, p: ["g8", "g12", "g15"] }, { i: 2, p: ["g5", "g15"] },
+    { i: 3, p: ["g5", "g8", "g12", "g15"] }
   ];
-  function musicEvolve(S, lv) {
+  var SCENES_B = [
+    { i: 1, p: ["g5"] }, { i: 1, p: ["g12"] }, { i: 1, p: ["g22"] }, { i: 1, p: ["g25"] }, { i: 1, p: ["g8"] },
+    { i: 2, p: ["g5", "g8", "g20"] }, { i: 2, p: ["g12", "g15", "g22"] }, { i: 2, p: ["g8", "g25", "g30"] }, { i: 2, p: ["g5", "g20", "g22"] },
+    { i: 3, p: ["g5", "g8", "g12", "g20", "g25"] }, { i: 3, p: ["g8", "g15", "g20", "g22", "g30"] }, { i: 3, p: ["g5", "g12", "g15", "g25", "g30"] },
+    { i: 4, p: ["g5", "g8", "g12", "g15", "g20", "g22", "g25", "g30"] }
+  ];
+  function musicEvolve(S, lv, moveNo) {
     var len = 16 * MUSIC_BAR, at = musicNext(S, len), idx = Math.round((at - mus.t0) / len);
-    if (mus.sc && mus.sc.idx === idx) { return; }
-    var last = mus.sc ? mus.sc.n : "";
-    var target = Math.max(1, Math.min(4, 1 + Math.round(lv * 3 / 5) + (Math.random() < 0.3 ? (Math.random() < 0.5 ? -1 : 1) : 0)));
-    var pool = SCENES.filter(function (x) { return x.n !== last && Math.abs(x.i - target) <= (x.i === target ? 0 : 1); });
+    var bar = MUSIC_BAR, now = S.ctx.currentTime, late = moveNo >= 20;
+    /* Random: from move 20, now and then one full 32-bar pass, starting on its own 32-bar line */
+    if (late && idx % 2 === 0 && (!mus.rnd || mus.rnd.idx !== idx)) {
+      var R = mus.rnd || { last: -99 };
+      var go = idx - R.last >= 6 && Math.random() < 0.35;
+      mus.rnd = { idx: idx, last: go ? idx : R.last };
+      if (go) { musicSet("gR", true, Math.max(now, at - 0.04), 0.05); }
+      else if (mus.g.gR && mus.g.gR._want > 0) { musicSet("gR", false, Math.max(now, at - 0.04), 2 * bar); }
+    }
+    var stage = late ? "B" : "A";
+    if (mus.sc && mus.sc.stage === stage && idx < mus.sc.until) { return; }
+    var first = !mus.sc || mus.sc.stage !== stage, lastSc = mus.sc ? mus.sc.sc : null;
+    var L = late ? SCENES_B : SCENES_A, maxI = late ? 4 : 3;
+    var jig = Math.random() < 0.35 ? (Math.random() < 0.5 ? -1 : 1) : 0;
+    /* 15-19: it has just built up to four parts, so it hovers in the middle; from 20 the drama drives it */
+    var target = Math.max(1, Math.min(maxI, (late ? 1 + Math.round(lv * (maxI - 1) / 5) : 2) + jig));
+    if (late && !first && Math.random() < 0.15) { target = 1; } /* now and then it breathes: 1 and one other part */
+    var need = first ? (late ? "g20" : "g15") : null;
+    var pool = L.filter(function (x) { return x !== lastSc && (!need || x.p.indexOf(need) >= 0) && Math.abs(x.i - target) <= 1; });
+    if (!pool.length) { pool = L.filter(function (x) { return x !== lastSc && (!need || x.p.indexOf(need) >= 0); }); }
     var best = pool.filter(function (x) { return x.i === target; });
-    var pick = (best.length && Math.random() < 0.7 ? best : pool);
-    var sc = pick[Math.floor(Math.random() * pick.length)] || SCENES[3];
-    mus.sc = { idx: idx, n: sc.n };
-    var bar = MUSIC_BAR, now = S.ctx.currentTime;
+    var pick = best.length && Math.random() < 0.7 ? best : pool;
+    var sc = pick[Math.floor(Math.random() * pick.length)];
+    mus.sc = { stage: stage, sc: sc, until: idx + (Math.random() < 0.35 ? 2 : 1) };
     Object.keys(MUSIC_FILES).forEach(function (k) {
-      var on = sc.p.indexOf(k) >= 0, g = mus.g[k];
+      if (k === "gR") { return; }
+      var on = k === "g1" || sc.p.indexOf(k) >= 0, g = mus.g[k];
       if (!g || (g._want > 0) === on) { return; }
       if (on) {
         var swell = Math.random() < 0.5 && at - 4 * bar > now + 0.1;
@@ -5172,6 +5206,19 @@ if (typeof document !== "undefined") {
       }
     });
   }
+  /* Big moments (a piece banished, a sacrifice, Recall, Raise, the Spyre,
+     the collapse, a big swing in the game): the music blooms into a long
+     reverb for a few bars, then dries back out. */
+  function musicVerb(amount) {
+    if (!mus.playing || !mus.wet || !sfx) { return; }
+    var t = sfx.ctx.currentTime, w = mus.wet.gain, cur = Math.max(w.value, 0);
+    var peak = Math.max(cur, amount);
+    w.cancelScheduledValues(t); w.setValueAtTime(cur, t);
+    w.linearRampToValueAtTime(peak, t + 0.25);
+    w.setValueAtTime(peak, t + 2 * MUSIC_BAR);
+    w.linearRampToValueAtTime(0, t + 8 * MUSIC_BAR);
+  }
+  var VERB_AT = { fall: 0.45, sac: 0.55, queen: 0.75, crumble: 0.45, spyre: 0.6, recall: 0.4, raise: 0.5, tide: 0.35 };
   setInterval(musicTick, 250);
   /* ---- "You have no chance…" ----
      After the collapse, if a side's position scores hopeless (simEvalFor
